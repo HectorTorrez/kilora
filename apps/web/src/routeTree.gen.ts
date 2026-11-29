@@ -14,10 +14,12 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MisVehiculosRouteImport } from './routes/mis-vehiculos'
 import { Route as OlvideRouteImport } from './routes/olvide'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as RegistroRouteImport } from './routes/registro'
 import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as TallerRouteImport } from './routes/taller'
 import { Route as TalleresRouteImport } from './routes/talleres'
+import { Route as TerminosRouteImport } from './routes/terminos'
 import { Route as VerificarRouteImport } from './routes/verificar'
 import { Route as CTokenRouteImport } from './routes/c/$token'
 import { Route as EstadoTokenRouteImport } from './routes/estado/$token'
@@ -69,6 +71,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacidadRoute = PrivacidadRouteImport.update({
+  id: '/privacidad',
+  path: '/privacidad',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegistroRoute = RegistroRouteImport.update({
   id: '/registro',
   path: '/registro',
@@ -87,6 +94,11 @@ const TallerRoute = TallerRouteImport.update({
 const TalleresRoute = TalleresRouteImport.update({
   id: '/talleres',
   path: '/talleres',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TerminosRoute = TerminosRouteImport.update({
+  id: '/terminos',
+  path: '/terminos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerificarRoute = VerificarRouteImport.update({
@@ -227,10 +239,12 @@ export interface FileRoutesByFullPath {
   '/mis-vehiculos': typeof MisVehiculosRouteWithChildren
   '/olvide': typeof OlvideRoute
   '/onboarding': typeof OnboardingRoute
+  '/privacidad': typeof PrivacidadRoute
   '/registro': typeof RegistroRoute
   '/restablecer': typeof RestablecerRoute
   '/taller': typeof TallerRouteWithChildren
   '/talleres': typeof TalleresRoute
+  '/terminos': typeof TerminosRoute
   '/verificar': typeof VerificarRoute
   '/c/$token': typeof CTokenRoute
   '/estado/$token': typeof EstadoTokenRoute
@@ -262,9 +276,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/olvide': typeof OlvideRoute
   '/onboarding': typeof OnboardingRoute
+  '/privacidad': typeof PrivacidadRoute
   '/registro': typeof RegistroRoute
   '/restablecer': typeof RestablecerRoute
   '/talleres': typeof TalleresRoute
+  '/terminos': typeof TerminosRoute
   '/verificar': typeof VerificarRoute
   '/c/$token': typeof CTokenRoute
   '/estado/$token': typeof EstadoTokenRoute
@@ -298,10 +314,12 @@ export interface FileRoutesById {
   '/mis-vehiculos': typeof MisVehiculosRouteWithChildren
   '/olvide': typeof OlvideRoute
   '/onboarding': typeof OnboardingRoute
+  '/privacidad': typeof PrivacidadRoute
   '/registro': typeof RegistroRoute
   '/restablecer': typeof RestablecerRoute
   '/taller': typeof TallerRouteWithChildren
   '/talleres': typeof TalleresRoute
+  '/terminos': typeof TerminosRoute
   '/verificar': typeof VerificarRoute
   '/c/$token': typeof CTokenRoute
   '/estado/$token': typeof EstadoTokenRoute
@@ -336,10 +354,12 @@ export interface FileRouteTypes {
     | '/mis-vehiculos'
     | '/olvide'
     | '/onboarding'
+    | '/privacidad'
     | '/registro'
     | '/restablecer'
     | '/taller'
     | '/talleres'
+    | '/terminos'
     | '/verificar'
     | '/c/$token'
     | '/estado/$token'
@@ -371,9 +391,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/olvide'
     | '/onboarding'
+    | '/privacidad'
     | '/registro'
     | '/restablecer'
     | '/talleres'
+    | '/terminos'
     | '/verificar'
     | '/c/$token'
     | '/estado/$token'
@@ -406,10 +428,12 @@ export interface FileRouteTypes {
     | '/mis-vehiculos'
     | '/olvide'
     | '/onboarding'
+    | '/privacidad'
     | '/registro'
     | '/restablecer'
     | '/taller'
     | '/talleres'
+    | '/terminos'
     | '/verificar'
     | '/c/$token'
     | '/estado/$token'
@@ -443,10 +467,12 @@ export interface RootRouteChildren {
   MisVehiculosRoute: typeof MisVehiculosRouteWithChildren
   OlvideRoute: typeof OlvideRoute
   OnboardingRoute: typeof OnboardingRoute
+  PrivacidadRoute: typeof PrivacidadRoute
   RegistroRoute: typeof RegistroRoute
   RestablecerRoute: typeof RestablecerRoute
   TallerRoute: typeof TallerRouteWithChildren
   TalleresRoute: typeof TalleresRoute
+  TerminosRoute: typeof TerminosRoute
   VerificarRoute: typeof VerificarRoute
   CTokenRoute: typeof CTokenRoute
   EstadoTokenRoute: typeof EstadoTokenRoute
@@ -492,6 +518,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacidad': {
+      id: '/privacidad'
+      path: '/privacidad'
+      fullPath: '/privacidad'
+      preLoaderRoute: typeof PrivacidadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/registro': {
       id: '/registro'
       path: '/registro'
@@ -518,6 +551,13 @@ declare module '@tanstack/react-router' {
       path: '/talleres'
       fullPath: '/talleres'
       preLoaderRoute: typeof TalleresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terminos': {
+      id: '/terminos'
+      path: '/terminos'
+      fullPath: '/terminos'
+      preLoaderRoute: typeof TerminosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verificar': {
@@ -762,10 +802,12 @@ const rootRouteChildren: RootRouteChildren = {
   MisVehiculosRoute: MisVehiculosRouteWithChildren,
   OlvideRoute: OlvideRoute,
   OnboardingRoute: OnboardingRoute,
+  PrivacidadRoute: PrivacidadRoute,
   RegistroRoute: RegistroRoute,
   RestablecerRoute: RestablecerRoute,
   TallerRoute: TallerRouteWithChildren,
   TalleresRoute: TalleresRoute,
+  TerminosRoute: TerminosRoute,
   VerificarRoute: VerificarRoute,
   CTokenRoute: CTokenRoute,
   EstadoTokenRoute: EstadoTokenRoute,

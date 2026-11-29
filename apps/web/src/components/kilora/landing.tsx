@@ -2,45 +2,81 @@ import { Link } from "@tanstack/react-router";
 import {
 	ArrowDownRight,
 	ArrowRight,
+	BadgeCheck,
+	Bell,
+	Building2,
 	Check,
 	ClipboardList,
+	Clock,
 	EyeOff,
 	FileText,
 	History,
+	LayoutTemplate,
+	Lightbulb,
+	Lock,
+	Mail,
+	Menu,
 	MessageCircle,
-	Package,
 	Plus,
 	ScanLine,
+	Share2,
 	ShieldCheck,
 	Sparkles,
 	Wrench,
 	X,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetTitle,
+} from "@/components/ui/sheet";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { LANDING_PAGES, type LandingAudience } from "@/lib/site";
+import {
+	CONTACT_EMAIL,
+	CONTACT_WHATSAPP,
+	contactHref,
+	LANDING_PAGES,
+	type LandingAudience,
+} from "@/lib/site";
 
 type AudienceProps = { audience?: LandingAudience };
 
 const NAV = [
 	{ href: "#como-funciona", label: "Cómo funciona" },
-	{ href: "#funciones", label: "Qué podés hacer" },
+	{ href: "#funciones", label: "Qué incluye" },
+	{ href: "#precios", label: "Planes" },
 	{ href: "#preguntas", label: "Preguntas" },
 ];
 
 export function LandingHeader({ audience = "owner" }: AudienceProps) {
+	const [menuOpen, setMenuOpen] = useState(false);
+	const workshop = audience === "workshop";
 	return (
-		<header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-			<div className="frame flex h-14 items-center justify-between gap-6 px-5 md:px-8">
-				<a
-					href="#inicio"
-					className="flex items-center gap-2.5 font-display text-base font-bold tracking-[0.22em]"
-					aria-label="Kilora, inicio"
-				>
-					<Logo />
-					KILORA
-				</a>
+		<header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/75">
+			<div className="frame flex h-14 items-center justify-between gap-4 px-5 md:px-8">
+				<div className="flex items-center gap-2">
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						className="-ml-2 size-9 lg:hidden"
+						aria-label="Abrir navegación"
+						onClick={() => setMenuOpen(true)}
+					>
+						<Menu className="size-5" />
+					</Button>
+					<a
+						href="#inicio"
+						className="flex items-center gap-2.5 font-display text-base font-bold tracking-[0.22em]"
+						aria-label="Kilora, inicio"
+					>
+						<Logo />
+						KILORA
+					</a>
+				</div>
 				<nav aria-label="Secciones" className="hidden lg:block">
 					<ul className="flex items-center gap-7 font-mono text-[11px] uppercase tracking-widest text-ink-3">
 						{NAV.map((item) => (
@@ -59,7 +95,7 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 					<Link
 						to="/login"
 						search={{
-							redirect: audience === "workshop" ? "/onboarding" : undefined,
+							redirect: workshop ? "/taller" : undefined,
 						}}
 						className={buttonVariants({ variant: "ghost", size: "sm" })}
 					>
@@ -68,36 +104,117 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 					<Link
 						to="/registro"
 						search={{
-							redirect: audience === "workshop" ? "/onboarding" : undefined,
+							redirect: workshop ? "/onboarding" : undefined,
 						}}
-						className={`${buttonVariants({ size: "sm" })} hidden sm:inline-flex`}
+						className={buttonVariants({ size: "sm" })}
 					>
-						Crear cuenta
+						<span className="sm:hidden">Empezar</span>
+						<span className="hidden sm:inline">Crear cuenta</span>
 					</Link>
 				</div>
 			</div>
-			<div className="border-t">
-				<nav
-					aria-label="Elegir experiencia"
-					className="frame flex gap-1 px-5 py-2 md:px-8"
+			<Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+				<SheetContent
+					side="left"
+					className="w-[280px] max-w-[calc(100vw-2rem)] gap-0 p-5"
 				>
+					<SheetTitle className="flex items-center gap-2.5 font-display text-base font-bold tracking-[0.22em]">
+						<Logo />
+						KILORA
+					</SheetTitle>
+					<SheetDescription className="sr-only">
+						Navegación principal de Kilora
+					</SheetDescription>
+					<div className="mt-6 space-y-6">
+						<div className="grid grid-cols-2 gap-1.5 rounded-lg border bg-surface p-1">
+							<Link
+								to="/"
+								onClick={() => setMenuOpen(false)}
+								className={`rounded-md px-3 py-1.5 text-center text-xs font-medium ${!workshop ? "bg-card text-foreground shadow-xs" : "text-ink-3"}`}
+							>
+								Propietarios
+							</Link>
+							<Link
+								to="/talleres"
+								onClick={() => setMenuOpen(false)}
+								className={`rounded-md px-3 py-1.5 text-center text-xs font-medium ${workshop ? "bg-card text-foreground shadow-xs" : "text-ink-3"}`}
+							>
+								Talleres
+							</Link>
+						</div>
+						<nav aria-label="Secciones de la página">
+							<ul className="space-y-1">
+								{NAV.map((item) => (
+									<li key={item.href}>
+										<a
+											href={item.href}
+											onClick={() => setMenuOpen(false)}
+											className="block rounded-md px-3 py-2 text-sm font-medium text-ink-2 hover:bg-secondary hover:text-foreground"
+										>
+											{item.label}
+										</a>
+									</li>
+								))}
+							</ul>
+						</nav>
+						<div className="space-y-2 border-t pt-5">
+							<Link
+								to="/registro"
+								search={{ redirect: workshop ? "/onboarding" : undefined }}
+								onClick={() => setMenuOpen(false)}
+								className={`${buttonVariants()} w-full`}
+							>
+								{workshop ? "Empezar con mi taller" : "Crear cuenta gratis"}
+							</Link>
+							<Link
+								to="/login"
+								search={{ redirect: workshop ? "/taller" : undefined }}
+								onClick={() => setMenuOpen(false)}
+								className={`${buttonVariants({ variant: "outline" })} w-full`}
+							>
+								Ingresar
+							</Link>
+						</div>
+					</div>
+				</SheetContent>
+			</Sheet>
+		</header>
+	);
+}
+
+export function AudienceBar({ audience = "owner" }: AudienceProps) {
+	return (
+		<div className="border-b bg-card/60">
+			<nav
+				aria-label="Elegir experiencia"
+				className="frame flex items-center justify-between gap-3 px-5 py-2 md:px-8"
+			>
+				<div className="flex gap-1">
 					<Link
 						to="/"
 						aria-current={audience === "owner" ? "page" : undefined}
-						className={`rounded-md px-3 py-1.5 text-sm font-medium ${audience === "owner" ? "bg-seal-soft text-seal" : "text-ink-3 hover:text-foreground"}`}
+						className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${audience === "owner" ? "bg-seal-soft text-seal" : "text-ink-3 hover:text-foreground"}`}
 					>
 						Para propietarios
 					</Link>
 					<Link
 						to="/talleres"
 						aria-current={audience === "workshop" ? "page" : undefined}
-						className={`rounded-md px-3 py-1.5 text-sm font-medium ${audience === "workshop" ? "bg-seal-soft text-seal" : "text-ink-3 hover:text-foreground"}`}
+						className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${audience === "workshop" ? "bg-seal-soft text-seal" : "text-ink-3 hover:text-foreground"}`}
 					>
 						Para talleres
 					</Link>
-				</nav>
-			</div>
-		</header>
+				</div>
+				<a
+					href="#precios"
+					className="hidden font-mono text-[11px] uppercase tracking-widest text-ink-3 hover:text-foreground sm:inline"
+				>
+					{audience === "owner"
+						? "Gratis para propietarios"
+						: "Servicio web · El Salvador"}
+				</a>
+			</nav>
+		</div>
 	);
 }
 
@@ -132,6 +249,10 @@ function Logo() {
 
 export function Hero({ audience = "owner" }: AudienceProps) {
 	const workshop = audience === "workshop";
+	const demoHref = contactHref(
+		"Solicitud de demo · Kilora para talleres",
+		"Hola, tengo un taller automotriz y me gustaría conocer Kilora en una demo corta.",
+	);
 	return (
 		<section
 			id="inicio"
@@ -139,53 +260,63 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 			className="relative overflow-hidden border-b"
 		>
 			<div className="grid-bg pointer-events-none absolute inset-0" />
-			<div className="frame relative grid gap-14 px-5 pt-16 pb-20 md:px-8 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-10 lg:pt-24 lg:pb-28">
+			<div className="frame relative grid gap-12 px-5 pt-14 pb-18 md:px-8 lg:grid-cols-[1.08fr_1fr] lg:items-center lg:gap-10 lg:pt-20 lg:pb-24">
 				<div className="enter">
 					<p className="eyebrow">
 						<span className="inline-block size-1.5 rounded-full bg-seal" />
 						{workshop
-							? "Software para talleres · El Salvador"
-							: "El historial de tu carro · El Salvador"}
+							? "Servicio para talleres · El Salvador"
+							: "Servicio para propietarios · El Salvador"}
 					</p>
 					<h1
 						id="hero-title"
-						className="mt-6 font-display text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4.4rem]"
+						className="mt-6 font-display text-[2.5rem] leading-[1.03] font-bold tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4.25rem]"
 					>
 						{workshop
 							? "Tu taller en orden."
 							: "Todo lo que le hicieron a tu carro,"}{" "}
 						<span className="text-seal">
-							{workshop ? "Tus clientes, informados." : "en un solo lugar."}
+							{workshop ? "Tus clientes, informados." : "siempre con vos."}
 						</span>
 					</h1>
 					<p className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-ink-2">
 						{workshop
-							? "Organizá clientes, vehículos, órdenes de trabajo y cotizaciones por sucursal. Compartí presupuestos por WhatsApp y entregá a cada cliente un historial claro de lo que le hicieron a su carro."
-							: "Guardá qué le hicieron a tu carro, cuándo y cuánto pagaste. Tomá una foto o subí una imagen o PDF del comprobante, aunque tu taller no use Kilora."}
+							? "Administrá órdenes, plantillas de cotización y seguimiento en vivo por WhatsApp desde un solo lugar. Reducí llamadas repetidas, traé clientes de vuelta con recomendaciones y entregá un historial profesional."
+							: "Guardá servicios, repuestos, gastos y comprobantes en foto o PDF, recibí recordatorios de mantenimiento y compartí el historial con tu mecánico o al vender tu carro, aunque tu taller no use Kilora."}
 					</p>
-					<div className="mt-9 flex flex-wrap items-center gap-3">
+					<div className="mt-8 flex flex-wrap items-center gap-3">
 						<Link
 							to="/registro"
 							search={{ redirect: workshop ? "/onboarding" : undefined }}
 							className={buttonVariants({ size: "lg" })}
 						>
-							{workshop
-								? "Organizar mi taller"
-								: "Guardar el historial de mi carro"}
+							{workshop ? "Empezar con mi taller" : "Crear mi historial gratis"}
 							<ArrowRight />
 						</Link>
-						<a
-							href="#como-funciona"
-							className={buttonVariants({ size: "lg", variant: "outline" })}
-						>
-							Ver cómo funciona
-							<ArrowDownRight />
-						</a>
+						{workshop ? (
+							<a
+								href={demoHref}
+								target={CONTACT_WHATSAPP ? "_blank" : undefined}
+								rel={CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
+								className={buttonVariants({ size: "lg", variant: "outline" })}
+							>
+								<MessageCircle className="size-4" />
+								Pedir una demo
+							</a>
+						) : (
+							<a
+								href="#como-funciona"
+								className={buttonVariants({ size: "lg", variant: "outline" })}
+							>
+								Ver cómo funciona
+								<ArrowDownRight />
+							</a>
+						)}
 					</div>
 					<p className="mt-5 font-mono text-xs text-ink-3">
 						{workshop
-							? "Para talleres independientes · Sin instalar un programa"
-							: "Desde tu teléfono · Sin instalar una app"}
+							? "Sin tarjeta · Sin instalar programas · Soporte directo en El Salvador"
+							: "Gratis para propietarios · Sin tarjeta · Desde tu teléfono o computadora"}
 					</p>
 				</div>
 				<div className="enter [animation-delay:120ms]" data-nosnippet>
@@ -197,72 +328,226 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 	);
 }
 
+type WorkshopPreviewTab = "orden" | "seguimiento" | "cotizacion";
+
 function WorkshopOrderPreview() {
+	const [tab, setTab] = useState<WorkshopPreviewTab>("orden");
 	return (
 		<figure
-			className="rounded-lg border bg-card shadow-xl"
-			aria-label="Ejemplo de una orden de trabajo"
+			className="relative"
+			aria-label="Vista previa interactiva de Kilora para talleres"
 		>
-			<div className="flex items-center justify-between gap-4 border-b p-5">
-				<div>
-					<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
-						Orden de trabajo · Ejemplo
-					</p>
-					<h2 className="mt-2 font-display text-xl font-bold">
-						Toyota Corolla
-					</h2>
+			<Corners />
+			<div className="relative rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)]">
+				<div className="flex items-center justify-between gap-4 border-b px-5 py-4">
+					<div>
+						<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+							{tab === "orden"
+								? "Orden #148 · Sucursal Santa Tecla"
+								: tab === "seguimiento"
+									? "Enlace del cliente · Sin registro"
+									: "Cotización COT-042 · Plantilla 5,000 km"}
+						</p>
+						<p className="mt-1 font-display text-lg font-bold">
+							Toyota Corolla 2018{" "}
+							<span className="ml-1 rounded border px-1.5 py-0.5 font-mono text-xs font-medium whitespace-nowrap text-ink-2">
+								P 841 290
+							</span>
+						</p>
+					</div>
+					<span className="shrink-0 rounded-full bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn">
+						{tab === "cotizacion" ? "Enviada" : "En reparación"}
+					</span>
 				</div>
-				<span className="rounded-full bg-seal-soft px-3 py-1 text-xs font-medium text-seal">
-					En reparación
-				</span>
-			</div>
-			<div className="space-y-6 p-5">
-				<ol
-					className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4"
-					aria-label="Estados de la orden"
-				>
-					{["Recibido", "Diagnóstico", "En reparación", "Listo"].map(
-						(status) => (
-							<li
-								key={status}
-								className={`rounded-md border px-2 py-3 text-center ${status === "En reparación" ? "border-seal bg-seal-soft font-medium text-seal" : "text-ink-3"}`}
+
+				<fieldset className="border-b px-5 py-3">
+					<legend className="sr-only">Elegir vista previa del taller</legend>
+					<div className="flex flex-wrap items-center gap-2.5">
+						<span className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+							Vista
+						</span>
+						<ToggleGroup
+							type="single"
+							value={tab}
+							onValueChange={(value) => {
+								if (
+									value === "orden" ||
+									value === "seguimiento" ||
+									value === "cotizacion"
+								) {
+									setTab(value);
+								}
+							}}
+							spacing={1}
+							className="rounded-md border bg-surface p-0.5"
+						>
+							{(
+								[
+									["orden", "Orden"],
+									["seguimiento", "Seguimiento cliente"],
+									["cotizacion", "Cotización"],
+								] as const
+							).map(([value, label]) => (
+								<ToggleGroupItem
+									key={value}
+									value={value}
+									className="h-auto min-w-0 rounded px-2.5 py-1 text-xs font-medium text-ink-3 hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+								>
+									{label}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
+					</div>
+				</fieldset>
+
+				<div className="space-y-4 p-5" aria-live="polite">
+					{tab === "orden" && (
+						<div className="fade-in space-y-4">
+							<ol
+								className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4"
+								aria-label="Estados de la orden"
 							>
-								{status}
-							</li>
-						),
+								{["Recibido", "Diagnóstico", "En reparación", "Listo"].map(
+									(status) => (
+										<li
+											key={status}
+											className={`rounded-md border px-2 py-2.5 text-center ${status === "En reparación" ? "border-seal bg-seal-soft font-semibold text-seal" : "text-ink-3"}`}
+										>
+											{status}
+										</li>
+									),
+								)}
+							</ol>
+							<ul className="divide-y rounded-md border px-4 text-sm">
+								{[
+									["Cambio de aceite sintético 5W-30 + filtro", "$48.00"],
+									["Juego de pastillas delanteras · Brembo", "$65.00"],
+									["Mano de obra frenos y revisión", "$25.00"],
+								].map(([job, price]) => (
+									<li
+										key={job}
+										className="flex items-center justify-between gap-3 py-3"
+									>
+										<span className="flex min-w-0 items-center gap-2.5">
+											<Check
+												className="size-4 shrink-0 text-seal"
+												aria-hidden="true"
+											/>
+											<span className="truncate">{job}</span>
+										</span>
+										<span className="shrink-0 font-mono text-xs text-ink-2 tabular-nums">
+											{price}
+										</span>
+									</li>
+								))}
+							</ul>
+							<div className="flex items-start gap-2.5 rounded-md bg-muted p-3.5 text-xs">
+								<Lock
+									className="mt-0.5 size-3.5 shrink-0 text-ink-3"
+									aria-hidden="true"
+								/>
+								<p className="leading-relaxed text-ink-2">
+									<strong className="font-semibold text-foreground">
+										Privado para tu equipo:
+									</strong>{" "}
+									costos internos y notas del mecánico nunca salen hacia el
+									propietario ni a otros talleres.
+								</p>
+							</div>
+						</div>
 					)}
-				</ol>
-				<div>
-					<p className="text-xs text-ink-3">Motivo de la visita</p>
-					<p className="mt-1 font-medium">
-						Servicio de aceite y revisión de frenos
-					</p>
-				</div>
-				<ul className="divide-y rounded-md border px-4">
-					{[
-						"Cambio de aceite y filtro",
-						"Revisión de pastillas delanteras",
-						"Registro de repuestos y kilometraje",
-					].map((job) => (
-						<li key={job} className="flex items-start gap-3 py-4 text-sm">
-							<Check className="size-4 shrink-0 text-seal" aria-hidden />
-							{job}
-						</li>
-					))}
-				</ul>
-				<div className="rounded-md bg-muted p-4">
-					<p className="text-sm font-medium">
-						Costos internos y notas del equipo
-					</p>
-					<p className="mt-1 text-sm text-ink-3">
-						Privados para tu taller. El propietario recibe el detalle público
-						del servicio.
-					</p>
+
+					{tab === "seguimiento" && (
+						<div className="fade-in space-y-4">
+							<div className="rounded-md border bg-background/60 p-4">
+								<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
+									<span className="font-mono uppercase tracking-wider">
+										Mensaje del taller
+									</span>
+									<span className="inline-flex items-center gap-1 text-seal">
+										<Clock className="size-3.5" aria-hidden="true" />
+										Hoy, 4:30 p. m.
+									</span>
+								</div>
+								<p className="mt-2 text-sm leading-relaxed">
+									«Ya instalamos las pastillas delanteras y terminamos el cambio
+									de aceite. Estamos haciendo la prueba final para entregar hoy
+									por la tarde.»
+								</p>
+							</div>
+							<div className="grid grid-cols-2 gap-2.5 text-xs">
+								<div className="rounded-md border p-3">
+									<p className="text-ink-3">Qué ve el cliente</p>
+									<p className="mt-1 font-medium">
+										Estado, mensaje y hora estimada de entrega
+									</p>
+								</div>
+								<div className="rounded-md border p-3">
+									<p className="text-ink-3">Qué queda oculto</p>
+									<p className="mt-1 font-medium">
+										Costos internos, notas del equipo y detalles privados
+									</p>
+								</div>
+							</div>
+							<p className="flex items-center gap-2 text-xs text-ink-3">
+								<MessageCircle
+									className="size-3.5 shrink-0 text-seal"
+									aria-hidden="true"
+								/>
+								Se comparte por WhatsApp y evita llamadas repetidas de «¿ya está
+								mi carro?».
+							</p>
+						</div>
+					)}
+
+					{tab === "cotizacion" && (
+						<div className="fade-in space-y-4">
+							<div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-seal-soft/60 px-3.5 py-2.5 text-xs text-seal">
+								<span className="inline-flex items-center gap-1.5 font-medium">
+									<LayoutTemplate className="size-3.5" aria-hidden="true" />
+									Armada desde plantilla «Servicio 5,000 km»
+								</span>
+								<span className="font-mono">Válida 15 días</span>
+							</div>
+							<ul className="divide-y rounded-md border px-4 text-sm">
+								{[
+									["Aceite 5W-30 sintético (4 qt)", "$36.00"],
+									["Filtro de aceite original", "$12.00"],
+									["Mano de obra + revisión de 20 puntos", "$20.00"],
+								].map(([item, price]) => (
+									<li
+										key={item}
+										className="flex items-center justify-between gap-3 py-2.5"
+									>
+										<span className="truncate">{item}</span>
+										<span className="shrink-0 font-mono text-xs tabular-nums">
+											{price}
+										</span>
+									</li>
+								))}
+							</ul>
+							<div className="flex items-center justify-between rounded-md bg-secondary/60 px-4 py-2.5">
+								<span className="text-xs font-medium text-ink-2">
+									Total estimado · lista para WhatsApp o impresión
+								</span>
+								<span className="font-display text-lg font-bold tabular-nums">
+									$68.00
+								</span>
+							</div>
+						</div>
+					)}
 				</div>
 			</div>
-			<figcaption className="border-t px-5 py-4 text-xs text-ink-3">
-				Al marcar la orden como lista, el servicio se publica en el historial
-				del vehículo.
+			<figcaption className="mt-4 flex items-start gap-2 font-mono text-xs leading-relaxed text-ink-3">
+				<BadgeCheck
+					className="mt-0.5 size-3.5 shrink-0 text-seal"
+					aria-hidden="true"
+				/>
+				{tab === "orden"
+					? "Al marcar la orden como lista, el servicio se publica en el historial del vehículo."
+					: tab === "seguimiento"
+						? "El cliente consulta el avance sin crear cuenta; podés desactivar el enlace cuando querás."
+						: "Si el cliente acepta la cotización, la convertís en orden de trabajo con un clic."}
 			</figcaption>
 		</figure>
 	);
@@ -415,7 +700,7 @@ function HistoryCard() {
 										<Field hidden={blind}>{r.cost}</Field>
 									</dd>
 									<dt className="text-ink-3">Nota</dt>
-									<dd className="truncate">
+									<dd className="line-clamp-2">
 										<Field hidden={blind}>{r.note}</Field>
 									</dd>
 								</dl>
@@ -461,23 +746,22 @@ function Corners() {
 	);
 }
 
-const SPECS = [
-	{ value: "Todo junto", label: "servicios, repuestos y gastos" },
-	{ value: "Siempre con vos", label: "aunque cambies de taller" },
-	{ value: "Sin instalar", label: "abrilo desde tu teléfono" },
-	{ value: "Listo para vender", label: "compartí el cuidado de tu carro" },
+const OWNER_SPECS = [
+	{ value: "$0 / mes", label: "cuenta gratis para propietarios" },
+	{ value: "Foto o PDF", label: "escaneá y guardá comprobantes" },
+	{ value: "7 y 30 días", label: "enlaces para mecánico y venta" },
+	{ value: "Siempre tuyo", label: "aunque cambiés de taller" },
+];
+
+const WORKSHOP_SPECS = [
+	{ value: "En vivo", label: "seguimiento de orden por WhatsApp" },
+	{ value: "Plantillas + IA", label: "cotizá en menos de 2 minutos" },
+	{ value: "Multi-sucursal", label: "roles y bitácora para tu equipo" },
+	{ value: "Privacidad real", label: "costos y notas nunca salen del taller" },
 ];
 
 function SpecStrip({ audience = "owner" }: AudienceProps) {
-	const specs =
-		audience === "workshop"
-			? [
-					{ value: "Órdenes", label: "de recepción a entrega" },
-					{ value: "Cotizaciones", label: "compartibles por WhatsApp" },
-					{ value: "Tu equipo", label: "acceso por rol y sucursal" },
-					{ value: "Privacidad", label: "costos y notas para tu taller" },
-				]
-			: SPECS;
+	const specs = audience === "workshop" ? WORKSHOP_SPECS : OWNER_SPECS;
 	return (
 		<div className="relative border-t bg-background/60">
 			<dl className="frame grid grid-cols-2 md:grid-cols-4">
@@ -552,29 +836,29 @@ export function Problem({ audience = "owner" }: AudienceProps) {
 		? [
 				{
 					k: "Trabajo disperso",
-					t: "Los datos del cliente están en una libreta y el detalle de la reparación, en otra conversación.",
+					t: "Los datos del cliente están en una libreta, las fotos en un teléfono y el detalle de la reparación en otro chat.",
 				},
 				{
-					k: "Presupuestos sin contexto",
-					t: "Cuesta encontrar qué se cotizó, qué aceptó el cliente y cuánto se cobró al final.",
+					k: "Llamadas repetidas",
+					t: "Recepción pierde horas contestando «¿ya está listo mi carro?» y reenviando presupuestos hechos desde cero.",
 				},
 				{
-					k: "Entregas sin historial",
-					t: "El servicio termina, pero recuperar los trabajos y repuestos para la próxima visita lleva tiempo.",
+					k: "Clientes que no vuelven",
+					t: "Al entregar el carro se olvidan los mantenimientos recomendados y se pierde la oportunidad de la próxima visita.",
 				},
 			]
 		: [
 				{
 					k: "Recibos perdidos",
-					t: "El recibo quedó en la guantera y el detalle del trabajo, entre mensajes de WhatsApp.",
+					t: "El recibo quedó en la guantera y el detalle del trabajo, perdido entre mensajes viejos de WhatsApp.",
 				},
 				{
 					k: "Memoria",
-					t: "¿Cuándo cambiaste los frenos? ¿Qué aceite le pusieron? No tendrías que depender de tu memoria.",
+					t: "¿Cuándo cambiaste los frenos? ¿Qué aceite le pusieron? No tendrías que adivinar ni depender de tu memoria.",
 				},
 				{
-					k: "Venta",
-					t: "Cuidaste tu carro, pero al venderlo te cuesta mostrar los servicios que le hiciste.",
+					k: "Al vender o cambiar",
+					t: "Cuidaste tu carro, pero al cambiar de mecánico o venderlo te cuesta demostrar los servicios que le hiciste.",
 				},
 			];
 	return (
@@ -591,8 +875,8 @@ export function Problem({ audience = "owner" }: AudienceProps) {
 					}
 				>
 					{workshop
-						? "Reuní clientes, vehículos, trabajos y cotizaciones para que recepción y tu equipo consulten el mismo registro, con los permisos que les corresponden."
-						: "Entre recibos, mensajes y lo que recordás, es difícil saber todo lo que se le ha hecho a tu carro. Kilora reúne esos servicios para que los tengás a mano cuando los necesités."}
+						? "Reuní clientes, vehículos, cotizaciones, seguimiento y trabajos para que todo tu equipo trabaje sobre el mismo registro, con permisos claros por sucursal."
+						: "Entre recibos de papel, chats y lo que recordás, es difícil llevar el control de tu carro. Kilora reúne tus servicios, comprobantes y próximos mantenimientos en un solo lugar."}
 				</SectionHead>
 				<ul className="mt-14 grid border-t md:grid-cols-3 lg:ml-[15rem]">
 					{items.map((it, i) => (
@@ -622,40 +906,40 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 		? [
 				{
 					icon: ClipboardList,
-					title: "Recibí al cliente y su vehículo",
-					body: "Registrá el motivo de la visita y el kilometraje. Podés empezar aunque el propietario todavía no tenga cuenta.",
-					meta: "Una ficha para cada visita",
+					title: "Recibí al cliente y abrí la orden",
+					body: "Registrá el vehículo, el motivo y el kilometraje en segundos. Podés empezar aunque el propietario todavía no tenga cuenta en Kilora.",
+					meta: "Hoja lista para el mecánico",
 				},
 				{
 					icon: MessageCircle,
-					title: "Cotizá y organizá el trabajo",
-					body: "Prepará el presupuesto, compartí su enlace por WhatsApp y registrá trabajos y repuestos mientras avanza la orden.",
-					meta: "De diagnóstico a reparación",
+					title: "Cotizá y mantené al cliente al tanto",
+					body: "Usá plantillas o borradores con IA, enviá la cotización o el enlace de seguimiento en vivo por WhatsApp y registrá trabajos y repuestos.",
+					meta: "Menos llamadas, más claridad",
 				},
 				{
 					icon: History,
-					title: "Entregá con un historial claro",
-					body: "Marcá la orden como lista e invitá al propietario a consultar su historial. Tus costos internos y notas privadas quedan en el taller.",
-					meta: "El servicio queda registrado",
+					title: "Entregá un historial y programá el regreso",
+					body: "Marcá la orden como lista para publicar el servicio, dejá recomendaciones para el próximo mantenimiento e invitá al propietario.",
+					meta: "Costos internos siempre privados",
 				},
 			]
 		: [
 				{
 					icon: Plus,
-					title: "Registrá tu carro",
-					body: "Creá tu cuenta y agregá la marca y el modelo de tu carro. Podés empezar por tu cuenta, sin una invitación del taller.",
-					meta: "Desde tu teléfono",
+					title: "Creá tu cuenta y registrá tu carro",
+					body: "Ingresá marca, modelo y kilometraje en menos de un minuto. Empezá por tu cuenta, sin invitación del taller ni tarjeta.",
+					meta: "Gratis desde tu teléfono",
 				},
 				{
 					icon: ScanLine,
-					title: "Agregá lo que le hicieron",
-					body: "Tomá una foto o subí una imagen o PDF del comprobante. Revisá los datos y guardá el servicio con su archivo. También podés ingresarlo sin recibo.",
+					title: "Escaneá un comprobante o anotá el servicio",
+					body: "Tomá una foto o subí un JPG, PNG, WebP o PDF. Revisá los datos extraídos, evitá duplicados y conservá el archivo privado junto al servicio.",
 					meta: "De cualquier taller",
 				},
 				{
-					icon: History,
-					title: "Consultá y compartí tu historial",
-					body: "Encontrá fechas, kilometraje, repuestos y gastos. Conservá los servicios aunque cambies de taller y compartí un reporte cuando vendás el carro.",
+					icon: Bell,
+					title: "Controlá tus mantenimientos y compartí fácil",
+					body: "Mirá cuándo fue tu último cambio de aceite o frenos, activá recordatorios por correo y compartí un enlace al mecánico (7 días) o al vender (30 días).",
 					meta: "Siempre con vos",
 				},
 			];
@@ -663,7 +947,7 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 		<section
 			id="como-funciona"
 			aria-labelledby="como-title"
-			className="scroll-mt-28 border-b"
+			className="scroll-mt-20 border-b"
 		>
 			<div className="frame px-5 py-20 md:px-8 md:py-28">
 				<SectionHead
@@ -672,7 +956,7 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 					id="como-title"
 					title={
 						workshop
-							? "De la recepción al historial, en tres pasos."
+							? "De la recepción a la entrega, en tres pasos."
 							: "El historial de tu carro empieza con vos."
 					}
 				/>
@@ -703,6 +987,150 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 	);
 }
 
+const OWNER_FEATURES = [
+	{
+		icon: ScanLine,
+		label: "Escaneo y archivo",
+		title: "Foto o PDF convertido en servicio",
+		body: "Subí un comprobante JPG, PNG, WebP o PDF (hasta 4 MB), revisá los datos extraídos y guardá el archivo privado para descargarlo cuando querás. Te avisamos si parece duplicado.",
+	},
+	{
+		icon: Bell,
+		label: "Próximo servicio",
+		title: "Plan de mantenimiento y recordatorios",
+		body: "Visualizá próximas fechas y kilometrajes según tu historial real, ajustá intervalos por vehículo y activá recordatorios opcionales por correo.",
+	},
+	{
+		icon: Wrench,
+		label: "Anatomía y último cambio",
+		title: "Mirá rápido qué se cambió y cuándo",
+		body: "Consultá de un vistazo aceite, frenos y batería, explorá las piezas trabajadas en el mapa visual de tu carro y leé explicaciones en palabras claras.",
+	},
+	{
+		icon: Share2,
+		label: "Para tu mecánico",
+		title: "Compartí servicios por WhatsApp (7 días)",
+		body: "Elegí qué servicios mostrar antes de llevar tu carro a un nuevo taller. El mecánico ve el contexto técnico sin cuenta, sin tus precios ni tus comprobantes.",
+	},
+	{
+		icon: FileText,
+		label: "Al vender tu carro",
+		title: "Reporte para venta listo para imprimir",
+		body: "Generá un enlace de 30 días o PDF con fechas, talleres y kilometraje verificables. Tus montos, notas personales y recibos quedan fuera del reporte.",
+	},
+	{
+		icon: ShieldCheck,
+		label: "Historial trazable",
+		title: "Siempre tuyo, de cualquier taller",
+		body: "Registrá servicios manuales o conectá talleres que usan Kilora. Las correcciones quedan fechadas conservando el historial original.",
+	},
+];
+
+const WORKSHOP_FEATURES = [
+	{
+		icon: LayoutTemplate,
+		label: "Cotizaciones rápidas",
+		title: "Plantillas reutilizables y borrador con IA",
+		body: "Guardá trabajos frecuentes como «Servicio 5,000 km», ajustá precios y marcas de repuestos en segundos, imprimí o enviá el enlace por WhatsApp y convertilo en orden.",
+	},
+	{
+		icon: Clock,
+		label: "Seguimiento en vivo",
+		title: "Menos llamadas de «¿ya está mi carro?»",
+		body: "Compartí un enlace por WhatsApp con el estado actual, un mensaje para el cliente y la hora estimada de entrega. Sin mostrar trabajos, precios ni notas internas.",
+	},
+	{
+		icon: Wrench,
+		label: "Control de órdenes",
+		title: "Hoja del mecánico y cotizado vs. cobrado",
+		body: "Seguí cada vehículo desde recibido hasta listo, imprimí la hoja de trabajo para piso, registrá marcas de repuestos y compará lo cotizado contra el cobro final.",
+	},
+	{
+		icon: Lightbulb,
+		label: "Retención de clientes",
+		title: "Recomendaciones que traen visitas de vuelta",
+		body: "Anotá trabajos sugeridos por fecha o kilometraje para ver en tu tablero qué clientes tienen mantenimientos próximos o vencidos y contactarlos a tiempo.",
+	},
+	{
+		icon: Building2,
+		label: "Equipo y sucursales",
+		title: "Roles, sucursales y bitácora permanente",
+		body: "Asigná administración, recepción o mecánica por sucursal. Cada cambio sensible queda registrado en la bitácora de actividad con autor y hora.",
+	},
+	{
+		icon: BadgeCheck,
+		label: "Confianza y privacidad",
+		title: "Sello verificado y costos protegidos",
+		body: "Verificá tu taller para destacar en el historial de tus clientes. Tus costos internos, precios y notas privadas nunca se comparten con otros talleres.",
+	},
+];
+
+export function Features({ audience = "owner" }: AudienceProps) {
+	const workshop = audience === "workshop";
+	const features = workshop ? WORKSHOP_FEATURES : OWNER_FEATURES;
+	return (
+		<section
+			id="funciones"
+			aria-labelledby="funciones-title"
+			className="scroll-mt-20 border-b bg-surface"
+		>
+			<div className="frame px-5 py-20 md:px-8 md:py-28">
+				<SectionHead
+					index="03"
+					label="Qué incluye"
+					id="funciones-title"
+					title={
+						workshop
+							? "Todo lo que necesita tu taller para operar con orden."
+							: "Guardá el servicio. Entendé tu carro."
+					}
+				>
+					{workshop
+						? "Herramientas diseñadas para talleres independientes en El Salvador: desde la cotización inicial hasta el seguimiento y el regreso del cliente."
+						: "Más que una carpeta de recibos: recordatorios, mapa visual de piezas y enlaces seguros para tu mecánico o comprador."}
+				</SectionHead>
+				<ul className="mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-2 lg:grid-cols-3">
+					{features.map((feature) => (
+						<li key={feature.title} className="reveal bg-card p-6 md:p-8">
+							<div className="flex items-center justify-between gap-4">
+								<feature.icon
+									className="size-5 shrink-0 text-seal"
+									aria-hidden="true"
+								/>
+								<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+									{feature.label}
+								</p>
+							</div>
+							<h3 className="mt-6 font-display text-xl font-bold">
+								{feature.title}
+							</h3>
+							<p className="mt-3 leading-relaxed text-ink-2">{feature.body}</p>
+						</li>
+					))}
+				</ul>
+				<div className="mt-6 flex flex-col gap-4 rounded-lg border bg-seal-soft p-6 dark:bg-accent sm:flex-row sm:items-start md:p-8">
+					<Sparkles
+						className="size-5 shrink-0 text-seal dark:text-primary"
+						aria-hidden="true"
+					/>
+					<div>
+						<h3 className="font-display text-xl font-bold">
+							{workshop
+								? "Asistente IA integrado en tu operación diaria"
+								: "¿Cuánto gasté este año? ¿Cuándo cambié las pastillas?"}
+						</h3>
+						<p className="mt-2 max-w-3xl leading-relaxed text-ink-2">
+							{workshop
+								? "Preguntale por órdenes abiertas, recomendaciones pendientes o redactá mensajes claros de cotización para WhatsApp respetando los permisos de tu cuenta."
+								: "Preguntale al asistente sobre los servicios y gastos de tus vehículos. Responde con los datos que ya guardaste y te explica los trabajos técnicos en palabras simples."}
+						</p>
+					</div>
+				</div>
+			</div>
+		</section>
+	);
+}
+
 const LAYERS: { field: string; owner: boolean; shop: boolean }[] = [
 	{ field: "Trabajo o pieza", owner: true, shop: true },
 	{ field: "Marca del repuesto", owner: true, shop: false },
@@ -721,12 +1149,12 @@ export function TwoLayers({ audience = "owner" }: AudienceProps) {
 		<section
 			id="dos-capas"
 			aria-labelledby="capas-title"
-			className="dark-band scroll-mt-28 border-b bg-foreground text-background"
+			className="dark-band scroll-mt-20 border-b bg-foreground text-background"
 		>
 			<div className="frame px-5 py-20 md:px-8 md:py-28">
 				<SectionHead
-					index="03"
-					label="Tu información, cuidada"
+					index="04"
+					label="Privacidad por diseño"
 					id="capas-title"
 					title="Compartí el mantenimiento con tranquilidad."
 					invert
@@ -795,145 +1223,201 @@ function Mark({ on }: { on: boolean }) {
 	);
 }
 
-const OWNER_FEATURES = [
-	{
-		icon: History,
-		label: "Tu historial",
-		title: "Servicios de cualquier taller",
-		body: "Guardá lo que le hicieron a tu carro con fechas, kilometraje, trabajos y repuestos. Conservá el registro aunque cambies de mecánico.",
-	},
-	{
-		icon: ScanLine,
-		label: "Comprobantes",
-		title: "Una foto o un PDF para empezar",
-		body: "Tomá una foto o subí un comprobante JPG, PNG, WebP o PDF de hasta 4 MB. Revisá los datos extraídos antes de guardar el servicio.",
-	},
-	{
-		icon: ShieldCheck,
-		label: "Documentos privados",
-		title: "El comprobante queda con el servicio",
-		body: "Conservá el archivo original y descargalo cuando lo necesités. Solo vos podés acceder; no se comparte con talleres ni en el reporte para venta.",
-	},
-	{
-		icon: MessageCircle,
-		label: "Explicaciones",
-		title: "Entendé qué le hicieron",
-		body: "Consultá una explicación en palabras claras de los trabajos registrados. La IA usa los datos de tu servicio; no hace un diagnóstico del vehículo.",
-	},
-	{
-		icon: Package,
-		label: "Repuestos y gastos",
-		title: "Encontrá el detalle de cada visita",
-		body: "Revisá qué piezas usaron, sus marcas y cuánto pagaste cuando esos datos estén registrados. Tené ese contexto a mano antes del próximo servicio.",
-	},
-	{
-		icon: FileText,
-		label: "Al vender tu carro",
-		title: "Compartí cómo lo cuidaste",
-		body: "Creá un reporte con servicios, talleres y kilometraje. Su enlace dura 30 días y no muestra montos, notas ni tus comprobantes privados.",
-	},
-];
-
-const WORKSHOP_FEATURES = [
-	{
-		icon: ClipboardList,
-		label: "Cotizaciones",
-		title: "Cotizá sin empezar de cero",
-		body: "Describí el trabajo y revisá el borrador con IA. Ajustá los repuestos y precios, compartí la cotización por WhatsApp y registrá el resultado.",
-	},
-	{
-		icon: Wrench,
-		label: "Órdenes de trabajo",
-		title: "Seguí cada reparación",
-		body: "Llevá las órdenes desde recibido y diagnóstico hasta reparación y entrega. Registrá trabajos, repuestos y kilometraje en el mismo lugar.",
-	},
-	{
-		icon: FileText,
-		label: "Clientes y vehículos",
-		title: "Recibí al cliente sin esperar su registro",
-		body: "Creá la ficha del cliente y del vehículo, y empezá a trabajar. El propietario puede aceptar después una invitación para consultar su historial.",
-	},
-	{
-		icon: Package,
-		label: "Tu equipo",
-		title: "Acceso por rol y sucursal",
-		body: "Organizá sucursales y asigná miembros de administración, recepción o mecánica. Cada persona consulta lo que le corresponde.",
-	},
-	{
-		icon: History,
-		label: "Historial del vehículo",
-		title: "Recuperá el contexto del mantenimiento",
-		body: "Consultá trabajos, piezas, fechas y kilometraje del historial al que tenés acceso. Revisá las sugerencias antes de recomendar un próximo servicio.",
-	},
-	{
-		icon: ShieldCheck,
-		label: "Información privada",
-		title: "Tus costos y notas quedan en tu taller",
-		body: "Compartí con el cliente los datos públicos del servicio. Los costos internos y las notas del mecánico no salen de tu equipo.",
-	},
-];
-
-export function Features({ audience = "owner" }: AudienceProps) {
+export function ServicePlans({ audience = "owner" }: AudienceProps) {
 	const workshop = audience === "workshop";
-	const features = workshop ? WORKSHOP_FEATURES : OWNER_FEATURES;
+	const salesHref = contactHref(
+		"Consulta comercial · Kilora para talleres",
+		"Hola, quiero consultar sobre Kilora para mi taller (sucursales, acompañamiento y planes).",
+	);
+
 	return (
 		<section
-			id="funciones"
-			aria-labelledby="funciones-title"
-			className="scroll-mt-28 border-b bg-surface"
+			id="precios"
+			aria-labelledby="precios-title"
+			className="scroll-mt-20 border-b"
 		>
 			<div className="frame px-5 py-20 md:px-8 md:py-28">
 				<SectionHead
-					index="04"
-					label="Más que un registro"
-					id="funciones-title"
+					index="05"
+					label="Planes del servicio"
+					id="precios-title"
 					title={
 						workshop
-							? "Todo el trabajo del taller, con su contexto."
-							: "Guardá el servicio. Entendé el mantenimiento."
+							? "Empezá sin fricción. Crecé a tu ritmo."
+							: "Un servicio gratis para cuidar tu carro."
 					}
 				>
 					{workshop
-						? "Herramientas para recibir vehículos, preparar presupuestos y dejar constancia de cada servicio en tu taller de El Salvador."
-						: "Tu historial de mantenimiento en El Salvador, desde el primer comprobante hasta el reporte que compartís al vender tu carro."}
+						? "Sin contratos forzosos ni instalaciones complicadas. Probá Kilora con tu equipo hoy y te acompañamos a poner en orden tus primeras órdenes y plantillas."
+						: "Creá tu cuenta sin tarjeta y guardá todos los servicios de tus carros. Los talleres financian sus herramientas profesionales."}
 				</SectionHead>
-				<ul className="mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-2 lg:grid-cols-3">
-					{features.map((feature) => (
-						<li key={feature.title} className="reveal bg-card p-6 md:p-8">
-							<div className="flex items-center justify-between gap-4">
-								<feature.icon
-									className="size-5 shrink-0 text-seal"
-									aria-hidden="true"
-								/>
+
+				{workshop ? (
+					<div className="mt-14 grid gap-6 lg:ml-[15rem] lg:grid-cols-2">
+						<div className="reveal flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8">
+							<div className="flex items-center justify-between gap-3">
+								<p className="font-mono text-[11px] uppercase tracking-widest text-seal">
+									Taller independiente
+								</p>
+								<span className="rounded-full bg-seal-soft px-2.5 py-0.5 text-xs font-semibold text-seal">
+									Sin tarjeta
+								</span>
+							</div>
+							<p className="mt-4 font-display text-3xl font-bold tracking-tight">
+								Acceso inicial
+							</p>
+							<p className="mt-2 text-sm leading-relaxed text-ink-2">
+								Todo lo necesario para digitalizar tu recepción, cotizaciones y
+								seguimiento desde el primer día.
+							</p>
+							<ul className="mt-6 flex-1 space-y-2.5 border-t pt-6 text-sm text-ink-2">
+								{[
+									"Clientes, vehículos y órdenes de trabajo ilimitadas",
+									"Cotizaciones por WhatsApp, plantillas y hoja imprimible",
+									"Enlace de seguimiento en vivo para clientes",
+									"Recomendaciones de mantenimiento y asistente IA",
+									"Sello de taller verificado y soporte en El Salvador",
+								].map((item) => (
+									<li key={item} className="flex items-start gap-2.5">
+										<Check
+											className="mt-0.5 size-4 shrink-0 text-seal"
+											aria-hidden="true"
+										/>
+										<span>{item}</span>
+									</li>
+								))}
+							</ul>
+							<Link
+								to="/registro"
+								search={{ redirect: "/onboarding" }}
+								className={`${buttonVariants({ size: "lg" })} mt-8 w-full`}
+							>
+								Empezar con mi taller
+								<ArrowRight />
+							</Link>
+						</div>
+
+						<div className="reveal flex flex-col rounded-lg border bg-card p-6 md:p-8">
+							<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+								Multi-sucursal y flotas
+							</p>
+							<p className="mt-4 font-display text-3xl font-bold tracking-tight">
+								Acompañamiento a medida
+							</p>
+							<p className="mt-2 text-sm leading-relaxed text-ink-2">
+								Para talleres con varias sucursales o equipos grandes que
+								quieren arrancar con acompañamiento directo.
+							</p>
+							<ul className="mt-6 flex-1 space-y-2.5 border-t pt-6 text-sm text-ink-2">
+								{[
+									"Todo lo incluido en Taller independiente",
+									"Múltiples sucursales y permisos por rol (admin, recepción, mecánico)",
+									"Bitácora de auditoría completa por miembro",
+									"Sesión guiada de configuración y carga de plantillas",
+									"Canal directo de soporte en El Salvador",
+								].map((item) => (
+									<li key={item} className="flex items-start gap-2.5">
+										<Check
+											className="mt-0.5 size-4 shrink-0 text-seal"
+											aria-hidden="true"
+										/>
+										<span>{item}</span>
+									</li>
+								))}
+							</ul>
+							<a
+								href={salesHref}
+								target={CONTACT_WHATSAPP ? "_blank" : undefined}
+								rel={CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
+								className={`${buttonVariants({ size: "lg", variant: "outline" })} mt-8 w-full`}
+							>
+								<MessageCircle className="size-4" />
+								Hablar con el equipo
+							</a>
+						</div>
+					</div>
+				) : (
+					<div className="mt-14 grid gap-6 lg:ml-[15rem] lg:grid-cols-[1.2fr_1fr]">
+						<div className="reveal flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8">
+							<div className="flex items-center justify-between gap-3">
+								<p className="font-mono text-[11px] uppercase tracking-widest text-seal">
+									Plan Propietario
+								</p>
+								<span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold text-ok">
+									Siempre gratis
+								</span>
+							</div>
+							<p className="mt-4 font-display text-4xl font-bold tracking-tight tabular-nums">
+								$0{" "}
+								<span className="font-sans text-base font-normal text-ink-3">
+									USD / mes
+								</span>
+							</p>
+							<p className="mt-2 text-sm leading-relaxed text-ink-2">
+								Sin tarjeta, sin período de prueba que vence y sin depender de
+								que tu taller use Kilora.
+							</p>
+							<ul className="mt-6 flex-1 space-y-2.5 border-t pt-6 text-sm text-ink-2">
+								{[
+									"Todos tus carros e historial de cualquier taller",
+									"Escaneo IA de comprobantes en foto o PDF y archivo privado",
+									"Plan de próximos mantenimientos y recordatorios por correo",
+									"Enlace de 7 días para compartir con tu mecánico sin precios",
+									"Reporte para venta de 30 días listo para imprimir o PDF",
+								].map((item) => (
+									<li key={item} className="flex items-start gap-2.5">
+										<Check
+											className="mt-0.5 size-4 shrink-0 text-seal"
+											aria-hidden="true"
+										/>
+										<span>{item}</span>
+									</li>
+								))}
+							</ul>
+							<Link
+								to="/registro"
+								search={{ redirect: undefined }}
+								className={`${buttonVariants({ size: "lg" })} mt-8 w-full`}
+							>
+								Crear mi cuenta gratis
+								<ArrowRight />
+							</Link>
+						</div>
+
+						<div className="reveal flex flex-col justify-between rounded-lg border bg-surface/70 p-6 md:p-8">
+							<div>
 								<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
-									{feature.label}
+									¿Por qué es gratis?
+								</p>
+								<h3 className="mt-4 font-display text-xl font-bold">
+									Tu historial pertenece a tu carro.
+								</h3>
+								<p className="mt-3 text-sm leading-relaxed text-ink-2">
+									Kilora ofrece herramientas profesionales de gestión para
+									talleres automotrices. Mantener el historial gratuito para
+									propietarios permite que el registro te acompañe siempre, sin
+									vender tus datos ni mostrar anuncios.
 								</p>
 							</div>
-							<h3 className="mt-6 font-display text-xl font-bold">
-								{feature.title}
-							</h3>
-							<p className="mt-3 leading-relaxed text-ink-2">{feature.body}</p>
-						</li>
-					))}
-				</ul>
-				<div className="mt-6 flex flex-col gap-4 rounded-lg border bg-seal-soft p-6 dark:bg-accent sm:flex-row sm:items-start md:p-8">
-					<Sparkles
-						className="size-5 shrink-0 text-seal dark:text-primary"
-						aria-hidden="true"
-					/>
-					<div>
-						<h3 className="font-display text-xl font-bold">
-							{workshop
-								? "¿Qué órdenes tengo pendientes? ¿Dónde está la cotización?"
-								: "¿Cuánto gasté? ¿Qué le hicieron a mi carro?"}
-						</h3>
-						<p className="mt-2 max-w-3xl leading-relaxed text-ink-2">
-							{workshop
-								? "Consultá al asistente sobre las órdenes, clientes, vehículos y cotizaciones a los que tu cuenta tiene acceso. También puede orientarte sobre cómo usar Kilora."
-								: "Preguntale al asistente sobre los servicios y vehículos de tu cuenta. Encontrá respuestas usando los datos que ya guardaste en tu historial."}
-						</p>
+							<div className="mt-8 space-y-3 border-t pt-6 text-xs text-ink-2">
+								<p className="flex items-center gap-2">
+									<ShieldCheck
+										className="size-4 shrink-0 text-seal"
+										aria-hidden="true"
+									/>
+									Tus comprobantes y precios son privados.
+								</p>
+								<p className="flex items-center gap-2">
+									<Lock
+										className="size-4 shrink-0 text-seal"
+										aria-hidden="true"
+									/>
+									Respaldado en la nube aunque cambiés de teléfono.
+								</p>
+							</div>
+						</div>
 					</div>
-				</div>
+				)}
 			</div>
 		</section>
 	);
@@ -958,8 +1442,8 @@ export function OtherAudience({ audience = "owner" }: AudienceProps) {
 					</h2>
 					<p className="mt-2 max-w-xl text-sm text-ink-3">
 						{workshop
-							? "Podés empezar como propietario aunque tu mecánico no use Kilora."
-							: "Conocé las herramientas para organizar clientes, órdenes y cotizaciones de tu taller."}
+							? "Podés empezar gratis como propietario aunque tu mecánico no use Kilora."
+							: "Conocé el servicio para organizar clientes, órdenes, plantillas y seguimiento por WhatsApp en tu taller."}
 					</p>
 				</div>
 				<Link
@@ -980,11 +1464,11 @@ export function FaqSection({ audience = "owner" }: AudienceProps) {
 		<section
 			id="preguntas"
 			aria-labelledby="faq-title"
-			className="scroll-mt-28 border-b"
+			className="scroll-mt-20 border-b"
 		>
 			<div className="frame px-5 py-20 md:px-8 md:py-28">
 				<SectionHead
-					index="05"
+					index="06"
 					label="Preguntas frecuentes"
 					id="faq-title"
 					title={
@@ -1014,6 +1498,10 @@ export function FaqSection({ audience = "owner" }: AudienceProps) {
 
 export function FinalCta({ audience = "owner" }: AudienceProps) {
 	const workshop = audience === "workshop";
+	const demoHref = contactHref(
+		"Consulta sobre Kilora para talleres",
+		"Hola, quiero conocer cómo implementar Kilora en mi taller.",
+	);
 	return (
 		<section
 			aria-labelledby="cta-title"
@@ -1039,11 +1527,20 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 						search={{ redirect: workshop ? "/onboarding" : undefined }}
 						className={buttonVariants({ size: "lg" })}
 					>
-						{workshop
-							? "Empezar con mi taller"
-							: "Guardar el historial de mi carro"}
+						{workshop ? "Empezar con mi taller" : "Crear mi historial gratis"}
 						<ArrowRight />
 					</Link>
+					{workshop && (
+						<a
+							href={demoHref}
+							target={CONTACT_WHATSAPP ? "_blank" : undefined}
+							rel={CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
+							className={buttonVariants({ size: "lg", variant: "outline" })}
+						>
+							<MessageCircle className="size-4" />
+							Hablar con el equipo
+						</a>
+					)}
 				</div>
 			</div>
 		</section>
@@ -1051,60 +1548,123 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 }
 
 export function LandingFooter({ audience = "owner" }: AudienceProps) {
+	const workshop = audience === "workshop";
+	const supportHref = contactHref(
+		"Soporte · Kilora",
+		"Hola equipo de Kilora, tengo una consulta sobre el servicio.",
+	);
 	return (
 		<footer>
-			<div className="frame flex flex-col gap-6 px-5 py-10 md:flex-row md:flex-wrap md:items-center md:justify-between md:px-8">
-				<div className="flex items-center gap-2.5 font-display text-sm font-bold tracking-[0.22em]">
-					<Logo />
-					KILORA
+			<div className="frame px-5 py-12 md:px-8">
+				<div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+					<div className="space-y-3">
+						<div className="flex items-center gap-2.5 font-display text-sm font-bold tracking-[0.22em]">
+							<Logo />
+							KILORA
+						</div>
+						<p className="max-w-xs text-sm leading-relaxed text-ink-3">
+							{workshop
+								? "Servicio web para talleres automotrices independientes en El Salvador."
+								: "Historial digital de mantenimiento vehicular para propietarios en El Salvador."}
+						</p>
+					</div>
+
+					<div>
+						<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+							Servicio
+						</p>
+						<ul className="mt-3 space-y-2 text-sm text-ink-2">
+							<li>
+								<Link to="/" className="hover:text-foreground">
+									Para propietarios
+								</Link>
+							</li>
+							<li>
+								<Link to="/talleres" className="hover:text-foreground">
+									Para talleres
+								</Link>
+							</li>
+							<li>
+								<Link
+									to={workshop ? "/talleres" : "/"}
+									hash="precios"
+									className="hover:text-foreground"
+								>
+									Planes
+								</Link>
+							</li>
+							<li>
+								<Link
+									to={workshop ? "/talleres" : "/"}
+									hash="preguntas"
+									className="hover:text-foreground"
+								>
+									Preguntas frecuentes
+								</Link>
+							</li>
+						</ul>
+					</div>
+
+					<div>
+						<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+							Cuenta
+						</p>
+						<ul className="mt-3 space-y-2 text-sm text-ink-2">
+							<li>
+								<Link
+									to="/login"
+									search={{ redirect: workshop ? "/taller" : undefined }}
+									className="hover:text-foreground"
+								>
+									Ingresar
+								</Link>
+							</li>
+							<li>
+								<Link
+									to="/registro"
+									search={{ redirect: workshop ? "/onboarding" : undefined }}
+									className="hover:text-foreground"
+								>
+									Crear cuenta
+								</Link>
+							</li>
+						</ul>
+					</div>
+
+					<div>
+						<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+							Soporte y legal
+						</p>
+						<ul className="mt-3 space-y-2 text-sm text-ink-2">
+							<li>
+								<a
+									href={supportHref}
+									target={CONTACT_WHATSAPP ? "_blank" : undefined}
+									rel={CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
+									className="inline-flex items-center gap-1.5 hover:text-foreground"
+								>
+									<Mail className="size-3.5 text-ink-3" aria-hidden="true" />
+									{CONTACT_EMAIL}
+								</a>
+							</li>
+							<li>
+								<Link to="/privacidad" className="hover:text-foreground">
+									Política de privacidad
+								</Link>
+							</li>
+							<li>
+								<Link to="/terminos" className="hover:text-foreground">
+									Términos del servicio
+								</Link>
+							</li>
+						</ul>
+					</div>
 				</div>
-				<p className="font-mono text-xs text-ink-3">
-					{audience === "workshop"
-						? "El trabajo de tu taller, en orden"
-						: "El cuidado de tu carro, a mano"}{" "}
-					· Hecho en El Salvador · {new Date().getFullYear()}
-				</p>
-				<nav aria-label="Pie de página">
-					<ul className="flex flex-wrap gap-5 text-sm text-ink-3">
-						<li>
-							<Link to="/" className="hover:text-foreground">
-								Propietarios
-							</Link>
-						</li>
-						<li>
-							<Link to="/talleres" className="hover:text-foreground">
-								Talleres
-							</Link>
-						</li>
-						<li>
-							<Link
-								to="/login"
-								search={{
-									redirect: audience === "workshop" ? "/onboarding" : undefined,
-								}}
-								className="hover:text-foreground"
-							>
-								Ingresar
-							</Link>
-						</li>
-						<li>
-							<Link
-								to="/registro"
-								search={{
-									redirect: audience === "workshop" ? "/onboarding" : undefined,
-								}}
-								className="hover:text-foreground"
-							>
-								Crear cuenta
-							</Link>
-						</li>
-						<li>
-							<a href="#preguntas" className="hover:text-foreground">
-								Preguntas
-							</a>
-						</li>
-					</ul>
-				</nav>
+
+				<div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t pt-6 font-mono text-xs text-ink-3">
+					<p>Hecho en El Salvador · {new Date().getFullYear()} Kilora</p>
+					<p>Precios en USD · Español</p>
+				</div>
 			</div>
 		</footer>
 	);

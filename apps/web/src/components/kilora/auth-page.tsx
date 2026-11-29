@@ -176,8 +176,11 @@ export function AuthPage({
 	redirectTo?: string;
 	demo?: components["schemas"]["DemoInfo"];
 }) {
+	const safeTarget = safeRedirect(redirectTo);
 	const workshopIntent =
-		mode === "onboarding" || safeRedirect(redirectTo) === "/onboarding";
+		mode === "onboarding" ||
+		safeTarget === "/onboarding" ||
+		safeTarget === "/taller";
 	const pageDetails =
 		workshopIntent && mode === "registro"
 			? [
