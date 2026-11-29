@@ -2,7 +2,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, FileText, Gauge, Pencil, Plus, Share2 } from "lucide-react";
+import {
+	ArrowLeft,
+	ChevronLeft,
+	ChevronRight,
+	FileText,
+	Gauge,
+	Pencil,
+	Plus,
+	Share2,
+	Store,
+} from "lucide-react";
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -27,7 +37,6 @@ import {
 	requiredText,
 } from "@/components/kilora/form-schemas";
 import { PartHistory } from "@/components/kilora/history-parts";
-import { ListPagination } from "@/components/kilora/list-pagination";
 import { MechanicShare } from "@/components/kilora/mechanic-share";
 import { OwnerHistory } from "@/components/kilora/owner-history";
 import { OwnerLastServices } from "@/components/kilora/owner-last-services";
@@ -159,18 +168,22 @@ function Page() {
 	);
 	if (!v)
 		return (
-			<main className="p-8">
+			<main className="mx-auto max-w-7xl p-6 lg:p-8">
 				<Skeleton className="h-32" aria-label="Cargando historial…" />
 			</main>
 		);
 	const readings = v.odometer_readings ?? [];
+	const readingsPages = Math.max(
+		1,
+		Math.ceil(readings.length / READINGS_PAGE_SIZE),
+	);
 	const visibleReadings = readings.slice(
 		(readingsPage - 1) * READINGS_PAGE_SIZE,
 		readingsPage * READINGS_PAGE_SIZE,
 	);
 	const totalHistory = v.history_count ?? initial.history.unfiltered_total;
 	return (
-		<main className="mx-auto max-w-5xl space-y-4 px-4 py-4 pb-24 sm:space-y-6 sm:px-5 sm:py-8 sm:pb-12">
+		<main className="mx-auto max-w-7xl space-y-4 px-4 py-4 pb-24 sm:space-y-6 sm:px-6 sm:py-8 sm:pb-12 lg:px-8">
 			<Link
 				to="/mis-vehiculos"
 				className="inline-flex items-center gap-1.5 text-sm font-medium text-seal hover:underline"
@@ -180,34 +193,67 @@ function Page() {
 			</Link>
 
 			<header className="rounded-2xl bg-foreground p-4 text-background sm:p-6">
-				<div className="flex flex-wrap items-center justify-between gap-2">
-					<span className="inline-flex items-center rounded-md bg-background/15 px-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase">
-						{v.plate || "Sin placa"}
-					</span>
-					<span className="text-xs text-background/70">
-						{plural(totalHistory, "registro", "registros")}
-					</span>
+				<div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+					<div className="min-w-0">
+						<div className="flex flex-wrap items-center gap-2.5">
+							<span className="inline-flex items-center rounded-md bg-background/15 px-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase">
+								{v.plate || "Sin placa"}
+							</span>
+							<span className="text-xs text-background/70 tabular-nums">
+								{plural(totalHistory, "registro", "registros")}
+							</span>
+						</div>
+						<h1 className="mt-2 font-display text-2xl leading-tight font-bold sm:text-3xl">
+							{v.make} {v.model} {v.year}
+						</h1>
+						<button
+							type="button"
+							onClick={() => setKmOpen(true)}
+							className="mt-3 flex w-full touch-manipulation items-center justify-between gap-3 rounded-xl bg-background/12 px-3.5 py-2 text-left text-sm transition-colors hover:bg-background/20 sm:inline-flex sm:w-auto"
+						>
+							<span className="flex items-center gap-2 font-medium tabular-nums">
+								<Gauge className="size-4 opacity-80" aria-hidden />
+								{formatKm(v.last_odometer_km)}
+							</span>
+							<span className="inline-flex items-center gap-1 text-xs font-medium text-background/80">
+								<Pencil className="size-3" aria-hidden />
+								Actualizar
+							</span>
+						</button>
+					</div>
+
+					<div className="hidden shrink-0 flex-wrap items-center gap-2 lg:flex">
+						<Button
+							type="button"
+							variant="outline"
+							className="border-background/25 bg-background/10 text-background hover:bg-background/20 hover:text-background"
+							onClick={() => setShareOpen(true)}
+						>
+							<Share2 />
+							Compartir con mi mecánico
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							className="border-background/25 bg-background/10 text-background hover:bg-background/20 hover:text-background"
+							onClick={() => setReportOpen(true)}
+						>
+							<FileText />
+							Reporte para venta
+						</Button>
+						<Button
+							type="button"
+							className="bg-background text-foreground hover:bg-background/90"
+							onClick={() => setManualOpen(true)}
+						>
+							<Plus />
+							Agregar servicio
+						</Button>
+					</div>
 				</div>
-				<h1 className="mt-2.5 font-display text-2xl leading-tight font-bold sm:text-3xl">
-					{v.make} {v.model} {v.year}
-				</h1>
-				<button
-					type="button"
-					onClick={() => setKmOpen(true)}
-					className="mt-3 flex w-full touch-manipulation items-center justify-between gap-3 rounded-xl bg-background/12 px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-background/20 sm:inline-flex sm:w-auto"
-				>
-					<span className="flex items-center gap-2 font-medium">
-						<Gauge className="size-4 opacity-80" aria-hidden />
-						{formatKm(v.last_odometer_km)}
-					</span>
-					<span className="inline-flex items-center gap-1 text-xs font-medium text-background/80">
-						<Pencil className="size-3" aria-hidden />
-						Actualizar
-					</span>
-				</button>
 			</header>
 
-			<div className="flex items-center gap-2 sm:flex-wrap">
+			<div className="flex items-center gap-2 sm:flex-wrap lg:hidden">
 				<Button
 					type="button"
 					className="h-11 flex-1 touch-manipulation text-sm font-medium sm:h-10 sm:flex-none"
@@ -336,25 +382,6 @@ function Page() {
 				</div>
 			</nav>
 
-			<div
-				className={cn(
-					"space-y-4 sm:space-y-6",
-					mobileTab === "maintenance" ? "block" : "hidden md:block",
-				)}
-			>
-				<OwnerLastServices
-					vehicleID={id}
-					onAddService={() => setManualOpen(true)}
-				/>
-				<OwnerMaintenanceCard
-					vehicleID={id}
-					email={me.user.email}
-					emailsAllowed={me.user.maintenance_emails_enabled}
-					onUpdateKm={() => setKmOpen(true)}
-					onAddService={() => setManualOpen(true)}
-				/>
-			</div>
-
 			{SHOW_3D_MAP &&
 				(partsMap.data ? (
 					<CarPartsMap
@@ -370,64 +397,146 @@ function Page() {
 					<Skeleton className="h-80 rounded-xl" aria-label="Cargando mapa…" />
 				))}
 
-			<div className="grid gap-6 md:grid-cols-[1fr_260px]">
-				<div
-					className={cn(mobileTab === "history" ? "block" : "hidden md:block")}
-				>
-					<OwnerHistory
-						key={`${id}:${historyVersion}`}
-						vehicleID={id}
-						userID={me.user.id}
-						bodyType={v.body_type}
-						initialHistory={initial.history}
-						onAddService={() => setManualOpen(true)}
-						onCorrect={setEditing}
-						onViewPart={(part, record) => setViewing({ part, record })}
-					/>
-				</div>
-				<aside
-					className={cn(
-						"space-y-4 sm:space-y-5",
-						mobileTab === "details" ? "block" : "hidden md:block",
-					)}
-				>
-					<Card className="gap-0 p-5 shadow-none">
-						<h2 className="font-bold">Talleres vinculados</h2>
-						{(v.workshops || []).length ? (
-							v.workshops?.map((w) => (
-								<p className="mt-2 text-sm" key={JSON.stringify(w)}>
-									{w.name}
-								</p>
-							))
-						) : (
-							<p className="mt-2 text-sm text-ink-3">Sin talleres vinculados</p>
+			<div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_310px] lg:grid-cols-[minmax(0,1fr)_360px]">
+				<div className="min-w-0 space-y-6">
+					<div
+						className={cn(
+							mobileTab === "maintenance" ? "block" : "hidden md:block",
 						)}
-					</Card>
-					<Card className="gap-0 p-5 shadow-none">
-						<h2 className="font-bold">Lecturas de kilometraje</h2>
-						{readings.length ? (
-							<Table>
-								<TableBody>
-									{visibleReadings.map((o) => (
-										<TableRow key={JSON.stringify(o)}>
-											<TableCell>{formatKm(o.km)}</TableCell>
-											<TableCell>{date(o.read_at)}</TableCell>
-										</TableRow>
-									))}
-								</TableBody>
-							</Table>
-						) : (
-							<p className="mt-2 text-sm text-ink-3">Sin lecturas</p>
-						)}
-						<ListPagination
-							page={readingsPage}
-							total={readings.length}
-							pageSize={READINGS_PAGE_SIZE}
-							onPageChange={setReadingsPage}
-							alwaysVisible
-							className="mt-2 px-0 pb-0"
+					>
+						<OwnerLastServices
+							vehicleID={id}
+							onAddService={() => setManualOpen(true)}
 						/>
-					</Card>
+					</div>
+					<div
+						className={cn(
+							mobileTab === "history" ? "block" : "hidden md:block",
+						)}
+					>
+						<OwnerHistory
+							key={`${id}:${historyVersion}`}
+							vehicleID={id}
+							userID={me.user.id}
+							bodyType={v.body_type}
+							initialHistory={initial.history}
+							onAddService={() => setManualOpen(true)}
+							onCorrect={setEditing}
+							onViewPart={(part, record) => setViewing({ part, record })}
+						/>
+					</div>
+				</div>
+
+				<aside className="space-y-5 md:sticky md:top-20">
+					<div
+						className={cn(
+							mobileTab === "maintenance" ? "block" : "hidden md:block",
+						)}
+					>
+						<OwnerMaintenanceCard
+							vehicleID={id}
+							email={me.user.email}
+							emailsAllowed={me.user.maintenance_emails_enabled}
+							onUpdateKm={() => setKmOpen(true)}
+							onAddService={() => setManualOpen(true)}
+						/>
+					</div>
+					<div
+						className={cn(
+							"space-y-4 sm:space-y-5",
+							mobileTab === "details" ? "block" : "hidden md:block",
+						)}
+					>
+						<Card className="gap-0 p-5 shadow-none">
+							<h2 className="flex items-center gap-2 text-sm font-bold">
+								<Store className="size-4 text-ink-3" aria-hidden />
+								Talleres vinculados
+							</h2>
+							{(v.workshops || []).length ? (
+								<ul className="mt-3 divide-y text-sm">
+									{v.workshops?.map((w) => (
+										<li
+											className="py-2 first:pt-0 last:pb-0"
+											key={JSON.stringify(w)}
+										>
+											{w.name}
+										</li>
+									))}
+								</ul>
+							) : (
+								<p className="mt-2 text-sm text-ink-3">
+									Sin talleres vinculados
+								</p>
+							)}
+						</Card>
+						<Card className="gap-0 p-5 shadow-none">
+							<div className="flex items-center justify-between gap-2">
+								<h2 className="flex items-center gap-2 text-sm font-bold">
+									<Gauge className="size-4 text-ink-3" aria-hidden />
+									Lecturas de kilometraje
+								</h2>
+								<Button
+									type="button"
+									variant="ghost"
+									size="xs"
+									className="text-xs text-seal"
+									onClick={() => setKmOpen(true)}
+								>
+									Actualizar
+								</Button>
+							</div>
+							{readings.length ? (
+								<Table className="mt-2">
+									<TableBody>
+										{visibleReadings.map((o) => (
+											<TableRow key={JSON.stringify(o)}>
+												<TableCell className="pl-0 font-mono text-sm font-medium tabular-nums">
+													{formatKm(o.km)}
+												</TableCell>
+												<TableCell className="pr-0 text-right text-xs text-ink-3 tabular-nums">
+													{date(o.read_at)}
+												</TableCell>
+											</TableRow>
+										))}
+									</TableBody>
+								</Table>
+							) : (
+								<p className="mt-2 text-sm text-ink-3">Sin lecturas</p>
+							)}
+							{readings.length > READINGS_PAGE_SIZE && (
+								<nav
+									aria-label="Paginación de lecturas de kilometraje"
+									className="mt-3 flex items-center justify-between border-t pt-3"
+								>
+									<span className="text-xs text-ink-3 tabular-nums">
+										Página {readingsPage} de {readingsPages}
+									</span>
+									<div className="flex items-center gap-1">
+										<Button
+											type="button"
+											variant="outline"
+											size="icon-xs"
+											aria-label="Lecturas anteriores"
+											disabled={readingsPage <= 1}
+											onClick={() => setReadingsPage(readingsPage - 1)}
+										>
+											<ChevronLeft className="size-3.5" />
+										</Button>
+										<Button
+											type="button"
+											variant="outline"
+											size="icon-xs"
+											aria-label="Siguientes lecturas"
+											disabled={readingsPage >= readingsPages}
+											onClick={() => setReadingsPage(readingsPage + 1)}
+										>
+											<ChevronRight className="size-3.5" />
+										</Button>
+									</div>
+								</nav>
+							)}
+						</Card>
+					</div>
 				</aside>
 			</div>
 			{editing && (
@@ -657,7 +766,7 @@ function CorrectionDialog({
 	return (
 		<Dialog open onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[min(90dvh,40rem)] overflow-y-auto"
+				className="max-h-[min(90dvh,42rem)] overflow-y-auto sm:max-w-xl"
 				onInteractOutside={allowDatePopover}
 			>
 				<DialogHeader>
@@ -683,15 +792,17 @@ function CorrectionDialog({
 							maxLength={200}
 							optional
 						/>
-						<DateField name="date" label="Nueva fecha" optional />
-						<NumberField
-							name="km"
-							label="Nuevo kilometraje"
-							optional
-							suffix="km"
-							min={0}
-							step={1}
-						/>
+						<div className="grid gap-4 sm:grid-cols-2">
+							<DateField name="date" label="Nueva fecha" optional />
+							<NumberField
+								name="km"
+								label="Nuevo kilometraje"
+								optional
+								suffix="km"
+								min={0}
+								step={1}
+							/>
+						</div>
 						<FormField
 							control={form.control}
 							name="editItems"
@@ -714,7 +825,7 @@ function CorrectionDialog({
 								{rows.fields.map((row, index) => (
 									<div
 										key={row.id}
-										className="grid gap-5 sm:grid-cols-2 sm:items-end"
+										className="grid gap-4 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2 sm:items-end"
 									>
 										<TextField
 											name={`items.${index}.description`}
@@ -732,6 +843,7 @@ function CorrectionDialog({
 											name={`items.${index}.price`}
 											label="Precio"
 											optional
+											prefix="$"
 											min={0}
 											step="0.01"
 										/>
@@ -764,15 +876,17 @@ function CorrectionDialog({
 						)}
 						<RootError />
 						<DialogFooter>
-							<Button
-								type="button"
-								variant="outline"
-								className="w-full sm:w-auto"
-								onClick={() => onOpenChange(false)}
-							>
-								Cancelar
-							</Button>
-							<SubmitButton pending={pending}>Guardar</SubmitButton>
+							<FormActions className="w-full">
+								<Button
+									type="button"
+									variant="outline"
+									className="w-full sm:w-auto"
+									onClick={() => onOpenChange(false)}
+								>
+									Cancelar
+								</Button>
+								<SubmitButton pending={pending}>Guardar</SubmitButton>
+							</FormActions>
 						</DialogFooter>
 					</form>
 				</Form>

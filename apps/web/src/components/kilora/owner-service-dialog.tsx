@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, subDays } from "date-fns";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { ChevronDown, FileText, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import {
 	type UseFieldArrayReturn,
 	useFieldArray,
@@ -24,7 +24,10 @@ import {
 	pastDateField,
 	requiredText,
 } from "@/components/kilora/form-schemas";
-import { ReceiptScan } from "@/components/kilora/receipt-scan";
+import {
+	type ReceiptFile,
+	ReceiptScan,
+} from "@/components/kilora/receipt-scan";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,6 +111,7 @@ export function OwnerServiceDialog({
 	const [closeFailed, setCloseFailed] = useState(false);
 	const [reading, setReading] = useState(false);
 	const [saving, setSaving] = useState(false);
+	const [itemsExpandSignal, setItemsExpandSignal] = useState(0);
 	const savingRef = useRef(false);
 	const busy = pending || saving;
 	const form = useForm({
@@ -202,6 +206,7 @@ export function OwnerServiceDialog({
 			}),
 		});
 	});
+	const hasPreviewPane = Boolean(receipt);
 	return (
 		<>
 			<Dialog
@@ -213,7 +218,10 @@ export function OwnerServiceDialog({
 				}}
 			>
 				<DialogContent
-					className="inset-0 top-0 left-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:h-auto sm:max-h-[min(46rem,calc(100dvh-2rem))] sm:max-w-2xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:border"
+					className={cn(
+						"inset-0 top-0 left-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:h-auto sm:max-h-[min(48rem,calc(100dvh-2rem))] sm:max-w-2xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:border",
+						hasPreviewPane && "lg:max-w-5xl",
+					)}
 					onInteractOutside={allowDatePopover}
 				>
 					<DialogHeader className="shrink-0 border-b bg-card px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 pr-12 text-left sm:px-6 sm:py-4">
@@ -231,178 +239,192 @@ export function OwnerServiceDialog({
 							className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background sm:bg-card"
 							noValidate
 						>
-							<div className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:space-y-5 sm:px-6 sm:py-5">
-								<ServiceDraftNotice
-									phase={draft.snapshot.phase}
-									status={draft.snapshot.status}
-									saved={draft.snapshot.saved}
-									pending={busy || draftPending || reading}
-									closeFailed={closeFailed}
-									onResume={draft.resume}
-									onDiscard={() => void discard()}
-									onCloseWithoutSaving={() => {
-										draft.controller.abandon();
-										onOpenChange(false);
-									}}
-								/>
-								<ReceiptScan
-									vehicleID={vehicleID}
-									file={receipt}
-									disabled={editingDisabled}
-									onFileChange={setReceipt}
-									onReadingChange={setReading}
-									onDraft={(draft) => {
-										const items = draft.items.map((item) => ({
-											description: item.description,
-											brand: "",
-											price: item.price ?? "",
-										}));
-										form.reset(
-											{
-												date: draft.performed_on ?? "",
-												km:
-													draft.odometer_km == null
-														? ""
-														: String(draft.odometer_km),
-												summary: draft.summary,
-												items: items.length
-													? items
-													: [{ description: "", brand: "", price: "" }],
-												total: draft.total ?? "",
-												where: draft.workshop_name ?? "",
-											},
-											{ keepDefaultValues: true },
-										);
-										void form.trigger();
-									}}
-								/>
+							<div
+								className={cn(
+									"flex min-h-0 flex-1 flex-col overflow-hidden",
+									hasPreviewPane &&
+										"lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]",
+								)}
+							>
+								{receipt && <ReceiptSidePreview file={receipt} />}
 
-								<fieldset
-									disabled={editingDisabled}
-									className="min-w-0 w-full space-y-4 rounded-xl border bg-card p-4 sm:border-0 sm:bg-transparent sm:p-0"
-								>
-									<legend className="sr-only">Datos del servicio</legend>
+								<div className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:space-y-5 sm:px-6 sm:py-5">
+									<ServiceDraftNotice
+										phase={draft.snapshot.phase}
+										status={draft.snapshot.status}
+										saved={draft.snapshot.saved}
+										pending={busy || draftPending || reading}
+										closeFailed={closeFailed}
+										onResume={draft.resume}
+										onDiscard={() => void discard()}
+										onCloseWithoutSaving={() => {
+											draft.controller.abandon();
+											onOpenChange(false);
+										}}
+									/>
+									<ReceiptScan
+										vehicleID={vehicleID}
+										file={receipt}
+										disabled={editingDisabled}
+										onFileChange={setReceipt}
+										onReadingChange={setReading}
+										onDraft={(parsed) => {
+											const items = parsed.items.map((item) => ({
+												description: item.description,
+												brand: "",
+												price: item.price ?? "",
+											}));
+											form.reset(
+												{
+													date: parsed.performed_on ?? "",
+													km:
+														parsed.odometer_km == null
+															? ""
+															: String(parsed.odometer_km),
+													summary: parsed.summary,
+													items: items.length
+														? items
+														: [{ description: "", brand: "", price: "" }],
+													total: parsed.total ?? "",
+													where: parsed.workshop_name ?? "",
+												},
+												{ keepDefaultValues: true },
+											);
+											if (items.length > 0) {
+												setItemsExpandSignal((n) => n + 1);
+											}
+											void form.trigger();
+										}}
+									/>
 
-									<div className="space-y-2.5">
-										<TextField
-											name="summary"
-											label="¿Qué le hicieron?"
-											placeholder="Ej. Cambio de aceite y filtro"
-											maxLength={200}
-											required
-										/>
-										<div className="flex flex-wrap gap-1.5">
-											{QUICK_SERVICES.map((preset) => {
-												const active =
-													summaryValue.trim().toLowerCase() ===
-													preset.toLowerCase();
-												return (
+									<fieldset
+										disabled={editingDisabled}
+										className="min-w-0 w-full space-y-4 rounded-xl border bg-card p-4 sm:border-0 sm:bg-transparent sm:p-0"
+									>
+										<legend className="sr-only">Datos del servicio</legend>
+
+										<div className="space-y-2.5">
+											<TextField
+												name="summary"
+												label="¿Qué le hicieron?"
+												placeholder="Ej. Cambio de aceite y filtro"
+												maxLength={200}
+												required
+											/>
+											<div className="flex flex-wrap gap-1.5">
+												{QUICK_SERVICES.map((preset) => {
+													const active =
+														summaryValue.trim().toLowerCase() ===
+														preset.toLowerCase();
+													return (
+														<button
+															key={preset}
+															type="button"
+															onClick={() =>
+																form.setValue("summary", preset, {
+																	shouldDirty: true,
+																	shouldValidate: true,
+																})
+															}
+															className={cn(
+																"touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+																active
+																	? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
+																	: "border-border bg-muted/60 text-foreground hover:bg-muted",
+															)}
+														>
+															{preset}
+														</button>
+													);
+												})}
+											</div>
+										</div>
+
+										<div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+											<div className="space-y-2">
+												<DateField
+													name="date"
+													label="Fecha del servicio"
+													required
+												/>
+												<div className="flex items-center gap-1.5">
+													<span className="text-[11px] text-ink-3">
+														Rápido:
+													</span>
 													<button
-														key={preset}
 														type="button"
 														onClick={() =>
-															form.setValue("summary", preset, {
+															form.setValue("date", todayIso, {
 																shouldDirty: true,
 																shouldValidate: true,
 															})
 														}
 														className={cn(
-															"touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-															active
+															"touch-manipulation rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+															dateValue === todayIso
 																? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
 																: "border-border bg-muted/60 text-foreground hover:bg-muted",
 														)}
 													>
-														{preset}
+														Hoy
 													</button>
-												);
-											})}
-										</div>
-									</div>
-
-									<div className="space-y-2">
-										<div className="flex flex-wrap items-center justify-between gap-2">
-											<span className="text-xs font-medium text-ink-3">
-												Fecha rápida
-											</span>
-											<div className="flex gap-1.5">
-												<button
-													type="button"
-													onClick={() =>
-														form.setValue("date", todayIso, {
-															shouldDirty: true,
-															shouldValidate: true,
-														})
-													}
-													className={cn(
-														"touch-manipulation rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-														dateValue === todayIso
-															? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
-															: "border-border bg-muted/60 text-foreground hover:bg-muted",
-													)}
-												>
-													Hoy
-												</button>
-												<button
-													type="button"
-													onClick={() =>
-														form.setValue("date", yesterdayIso, {
-															shouldDirty: true,
-															shouldValidate: true,
-														})
-													}
-													className={cn(
-														"touch-manipulation rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-														dateValue === yesterdayIso
-															? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
-															: "border-border bg-muted/60 text-foreground hover:bg-muted",
-													)}
-												>
-													Ayer
-												</button>
+													<button
+														type="button"
+														onClick={() =>
+															form.setValue("date", yesterdayIso, {
+																shouldDirty: true,
+																shouldValidate: true,
+															})
+														}
+														className={cn(
+															"touch-manipulation rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+															dateValue === yesterdayIso
+																? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
+																: "border-border bg-muted/60 text-foreground hover:bg-muted",
+														)}
+													>
+														Ayer
+													</button>
+												</div>
 											</div>
+
+											<TextField
+												name="where"
+												label="Taller o lugar"
+												placeholder="Ej. Taller Los Robles"
+												optional
+											/>
 										</div>
-										<DateField
-											name="date"
-											label="Fecha del servicio"
-											required
-										/>
-									</div>
 
-									<div className="grid grid-cols-2 gap-3">
-										<NumberField
-											name="km"
-											label="Kilometraje"
-											optional
-											suffix="km"
-											placeholder="124500"
-											min={0}
-											step={1}
-										/>
-										<NumberField
-											name="total"
-											label="Total"
-											optional
-											prefix="$"
-											placeholder="0.00"
-											min={0}
-											step="0.01"
-										/>
-									</div>
+										<div className="grid grid-cols-2 gap-3">
+											<NumberField
+												name="km"
+												label="Kilometraje"
+												optional
+												suffix="km"
+												placeholder="124500"
+												min={0}
+												step={1}
+											/>
+											<NumberField
+												name="total"
+												label="Total"
+												optional
+												prefix="$"
+												placeholder="0.00"
+												min={0}
+												step="0.01"
+											/>
+										</div>
 
-									<TextField
-										name="where"
-										label="Taller o lugar"
-										placeholder="Ej. Taller Los Robles"
-										optional
-									/>
-
-									<ServiceItems
-										rows={rows}
-										hasErrors={Boolean(form.formState.errors.items)}
-									/>
-								</fieldset>
-								<RootError />
+										<ServiceItems
+											rows={rows}
+											hasErrors={Boolean(form.formState.errors.items)}
+											expandSignal={itemsExpandSignal}
+										/>
+									</fieldset>
+									<RootError />
+								</div>
 							</div>
 							<DialogFooter className="shrink-0 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:py-4">
 								<Button
@@ -438,12 +460,54 @@ export function OwnerServiceDialog({
 	);
 }
 
+function ReceiptSidePreview({ file }: { file: ReceiptFile }) {
+	const isImage = file.data.startsWith("data:image/");
+	const isPdf = file.data.startsWith("data:application/pdf;");
+	return (
+		<aside
+			aria-label="Vista previa del comprobante"
+			className="hidden min-h-0 flex-col border-r bg-muted/35 lg:flex"
+		>
+			<div className="flex items-center gap-2 border-b bg-card/60 px-4 py-2.5 text-xs text-ink-3">
+				<FileText className="size-3.5 shrink-0 text-seal" aria-hidden />
+				<span
+					className="truncate font-medium text-foreground"
+					title={file.filename}
+				>
+					{file.filename}
+				</span>
+			</div>
+			<div className="min-h-0 flex-1 overflow-auto p-4">
+				{isImage ? (
+					<img
+						src={file.data}
+						alt={file.filename}
+						className="mx-auto w-full rounded-lg border bg-card object-contain"
+					/>
+				) : isPdf ? (
+					<iframe
+						src={file.data}
+						title={file.filename}
+						className="h-full min-h-[24rem] w-full rounded-lg border bg-white"
+					/>
+				) : (
+					<div className="grid h-full place-items-center rounded-lg border border-dashed p-6 text-center text-xs text-ink-3">
+						Vista previa no disponible para este archivo.
+					</div>
+				)}
+			</div>
+		</aside>
+	);
+}
+
 function ServiceItems({
 	rows,
 	hasErrors,
+	expandSignal,
 }: {
 	rows: UseFieldArrayReturn<z.input<typeof manualSchema>, "items">;
 	hasErrors: boolean;
+	expandSignal: number;
 }) {
 	const populatedCount = rows.fields.filter((row) =>
 		row.description.trim(),
@@ -451,6 +515,9 @@ function ServiceItems({
 	const [expanded, setExpanded] = useState(
 		() => populatedCount > 0 || hasErrors,
 	);
+	useEffect(() => {
+		if (expandSignal > 0) setExpanded(true);
+	}, [expandSignal]);
 	const isOpen = expanded || hasErrors;
 
 	return (
@@ -488,18 +555,48 @@ function ServiceItems({
 						Agregá piezas o trabajos específicos si querés llevar control por
 						repuesto. Todos estos campos son opcionales.
 					</p>
-					<div className="space-y-3">
+					<div className="space-y-2.5">
 						{rows.fields.map((row, index) => (
 							<div
 								key={row.id}
-								className="space-y-2.5 rounded-lg border bg-card p-2.5 sm:p-3"
+								className="rounded-lg border bg-card p-2.5 sm:p-3"
 							>
-								<div className="flex items-start gap-2">
-									<div className="min-w-0 flex-1">
+								<div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_8.5rem_7rem_auto] sm:items-start">
+									<div className="flex items-start gap-2 sm:contents">
+										<div className="min-w-0 flex-1">
+											<TextField
+												name={`items.${index}.description`}
+												label="Trabajo o pieza"
+												placeholder="Ej. Filtro de aceite"
+											/>
+										</div>
+										{rows.fields.length > 1 && (
+											<Button
+												type="button"
+												variant="ghost"
+												size="icon-sm"
+												className="mt-6 shrink-0 text-ink-3 hover:text-destructive sm:hidden"
+												aria-label={`Quitar ítem ${index + 1}`}
+												onClick={() => rows.remove(index)}
+											>
+												<Trash2 className="size-4" />
+											</Button>
+										)}
+									</div>
+									<div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:contents">
 										<TextField
-											name={`items.${index}.description`}
-											label="Trabajo o pieza"
-											placeholder="Ej. Filtro de aceite"
+											name={`items.${index}.brand`}
+											label="Marca"
+											placeholder="Ej. Bosch"
+											maxLength={100}
+										/>
+										<NumberField
+											name={`items.${index}.price`}
+											label="Precio"
+											prefix="$"
+											placeholder="0.00"
+											min={0}
+											step="0.01"
 										/>
 									</div>
 									{rows.fields.length > 1 && (
@@ -507,29 +604,13 @@ function ServiceItems({
 											type="button"
 											variant="ghost"
 											size="icon-sm"
-											className="mt-6 shrink-0 text-ink-3 hover:text-destructive"
+											className="mt-6 hidden shrink-0 text-ink-3 hover:text-destructive sm:inline-flex"
 											aria-label={`Quitar ítem ${index + 1}`}
 											onClick={() => rows.remove(index)}
 										>
 											<Trash2 className="size-4" />
 										</Button>
 									)}
-								</div>
-								<div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
-									<TextField
-										name={`items.${index}.brand`}
-										label="Marca"
-										placeholder="Ej. Bosch"
-										maxLength={100}
-									/>
-									<NumberField
-										name={`items.${index}.price`}
-										label="Precio"
-										prefix="$"
-										placeholder="0.00"
-										min={0}
-										step="0.01"
-									/>
 								</div>
 							</div>
 						))}

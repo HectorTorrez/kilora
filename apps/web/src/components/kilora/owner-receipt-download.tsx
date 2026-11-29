@@ -1,8 +1,16 @@
 import type { components } from "@kilora/contracts";
-import { Download } from "lucide-react";
-import { useState } from "react";
+import { Download, Eye, FileText } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
 import { api, apiError, errorMessage } from "@/lib/api";
 
 export function OwnerReceiptDownload({
@@ -14,54 +22,169 @@ export function OwnerReceiptDownload({
 	recordID: string;
 	receipt: components["schemas"]["ReceiptMetadata"];
 }) {
-	const [pending, setPending] = useState(false);
+	const [downloading, setDownloading] = useState(false);
+	const [loadingPreview, setLoadingPreview] = useState(false);
+	const [preview, setPreview] = useState<{
+		url: string;
+		isPdf: boolean;
+	} | null>(null);
+
+	useEffect(
+		() => () => {
+			if (preview) URL.revokeObjectURL(preview.url);
+		},
+		[preview],
+	);
+
+	const fetchReceiptBlob = async () => {
+		const result = await api.GET(
+			"/api/v1/me/vehicles/{vehicleID}/history/{recordID}/receipt",
+			{
+				params: { path: { vehicleID, recordID } },
+				parseAs: "blob",
+			},
+		);
+		if (!result.response.ok || !result.data)
+			throw apiError(undefined, result.response.status);
+		return result.data;
+	};
+
+	const triggerDownload = (url: string) => {
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = receipt.filename;
+		document.body.append(link);
+		link.click();
+		link.remove();
+	};
+
 	const download = async () => {
-		setPending(true);
+		if (preview) {
+			triggerDownload(preview.url);
+			return;
+		}
+		setDownloading(true);
 		try {
-			const result = await api.GET(
-				"/api/v1/me/vehicles/{vehicleID}/history/{recordID}/receipt",
-				{
-					params: { path: { vehicleID, recordID } },
-					parseAs: "blob",
-				},
-			);
-			if (!result.response.ok || !result.data)
-				throw apiError(undefined, result.response.status);
-			const url = URL.createObjectURL(result.data);
-			const link = document.createElement("a");
-			link.href = url;
-			link.download = receipt.filename;
-			document.body.append(link);
-			link.click();
-			link.remove();
+			const blob = await fetchReceiptBlob();
+			const url = URL.createObjectURL(blob);
+			triggerDownload(url);
 			setTimeout(() => URL.revokeObjectURL(url), 1000);
 		} catch (error) {
 			toast.error(errorMessage(error));
 		} finally {
-			setPending(false);
+			setDownloading(false);
 		}
 	};
+
+	const openPreview = async () => {
+		setLoadingPreview(true);
+		try {
+			const blob = await fetchReceiptBlob();
+			const url = URL.createObjectURL(blob);
+			const isPdf =
+				blob.type === "application/pdf" ||
+				receipt.filename.toLowerCase().endsWith(".pdf");
+			setPreview({ url, isPdf });
+		} catch (error) {
+			toast.error(errorMessage(error));
+		} finally {
+			setLoadingPreview(false);
+		}
+	};
+
+	const closePreview = () => {
+		setPreview(null);
+	};
+
 	return (
-		<div className="mt-3 flex min-w-0 items-center gap-2 rounded-md border px-3 py-2">
-			<div className="min-w-0 flex-1">
-				<p className="truncate text-sm" title={receipt.filename}>
-					{receipt.filename}
-				</p>
-				<p className="text-xs text-ink-3">
-					Comprobante privado · {(receipt.size_bytes / 1024).toFixed(0)} KB
-				</p>
+		<>
+			<div className="mt-3 flex min-w-0 items-center gap-2.5 rounded-lg border bg-muted/25 px-3 py-2">
+				<span
+					aria-hidden
+					className="grid size-8 shrink-0 place-items-center rounded-md bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground"
+				>
+					<FileText className="size-4" />
+				</span>
+				<div className="min-w-0 flex-1">
+					<p className="truncate text-sm font-medium" title={receipt.filename}>
+						{receipt.filename}
+					</p>
+					<p className="text-xs text-ink-3 tabular-nums">
+						Comprobante privado · {(receipt.size_bytes / 1024).toFixed(0)} KB
+					</p>
+				</div>
+				<div className="flex shrink-0 items-center gap-1.5">
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						loading={loadingPreview}
+						disabled={downloading}
+						onClick={() => void openPreview()}
+						aria-label={`Ver comprobante ${receipt.filename}`}
+					>
+						<Eye className="size-4" aria-hidden />
+						<span className="hidden sm:inline">Ver</span>
+					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						loading={downloading}
+						disabled={loadingPreview}
+						onClick={() => void download()}
+						aria-label={`Descargar comprobante ${receipt.filename}`}
+					>
+						<Download className="size-4" aria-hidden />
+						<span className="hidden sm:inline">
+							{downloading ? "Descargando…" : "Descargar"}
+						</span>
+					</Button>
+				</div>
 			</div>
-			<Button
-				type="button"
-				variant="outline"
-				size="sm"
-				loading={pending}
-				onClick={() => void download()}
-				aria-label={`Descargar comprobante ${receipt.filename}`}
+
+			<Dialog
+				open={preview !== null}
+				onOpenChange={(open) => {
+					if (!open) closePreview();
+				}}
 			>
-				<Download className="size-4" aria-hidden />
-				{pending ? "Descargando…" : "Descargar"}
-			</Button>
-		</div>
+				<DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+					<DialogHeader className="shrink-0 border-b px-5 py-4 pr-12">
+						<DialogTitle className="truncate text-base">
+							{receipt.filename}
+						</DialogTitle>
+						<DialogDescription>
+							Comprobante privado · {(receipt.size_bytes / 1024).toFixed(0)} KB
+						</DialogDescription>
+					</DialogHeader>
+					<div className="min-h-0 flex-1 overflow-auto bg-muted/40 p-4">
+						{preview &&
+							(preview.isPdf ? (
+								<iframe
+									src={preview.url}
+									title={receipt.filename}
+									className="h-[65dvh] w-full rounded-lg border bg-white"
+								/>
+							) : (
+								<img
+									src={preview.url}
+									alt={receipt.filename}
+									className="mx-auto max-h-[65dvh] w-auto rounded-lg border bg-card object-contain"
+								/>
+							))}
+					</div>
+					<DialogFooter className="shrink-0 border-t bg-card px-5 py-3">
+						<Button type="button" variant="outline" onClick={closePreview}>
+							Cerrar
+						</Button>
+						<Button type="button" onClick={() => void download()}>
+							<Download className="size-4" aria-hidden />
+							Descargar
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+		</>
 	);
 }

@@ -10,7 +10,7 @@ export function HistoryItems({
 	appearance?: "plain" | "categorized";
 }) {
 	const categorized = appearance === "categorized";
-	if (categorized && !items.length) return null;
+	if (!items.length) return null;
 	return (
 		<ul
 			className={

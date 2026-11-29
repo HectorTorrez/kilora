@@ -12,7 +12,7 @@ import {
 	Store,
 	Wrench,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -44,6 +44,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
+import { SearchInput } from "@/components/ui/search-input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { day, km, plural } from "@/lib/format";
@@ -73,6 +74,7 @@ function Page() {
 	const vehicles = data ?? [];
 	const pending = data == null && (isPending || isFetching);
 	const [open, setOpen] = useState(false);
+	const [query, setQuery] = useState("");
 	const create = useOwnerMutation(ownerActions.create);
 	const navigate = useNavigate();
 	const bounds = yearBounds();
@@ -112,9 +114,20 @@ function Page() {
 			applyFormError(form, error, { toast: true });
 		}
 	});
+
+	const filtered = useMemo(() => {
+		const term = query.trim().toLowerCase();
+		if (!term) return vehicles;
+		return vehicles.filter((v) =>
+			`${v.make} ${v.model} ${v.year ?? ""} ${v.plate ?? ""}`
+				.toLowerCase()
+				.includes(term),
+		);
+	}, [vehicles, query]);
+
 	return (
-		<main className="mx-auto max-w-5xl space-y-6 px-4 py-5 pb-24 sm:space-y-8 sm:px-5 sm:py-8 sm:pb-12">
-			<div className="flex items-end justify-between gap-3">
+		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-24 sm:space-y-8 sm:px-6 sm:py-8 sm:pb-12 lg:px-8">
+			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="min-w-0 space-y-1 sm:space-y-2">
 					<p className="font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase">
 						Tu historial, siempre a mano
@@ -132,15 +145,27 @@ function Page() {
 						)}
 					</div>
 				</div>
-				<Button
-					type="button"
-					className="h-10 shrink-0 touch-manipulation"
-					onClick={() => onDialogChange(true)}
-				>
-					<Plus />
-					<span className="sm:hidden">Nuevo</span>
-					<span className="hidden sm:inline">Registrar vehículo</span>
-				</Button>
+				<div className="flex items-center gap-2">
+					{!pending && vehicles.length >= 3 && (
+						<SearchInput
+							type="search"
+							value={query}
+							onChange={(event) => setQuery(event.target.value)}
+							aria-label="Filtrar mis vehículos"
+							placeholder="Buscar por placa o modelo…"
+							containerClassName="hidden w-64 md:block"
+						/>
+					)}
+					<Button
+						type="button"
+						className="h-10 shrink-0 touch-manipulation"
+						onClick={() => onDialogChange(true)}
+					>
+						<Plus />
+						<span className="sm:hidden">Nuevo</span>
+						<span className="hidden sm:inline">Registrar vehículo</span>
+					</Button>
+				</div>
 			</div>
 
 			<Dialog open={open} onOpenChange={onDialogChange}>
@@ -226,9 +251,25 @@ function Page() {
 				</Card>
 			)}
 
-			{!pending && vehicles.length > 0 && (
+			{!pending && vehicles.length > 0 && filtered.length === 0 && (
+				<Card className="items-center gap-3 border-dashed px-6 py-12 text-center shadow-none">
+					<p className="font-medium">
+						No encontramos vehículos que coincidan con “{query.trim()}”
+					</p>
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						onClick={() => setQuery("")}
+					>
+						Ver todos los vehículos
+					</Button>
+				</Card>
+			)}
+
+			{!pending && filtered.length > 0 && (
 				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{vehicles.map((vehicle) => (
+					{filtered.map((vehicle) => (
 						<VehicleCard key={vehicle.id} vehicle={vehicle} />
 					))}
 				</div>
@@ -264,6 +305,9 @@ function Page() {
 
 function VehicleCard({ vehicle }: { vehicle: OwnerVehicle }) {
 	const service = serviceSummary(vehicle.last_service);
+	const serviceDate = vehicle.last_service?.performed_on
+		? day(vehicle.last_service.performed_on)
+		: null;
 	return (
 		<Link
 			to="/mis-vehiculos/$vehicleId"
@@ -284,23 +328,33 @@ function VehicleCard({ vehicle }: { vehicle: OwnerVehicle }) {
 							{vehicle.plate || "Sin placa"}
 						</span>
 						{vehicle.year ? (
-							<span className="text-xs font-medium text-ink-3">
+							<span className="font-mono text-xs font-medium text-ink-3 tabular-nums">
 								{vehicle.year}
 							</span>
 						) : null}
 					</div>
-					<ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3" />
+					<ChevronRight
+						aria-hidden
+						className="size-4 shrink-0 text-ink-3 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-seal dark:group-hover:text-primary"
+					/>
 				</div>
 				<h2 className="mt-3 font-display text-lg leading-tight font-bold sm:text-xl">
 					{vehicle.make} {vehicle.model}
 				</h2>
-				<div className="mt-3 rounded-lg bg-muted/60 px-3 py-2">
-					<p className="flex items-center gap-1.5 text-[11px] font-medium text-ink-3">
-						<Wrench className="size-3 shrink-0" aria-hidden="true" />
-						<span>Último servicio</span>
+				<div className="mt-3 flex-1 rounded-lg bg-muted/60 px-3 py-2.5">
+					<p className="flex items-center justify-between gap-2 text-[11px] font-medium text-ink-3">
+						<span className="flex items-center gap-1.5">
+							<Wrench className="size-3 shrink-0" aria-hidden="true" />
+							<span>Último servicio</span>
+						</span>
+						{serviceDate && (
+							<span className="shrink-0 font-mono text-[10.5px] tabular-nums">
+								{serviceDate}
+							</span>
+						)}
 					</p>
 					<p
-						className="mt-0.5 line-clamp-2 text-sm leading-snug font-medium text-foreground"
+						className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground"
 						title={service}
 					>
 						{service}
@@ -340,7 +394,7 @@ function Stat({
 				<span>{label}</span>
 			</p>
 			<p
-				className="mt-1 line-clamp-3 text-sm leading-snug font-medium"
+				className="mt-1 truncate text-sm leading-snug font-medium tabular-nums"
 				title={value}
 			>
 				{value}
@@ -363,12 +417,11 @@ function VehicleSkeletons() {
 			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				{["a", "b", "c"].map((key) => (
 					<Card key={key} className="gap-4 p-5 shadow-none">
-						<Skeleton className="h-7 w-28" />
+						<Skeleton className="h-6 w-28" />
 						<Skeleton className="h-6 w-40" />
-						<Skeleton className="h-4 w-16" />
+						<Skeleton className="h-14 w-full rounded-lg" />
 						<Skeleton className="h-px w-full" />
-						<div className="grid grid-cols-3 gap-3">
-							<Skeleton className="h-10" />
+						<div className="grid grid-cols-2 gap-3">
 							<Skeleton className="h-10" />
 							<Skeleton className="h-10" />
 						</div>

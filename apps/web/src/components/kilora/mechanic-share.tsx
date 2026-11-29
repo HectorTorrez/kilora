@@ -10,12 +10,13 @@ import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
+	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
-import { date, day, km } from "@/lib/format";
+import { date, day, km, plural } from "@/lib/format";
 import { mechanicShareActions, mechanicShareQuery } from "@/lib/mechanic-share";
 import {
 	OWNER_HISTORY_PAGE_SIZE,
@@ -80,106 +81,120 @@ function MechanicShareDialog({ vehicleID }: { vehicleID: string }) {
 			return next;
 		});
 	return (
-		<DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-			<DialogHeader>
+		<DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+			<DialogHeader className="shrink-0 border-b px-5 py-4 pr-12 sm:px-6">
 				<DialogTitle>Compartir con mi mecánico</DialogTitle>
 				<DialogDescription>
 					Elegí los servicios que querés mostrar. El enlace dura 7 días y se
 					abre sin cuenta. Incluye fechas, kilometraje, trabajos, repuestos y
-					talleres; excluye montos, notas y comprobantes. Cualquiera que tenga
-					el enlace puede verlo.
+					talleres; excluye montos, notas y comprobantes.
 				</DialogDescription>
 			</DialogHeader>
-			{status.isPending ? (
-				<Skeleton className="h-16" aria-label="Cargando enlace…" />
-			) : status.isError ? (
-				<Alert variant="destructive">
-					<AlertDescription>
-						No pudimos consultar el enlace.{" "}
-						<Button
-							variant="link"
-							loading={status.isFetching}
-							onClick={() => status.refetch()}
-						>
-							Reintentar
-						</Button>
-					</AlertDescription>
-				</Alert>
-			) : (
-				<>
-					{active && (
-						<ActiveMechanicLink
-							active={active}
-							created={created}
-							pending={pending}
-							revoking={revoke.isPending}
-							onRevoke={() =>
-								revoke.mutate(undefined, {
-									onSuccess: () => {
-										setCreated(null);
-										toast.success("Enlace desactivado");
-									},
-									onError: (error) => toast.error(errorMessage(error)),
-								})
-							}
-						/>
-					)}
-					<div className="flex flex-wrap gap-2">
-						<Button
-							type="button"
-							variant="outline"
-							loading={selectAll.isPending}
-							disabled={pending}
-							onClick={selectAll.select}
-						>
-							{selectAll.isPending ? "Seleccionando…" : "Seleccionar todos"}
-						</Button>
-						<Button
-							type="button"
-							variant="ghost"
-							disabled={pending || selected.size === 0}
-							onClick={() => setSelected(new Set())}
-						>
-							Limpiar selección
-						</Button>
-					</div>
-					<fieldset disabled={pending} className="min-w-0 space-y-3">
-						<legend className="mb-2 text-sm font-semibold">
-							Servicios para compartir
-						</legend>
-						<p className="text-xs text-ink-3">
-							La selección se conserva al cambiar de página. Seleccionar todos
-							incluye hasta los 200 servicios más recientes de todas las
-							páginas. Los servicios nuevos no se agregan solos.
-						</p>
-						<ServiceSelection
-							vehicleID={vehicleID}
-							selected={selected}
-							onToggle={toggleSelection}
-						/>
-						<label
-							htmlFor={`${scope}-maintenance`}
-							className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-muted p-3 text-sm"
-						>
-							<Checkbox
-								className="mt-1"
-								id={`${scope}-maintenance`}
-								checked={includeMaintenance}
-								onCheckedChange={(checked) =>
-									setIncludeMaintenance(checked === true)
+			<div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
+				{status.isPending ? (
+					<Skeleton className="h-16" aria-label="Cargando enlace…" />
+				) : status.isError ? (
+					<Alert variant="destructive">
+						<AlertDescription>
+							No pudimos consultar el enlace.{" "}
+							<Button
+								variant="link"
+								loading={status.isFetching}
+								onClick={() => status.refetch()}
+							>
+								Reintentar
+							</Button>
+						</AlertDescription>
+					</Alert>
+				) : (
+					<>
+						{active && (
+							<ActiveMechanicLink
+								active={active}
+								created={created}
+								pending={pending}
+								revoking={revoke.isPending}
+								onRevoke={() =>
+									revoke.mutate(undefined, {
+										onSuccess: () => {
+											setCreated(null);
+											toast.success("Enlace desactivado");
+										},
+										onError: (error) => toast.error(errorMessage(error)),
+									})
 								}
 							/>
-							<span>
-								Incluir próximos mantenimientos
-								<span className="mt-1 block text-xs text-ink-3">
-									Estimaciones basadas solo en los servicios seleccionados, tus
-									intervalos y la última lectura de kilometraje.
+						)}
+						<div className="flex flex-wrap gap-2">
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								loading={selectAll.isPending}
+								disabled={pending}
+								onClick={selectAll.select}
+							>
+								{selectAll.isPending ? "Seleccionando…" : "Seleccionar todos"}
+							</Button>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={pending || selected.size === 0}
+								onClick={() => setSelected(new Set())}
+							>
+								Limpiar selección
+							</Button>
+						</div>
+						<fieldset disabled={pending} className="min-w-0 space-y-3">
+							<legend className="mb-1 text-sm font-semibold">
+								Servicios para compartir
+							</legend>
+							<p className="text-xs text-ink-3">
+								La selección se conserva al cambiar de página. Seleccionar todos
+								incluye hasta los 200 servicios más recientes. Los servicios
+								nuevos no se agregan solos.
+							</p>
+							<ServiceSelection
+								vehicleID={vehicleID}
+								selected={selected}
+								onToggle={toggleSelection}
+							/>
+							<label
+								htmlFor={`${scope}-maintenance`}
+								className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-muted p-3 text-sm"
+							>
+								<Checkbox
+									className="mt-1"
+									id={`${scope}-maintenance`}
+									checked={includeMaintenance}
+									onCheckedChange={(checked) =>
+										setIncludeMaintenance(checked === true)
+									}
+								/>
+								<span>
+									Incluir próximos mantenimientos
+									<span className="mt-1 block text-xs text-ink-3">
+										Estimaciones basadas solo en los servicios seleccionados,
+										tus intervalos y la última lectura de kilometraje.
+									</span>
 								</span>
-							</span>
-						</label>
-					</fieldset>
-					<output className="text-sm text-ink-3" aria-live="polite">
-						{selected.size} servicios seleccionados
+							</label>
+						</fieldset>
+					</>
+				)}
+			</div>
+			{!status.isPending && !status.isError && (
+				<DialogFooter className="shrink-0 flex-col items-stretch gap-3 border-t bg-card px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+					<output
+						className="text-sm text-ink-3 tabular-nums"
+						aria-live="polite"
+					>
+						{plural(
+							selected.size,
+							"servicio seleccionado",
+							"servicios seleccionados",
+						)}
 					</output>
 					<CreateMechanicLinkButton
 						pending={pending}
@@ -199,7 +214,7 @@ function MechanicShareDialog({ vehicleID }: { vehicleID: string }) {
 							)
 						}
 					/>
-				</>
+				</DialogFooter>
 			)}
 		</DialogContent>
 	);
@@ -244,7 +259,7 @@ function useSelectAllServices(
 		setIsPending(true);
 		try {
 			const first = await queryClient.fetchQuery(ownerHistoryQuery(vehicleID));
-			const count = Math.min(first.total, 200);
+			const count = Math.min(first.total ?? first.records.length, 200);
 			const remaining = await Promise.all(
 				Array.from(
 					{
@@ -258,7 +273,7 @@ function useSelectAllServices(
 				.flatMap((page) => page.records)
 				.slice(0, 200);
 			onSelected(new Set(records.map((record) => record.id)));
-			if (first.total > 200)
+			if ((first.total ?? 0) > 200)
 				toast.info(
 					"Seleccionamos los 200 servicios más recientes, el máximo por enlace.",
 				);
@@ -311,7 +326,7 @@ function ServiceSelection({
 								<label
 									key={record.id}
 									htmlFor={`${scope}-${record.id}`}
-									className="flex min-h-12 cursor-pointer items-start gap-3 p-3"
+									className="flex min-h-12 cursor-pointer items-start gap-3 p-3 hover:bg-muted/40"
 								>
 									<Checkbox
 										id={`${scope}-${record.id}`}
@@ -327,7 +342,7 @@ function ServiceSelection({
 									/>
 									<span className="min-w-0 break-words text-sm">
 										<span className="block font-medium">{record.summary}</span>
-										<span className="text-xs text-ink-3">
+										<span className="font-mono text-xs text-ink-3 tabular-nums">
 											{day(record.performed_on)} ·{" "}
 											{record.odometer_km != null
 												? km(record.odometer_km)
@@ -342,13 +357,15 @@ function ServiceSelection({
 							Guardá un servicio para poder compartirlo.
 						</p>
 					)}
-					<ListPagination
-						page={page}
-						total={history.data.total}
-						pageSize={OWNER_HISTORY_PAGE_SIZE}
-						onPageChange={setPage}
-						pending={history.isFetching}
-					/>
+					{(history.data.total ?? 0) > OWNER_HISTORY_PAGE_SIZE && (
+						<ListPagination
+							page={page}
+							total={history.data.total}
+							pageSize={OWNER_HISTORY_PAGE_SIZE}
+							onPageChange={setPage}
+							pending={history.isFetching}
+						/>
+					)}
 				</>
 			)}
 		</>
@@ -405,6 +422,7 @@ function ActiveMechanicLink({
 			<Button
 				type="button"
 				variant="outline"
+				size="sm"
 				disabled={pending}
 				loading={revoking}
 				onClick={onRevoke}

@@ -8,9 +8,10 @@ import {
 	Upload,
 	X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage, unwrap } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 export type ReceiptDraft = components["schemas"]["ReceiptDraft"];
 export type ReceiptFile = components["schemas"]["ReceiptFileInput"];
@@ -88,53 +89,80 @@ export function ReceiptScan({
 	const upload = useRef<HTMLInputElement>(null);
 	const request = useRef<AbortController | null>(null);
 	const [pending, setPending] = useState(false);
+	const [dragging, setDragging] = useState(false);
 	const [message, setMessage] = useState("");
 	const [failed, setFailed] = useState(false);
 	useEffect(() => () => request.current?.abort(), []);
 
-	const read = async (selected: File) => {
-		if (request.current || disabled) return;
-		const controller = new AbortController();
-		request.current = controller;
-		setPending(true);
-		onReadingChange(true);
-		setMessage("");
-		setFailed(false);
-		onFileChange(null);
-		try {
-			const receipt = await readFile(selected);
-			if (controller.signal.aborted) return;
-			onFileChange(receipt);
-			const body = receipt.data.startsWith("data:application/pdf;")
-				? { file: receipt }
-				: { image: await imageForReading(selected) };
-			if (controller.signal.aborted) return;
-			const draft = unwrap(
-				await api.POST("/api/v1/me/vehicles/{vehicleID}/ai/receipt", {
-					params: { path: { vehicleID } },
-					body,
-					signal: controller.signal,
-				}),
-			);
-			if (controller.signal.aborted) return;
-			if (!draft.readable)
-				throw new Error(
-					"No pude leer un comprobante de servicio. Podés completar los datos y guardar el archivo adjunto.",
+	const onFileChangeRef = useRef(onFileChange);
+	const onReadingChangeRef = useRef(onReadingChange);
+	const onDraftRef = useRef(onDraft);
+	onFileChangeRef.current = onFileChange;
+	onReadingChangeRef.current = onReadingChange;
+	onDraftRef.current = onDraft;
+
+	const read = useCallback(
+		async (selected: File) => {
+			if (request.current || disabled) return;
+			const controller = new AbortController();
+			request.current = controller;
+			setPending(true);
+			onReadingChangeRef.current(true);
+			setMessage("");
+			setFailed(false);
+			onFileChangeRef.current(null);
+			try {
+				const receipt = await readFile(selected);
+				if (controller.signal.aborted) return;
+				onFileChangeRef.current(receipt);
+				const body = receipt.data.startsWith("data:application/pdf;")
+					? { file: receipt }
+					: { image: await imageForReading(selected) };
+				if (controller.signal.aborted) return;
+				const draft = unwrap(
+					await api.POST("/api/v1/me/vehicles/{vehicleID}/ai/receipt", {
+						params: { path: { vehicleID } },
+						body,
+						signal: controller.signal,
+					}),
 				);
-			onDraft(draft);
-			setMessage("Datos leídos. Revisalos antes de guardar.");
-		} catch (error) {
-			if (controller.signal.aborted) return;
-			setFailed(true);
-			setMessage(
-				`${errorMessage(error)} Podés ingresar el servicio manualmente.`,
-			);
-		} finally {
-			request.current = null;
-			setPending(false);
-			onReadingChange(false);
-		}
-	};
+				if (controller.signal.aborted) return;
+				if (!draft.readable)
+					throw new Error(
+						"No pude leer un comprobante de servicio. Podés completar los datos y guardar el archivo adjunto.",
+					);
+				onDraftRef.current(draft);
+				setMessage("Datos leídos. Revisalos antes de guardar.");
+			} catch (error) {
+				if (controller.signal.aborted) return;
+				setFailed(true);
+				setMessage(
+					`${errorMessage(error)} Podés ingresar el servicio manualmente.`,
+				);
+			} finally {
+				request.current = null;
+				setPending(false);
+				onReadingChangeRef.current(false);
+			}
+		},
+		[disabled, vehicleID],
+	);
+
+	// En desktop permite pegar una captura o factura directamente con ⌘V / Ctrl+V.
+	useEffect(() => {
+		if (disabled || pending || file) return;
+		const onPaste = (event: ClipboardEvent) => {
+			const files = event.clipboardData?.files;
+			if (!files?.length) return;
+			const first = files[0];
+			if (!first) return;
+			event.preventDefault();
+			void read(first);
+		};
+		window.addEventListener("paste", onPaste);
+		return () => window.removeEventListener("paste", onPaste);
+	}, [disabled, pending, file, read]);
+
 	const choose = (input: HTMLInputElement) => {
 		const selected = input.files?.[0];
 		input.value = "";
@@ -144,9 +172,29 @@ export function ReceiptScan({
 
 	return (
 		<section
-			className="space-y-3 rounded-xl border border-seal/20 bg-seal-soft/45 p-3.5 dark:border-primary/25 dark:bg-accent/40 sm:p-4"
+			className={cn(
+				"space-y-3 rounded-xl border border-seal/20 bg-seal-soft/45 p-3.5 transition-colors dark:border-primary/25 dark:bg-accent/40 sm:p-4",
+				dragging && "border-seal bg-seal-soft/80 dark:border-primary",
+			)}
 			aria-label="Comprobante del servicio"
 			aria-busy={pending}
+			onDragOver={(event) => {
+				if (pending || disabled) return;
+				event.preventDefault();
+				setDragging(true);
+			}}
+			onDragLeave={(event) => {
+				if (event.currentTarget.contains(event.relatedTarget as Node | null))
+					return;
+				setDragging(false);
+			}}
+			onDrop={(event) => {
+				event.preventDefault();
+				setDragging(false);
+				if (pending || disabled) return;
+				const dropped = event.dataTransfer.files?.[0];
+				if (dropped) void read(dropped);
+			}}
 		>
 			<div className="flex items-start gap-2.5">
 				<span
@@ -160,34 +208,71 @@ export function ReceiptScan({
 						Autocompletar con recibo o factura
 					</p>
 					<p className="mt-0.5 text-xs leading-snug text-ink-2">
-						Sacale foto o subí el PDF y llenamos los datos por vos. También se
-						guarda adjunto.
+						<span className="sm:hidden">
+							Sacale foto o subí el PDF y llenamos los datos por vos. También se
+							guarda adjunto.
+						</span>
+						<span className="hidden sm:inline">
+							Arrastrá un archivo, pegá una captura (⌘V / Ctrl+V) o subí el PDF
+							para llenar los datos automáticamente.
+						</span>
 					</p>
 				</div>
 			</div>
 
 			{!file ? (
-				<div className="grid grid-cols-2 gap-2">
-					<Button
+				<>
+					<div className="grid grid-cols-2 gap-2 sm:hidden">
+						<Button
+							type="button"
+							className="h-11 touch-manipulation bg-seal text-white hover:bg-seal/90 dark:bg-primary dark:text-primary-foreground"
+							disabled={pending || disabled}
+							onClick={() => camera.current?.click()}
+						>
+							<Camera className="size-4" aria-hidden />
+							Tomar foto
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							className="h-11 touch-manipulation bg-card"
+							disabled={pending || disabled}
+							onClick={() => upload.current?.click()}
+						>
+							<Upload className="size-4" aria-hidden />
+							Subir archivo
+						</Button>
+					</div>
+
+					<button
 						type="button"
-						className="h-11 touch-manipulation bg-seal text-white hover:bg-seal/90 dark:bg-primary dark:text-primary-foreground"
-						disabled={pending || disabled}
-						onClick={() => camera.current?.click()}
-					>
-						<Camera className="size-4" aria-hidden />
-						Tomar foto
-					</Button>
-					<Button
-						type="button"
-						variant="outline"
-						className="h-11 touch-manipulation bg-card"
 						disabled={pending || disabled}
 						onClick={() => upload.current?.click()}
+						className={cn(
+							"hidden w-full items-center justify-between gap-4 rounded-lg border border-dashed border-seal/35 bg-card/85 px-4 py-3 text-left transition-colors hover:border-seal hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 sm:flex dark:border-primary/35",
+							dragging && "border-seal bg-card",
+						)}
 					>
-						<Upload className="size-4" aria-hidden />
-						Subir archivo
-					</Button>
-				</div>
+						<div className="flex min-w-0 items-center gap-3">
+							<span className="grid size-9 shrink-0 place-items-center rounded-md bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground">
+								<Upload className="size-4" aria-hidden />
+							</span>
+							<div className="min-w-0">
+								<p className="text-sm font-medium text-foreground">
+									{dragging
+										? "Soltá el comprobante acá"
+										: "Arrastrá tu recibo o hacé clic para subirlo"}
+								</p>
+								<p className="text-xs text-ink-3">
+									JPG, PNG, WebP o PDF (máx. 4 MB) · También podés pegar con ⌘V
+								</p>
+							</div>
+						</div>
+						<span className="shrink-0 rounded-md border bg-background px-3 py-1.5 text-xs font-medium text-foreground">
+							Elegir archivo
+						</span>
+					</button>
+				</>
 			) : (
 				<div className="flex min-w-0 items-center gap-3 rounded-lg border bg-card p-2.5">
 					{isImage ? (
@@ -227,7 +312,7 @@ export function ReceiptScan({
 			)}
 
 			{!file && (
-				<p className="text-[11px] text-ink-3">
+				<p className="text-[11px] text-ink-3 sm:hidden">
 					Opcional · JPG, PNG, WebP o PDF (máx. 4 MB)
 				</p>
 			)}
