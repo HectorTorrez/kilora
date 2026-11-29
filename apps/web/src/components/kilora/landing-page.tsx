@@ -1,5 +1,6 @@
 import type { LandingAudience } from "@/lib/site";
 import {
+	AudienceBar,
 	FaqSection,
 	Features,
 	FinalCta,
@@ -9,6 +10,7 @@ import {
 	LandingHeader,
 	OtherAudience,
 	Problem,
+	ServicePlans,
 	TwoLayers,
 } from "./landing";
 
@@ -22,12 +24,14 @@ export function LandingPage({ audience }: { audience: LandingAudience }) {
 				Saltar al contenido
 			</a>
 			<LandingHeader audience={audience} />
+			<AudienceBar audience={audience} />
 			<main id="contenido">
 				<Hero audience={audience} />
 				<Problem audience={audience} />
 				<HowItWorks audience={audience} />
-				<TwoLayers audience={audience} />
 				<Features audience={audience} />
+				<TwoLayers audience={audience} />
+				<ServicePlans audience={audience} />
 				<FaqSection audience={audience} />
 				<FinalCta audience={audience} />
 				<OtherAudience audience={audience} />

@@ -1,4 +1,5 @@
 import {
+	CONTACT_EMAIL,
 	LANDING_PAGES,
 	type LandingAudience,
 	OG_IMAGE,
@@ -19,6 +20,13 @@ export function landingHead(audience: LandingAudience) {
 				url: SITE_URL,
 				logo: `${SITE_URL}/icon.svg`,
 				areaServed: { "@type": "Country", name: "El Salvador" },
+				contactPoint: {
+					"@type": "ContactPoint",
+					contactType: "customer support",
+					email: CONTACT_EMAIL,
+					areaServed: "SV",
+					availableLanguage: "es-SV",
+				},
 			},
 			{
 				"@type": "WebSite",
@@ -55,6 +63,16 @@ export function landingHead(audience: LandingAudience) {
 				inLanguage: "es-SV",
 				description: page.description,
 				featureList: page.features,
+				offers: {
+					"@type": "Offer",
+					price: "0",
+					priceCurrency: "USD",
+					availability: "https://schema.org/InStock",
+					description:
+						audience === "owner"
+							? "Cuenta gratuita para propietarios de vehículos"
+							: "Acceso inicial sin tarjeta para talleres en El Salvador",
+				},
 				audience: { "@type": "Audience", audienceType: page.audience },
 				publisher: { "@id": `${SITE_URL}/#organization` },
 			},
@@ -90,8 +108,7 @@ export function landingHead(audience: LandingAudience) {
 			{ property: "og:image:height", content: "630" },
 			{
 				property: "og:image:alt",
-				content:
-					"Kilora · Historial del vehículo y gestión de talleres en El Salvador",
+				content: page.imageAlt,
 			},
 			{ name: "twitter:card", content: "summary_large_image" },
 			{ name: "twitter:title", content: page.title },
@@ -99,8 +116,7 @@ export function landingHead(audience: LandingAudience) {
 			{ name: "twitter:image", content: OG_IMAGE },
 			{
 				name: "twitter:image:alt",
-				content:
-					"Kilora · Historial del vehículo y gestión de talleres en El Salvador",
+				content: page.imageAlt,
 			},
 		],
 		links: [
