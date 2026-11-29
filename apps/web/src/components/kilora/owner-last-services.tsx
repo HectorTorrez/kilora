@@ -101,12 +101,23 @@ function LastService({
 	item: components["schemas"]["OwnerMaintenanceItem"];
 }) {
 	return (
-		<div className="min-w-0 rounded-lg bg-muted/60 p-4">
-			<dt className="text-sm font-semibold">{item.label}</dt>
-			<dd className="mt-2 space-y-1 text-sm">
+		<div className="min-w-0 rounded-lg bg-muted/60 px-3.5 py-3 sm:p-4">
+			<div className="flex items-baseline justify-between gap-2 sm:block">
+				<dt className="text-sm font-semibold">{item.label}</dt>
+				{item.last_performed_on ? (
+					<span className="text-xs font-medium text-foreground sm:hidden">
+						{day(item.last_performed_on)}
+					</span>
+				) : (
+					<span className="text-xs text-ink-3 sm:hidden">Sin registro</span>
+				)}
+			</div>
+			<dd className="mt-1 space-y-0.5 text-sm sm:mt-2 sm:space-y-1">
 				{item.last_performed_on ? (
 					<>
-						<p className="font-medium">{day(item.last_performed_on)}</p>
+						<p className="hidden font-medium sm:block">
+							{day(item.last_performed_on)}
+						</p>
 						<p className="text-xs text-ink-3">
 							{item.last_odometer_km != null
 								? km(item.last_odometer_km)
@@ -117,7 +128,7 @@ function LastService({
 						</p>
 					</>
 				) : (
-					<p className="text-ink-3">Sin servicio registrado</p>
+					<p className="hidden text-ink-3 sm:block">Sin servicio registrado</p>
 				)}
 			</dd>
 		</div>

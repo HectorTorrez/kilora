@@ -21,8 +21,20 @@ type Created = Awaited<ReturnType<typeof ownerActions.createReport>>;
  * Reporte para vender el vehículo: un enlace de solo lectura con todo el
  * historial, sin montos ni notas, y un resumen escrito con IA.
  */
-export function ResaleReport({ vehicleID }: { vehicleID: string }) {
-	const [open, setOpen] = useState(false);
+export function ResaleReport({
+	vehicleID,
+	open: controlledOpen,
+	onOpenChange,
+	hideTrigger = false,
+}: {
+	vehicleID: string;
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	hideTrigger?: boolean;
+}) {
+	const [internalOpen, setInternalOpen] = useState(false);
+	const open = controlledOpen ?? internalOpen;
+	const setOpen = onOpenChange ?? setInternalOpen;
 	const [created, setCreated] = useState<Created | null>(null);
 	const status = useQuery({ ...ownerReportQuery(vehicleID), enabled: open });
 	const create = useOwnerMutation(() => ownerActions.createReport(vehicleID));
@@ -37,10 +49,12 @@ export function ResaleReport({ vehicleID }: { vehicleID: string }) {
 
 	return (
 		<>
-			<Button type="button" variant="outline" onClick={() => setOpen(true)}>
-				<FileText />
-				Reporte para venta
-			</Button>
+			{!hideTrigger && (
+				<Button type="button" variant="outline" onClick={() => setOpen(true)}>
+					<FileText />
+					Reporte para venta
+				</Button>
+			)}
 			<Dialog open={open} onOpenChange={setOpen}>
 				<DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
 					<DialogHeader>

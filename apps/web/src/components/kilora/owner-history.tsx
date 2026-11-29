@@ -261,7 +261,7 @@ function OwnerHistoryFiltersForm({
 					Buscar
 				</Button>
 			</form>
-			<div className="flex flex-wrap gap-2 [&>button]:max-w-full [&>button>span]:truncate">
+			<div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>button]:shrink-0 [&>button]:max-w-full [&>button>span]:truncate">
 				<DateRangeFilter
 					label="Fecha"
 					value={{ from: value.from, to: value.to }}

@@ -27,14 +27,28 @@ import { CopyField } from "./workshop-ui";
 
 type Created = components["schemas"]["MechanicShareCreated"];
 
-export function MechanicShare({ vehicleID }: { vehicleID: string }) {
-	const [open, setOpen] = useState(false);
+export function MechanicShare({
+	vehicleID,
+	open: controlledOpen,
+	onOpenChange,
+	hideTrigger = false,
+}: {
+	vehicleID: string;
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	hideTrigger?: boolean;
+}) {
+	const [internalOpen, setInternalOpen] = useState(false);
+	const open = controlledOpen ?? internalOpen;
+	const setOpen = onOpenChange ?? setInternalOpen;
 	return (
 		<>
-			<Button type="button" variant="outline" onClick={() => setOpen(true)}>
-				<Share2 />
-				Compartir con mi mecánico
-			</Button>
+			{!hideTrigger && (
+				<Button type="button" variant="outline" onClick={() => setOpen(true)}>
+					<Share2 />
+					Compartir con mi mecánico
+				</Button>
+			)}
 			<Dialog open={open} onOpenChange={setOpen}>
 				{open && <MechanicShareDialog key={vehicleID} vehicleID={vehicleID} />}
 			</Dialog>
