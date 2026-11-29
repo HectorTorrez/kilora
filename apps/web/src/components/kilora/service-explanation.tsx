@@ -4,15 +4,22 @@ import {
 	useAssistantRequest,
 } from "@/components/kilora/assistant-context";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-export function ServiceExplanation(service: ServiceQuestion) {
+export function ServiceExplanation({
+	className,
+	...service
+}: ServiceQuestion & { className?: string }) {
 	const assistant = useAssistantRequest();
 	return (
 		<Button
 			type="button"
 			variant="ghost"
 			size="sm"
-			className="mt-3 -ml-2 min-h-11 touch-manipulation text-seal"
+			className={cn(
+				"mt-3 -ml-2 min-h-11 touch-manipulation text-seal",
+				className,
+			)}
 			onClick={() => assistant?.askAboutService({ ...service })}
 		>
 			<Sparkles className="size-4" aria-hidden />

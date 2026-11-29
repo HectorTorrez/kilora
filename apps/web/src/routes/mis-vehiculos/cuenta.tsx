@@ -1,7 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Monitor, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -51,20 +52,23 @@ function AccountPage() {
 	if (!me) return null;
 	const demo = me.user.email.endsWith("@demo.kilora.app");
 	return (
-		<main className="mx-auto grid max-w-2xl gap-6 px-5 py-8 pb-28">
-			<Link
-				to="/mis-vehiculos"
-				className="flex items-center gap-2 text-sm text-ink-3"
-			>
-				<ArrowLeft className="size-4" />
-				Mis vehículos
-			</Link>
-			<div>
-				<h1 className="font-display text-3xl font-semibold">Mi cuenta</h1>
-				<p className="mt-2 text-sm text-ink-3">
-					Administrá tus datos personales, tus correos y la seguridad de tu
-					cuenta.
-				</p>
+		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8">
+			<div className="space-y-3">
+				<Link
+					to="/mis-vehiculos"
+					className="inline-flex items-center gap-1.5 text-sm font-medium text-seal hover:underline"
+				>
+					<ArrowLeft className="size-4" aria-hidden />
+					Mis vehículos
+				</Link>
+				<div>
+					<h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+						Mi cuenta
+					</h1>
+					<p className="mt-1.5 text-sm text-ink-3">
+						Administrá tus datos personales, correos, apariencia y seguridad.
+					</p>
+				</div>
 			</div>
 			{demo && (
 				<p className="rounded-lg border bg-secondary p-4 text-sm">
@@ -72,62 +76,72 @@ function AccountPage() {
 					datos.
 				</p>
 			)}
-			<Card>
-				<CardHeader>
-					<CardTitle>Perfil</CardTitle>
-					<CardDescription>
-						Tu correo verificado:{" "}
-						<span className="break-all">{me.user.email}</span>
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<ProfileForm key={me.user.id} user={me.user} disabled={demo} />
-				</CardContent>
-			</Card>
-			<EmailPreferences
-				enabled={me.user.maintenance_emails_enabled}
-				disabled={demo}
-				email={me.user.email}
-			/>
-			<Card>
-				<CardHeader>
-					<CardTitle>Cambiar contraseña</CardTitle>
-					<CardDescription>
-						Al cambiarla, se cerrarán todas tus sesiones. Volvé a ingresar con
-						tu nueva contraseña.
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<CredentialsForm deleting={false} disabled={demo} />
-				</CardContent>
-			</Card>
-			<Card className="border-destructive/30">
-				<CardHeader>
-					<CardTitle>Eliminar cuenta</CardTitle>
-					<CardDescription>
-						Esta acción es permanente. Se eliminarán tus datos de acceso y
-						perfil, y tus vehículos se desvincularán. El historial de servicios
-						y sus registros se conservan.
-					</CardDescription>
-				</CardHeader>
-				<CardContent className="grid gap-4">
-					{me.memberships.length > 0 && (
-						<p className="text-sm text-ink-3">
-							Antes de eliminar tu cuenta, pedí a un administrador que retire
-							tus membresías de los talleres. Si sos el único administrador,
-							agregá otro primero.
-						</p>
-					)}
-					<Button
-						variant="destructive"
-						className="w-fit"
-						disabled={demo || me.memberships.length > 0}
-						onClick={() => setDeleting(true)}
-					>
-						Eliminar mi cuenta
-					</Button>
-				</CardContent>
-			</Card>
+			<div className="grid items-start gap-6 lg:grid-cols-2">
+				<div className="space-y-6">
+					<Card className="shadow-none">
+						<CardHeader>
+							<CardTitle>Perfil</CardTitle>
+							<CardDescription>
+								Tu correo verificado:{" "}
+								<span className="break-all font-medium text-foreground">
+									{me.user.email}
+								</span>
+							</CardDescription>
+						</CardHeader>
+						<CardContent>
+							<ProfileForm key={me.user.id} user={me.user} disabled={demo} />
+						</CardContent>
+					</Card>
+					<Card className="shadow-none">
+						<CardHeader>
+							<CardTitle>Cambiar contraseña</CardTitle>
+							<CardDescription>
+								Al cambiarla, se cerrarán todas tus sesiones. Volvé a ingresar
+								con tu nueva contraseña.
+							</CardDescription>
+						</CardHeader>
+						<CardContent>
+							<CredentialsForm deleting={false} disabled={demo} />
+						</CardContent>
+					</Card>
+				</div>
+
+				<div className="space-y-6">
+					<EmailPreferences
+						enabled={me.user.maintenance_emails_enabled}
+						disabled={demo}
+						email={me.user.email}
+					/>
+					<AppearanceCard />
+					<Card className="border-destructive/30 shadow-none">
+						<CardHeader>
+							<CardTitle>Eliminar cuenta</CardTitle>
+							<CardDescription>
+								Esta acción es permanente. Se eliminarán tus datos de acceso y
+								perfil, y tus vehículos se desvincularán. El historial de
+								servicios y sus registros se conservan.
+							</CardDescription>
+						</CardHeader>
+						<CardContent className="grid gap-4">
+							{me.memberships.length > 0 && (
+								<p className="text-sm text-ink-3">
+									Antes de eliminar tu cuenta, pedí a un administrador que
+									retire tus membresías de los talleres. Si sos el único
+									administrador, agregá otro primero.
+								</p>
+							)}
+							<Button
+								variant="destructive"
+								className="w-fit"
+								disabled={demo || me.memberships.length > 0}
+								onClick={() => setDeleting(true)}
+							>
+								Eliminar mi cuenta
+							</Button>
+						</CardContent>
+					</Card>
+				</div>
+			</div>
 			<FormDialog
 				open={deleting}
 				onOpenChange={setDeleting}
@@ -141,6 +155,51 @@ function AccountPage() {
 				/>
 			</FormDialog>
 		</main>
+	);
+}
+
+function AppearanceCard() {
+	const { theme, setTheme } = useTheme();
+	const current = theme ?? "light";
+	return (
+		<Card className="shadow-none">
+			<CardHeader>
+				<CardTitle>Apariencia</CardTitle>
+				<CardDescription>
+					Elegí cómo querés ver Kilora en este dispositivo.
+				</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<div className="grid grid-cols-3 gap-2">
+					{(
+						[
+							["light", "Claro", Sun],
+							["dark", "Oscuro", Moon],
+							["system", "Sistema", Monitor],
+						] as const
+					).map(([value, label, Icon]) => {
+						const active = current === value;
+						return (
+							<button
+								key={value}
+								type="button"
+								aria-pressed={active}
+								onClick={() => setTheme(value)}
+								className={cn(
+									"pressable flex flex-col items-center gap-1.5 rounded-lg border px-3 py-3 text-xs font-medium",
+									active
+										? "border-seal bg-seal-soft text-seal dark:border-primary dark:bg-accent dark:text-accent-foreground"
+										: "border-border bg-background/60 text-ink-2 hover:bg-secondary",
+								)}
+							>
+								<Icon className="size-4" aria-hidden />
+								{label}
+							</button>
+						);
+					})}
+				</div>
+			</CardContent>
+		</Card>
 	);
 }
 
@@ -190,12 +249,14 @@ function ProfileForm({
 					/>
 					<PhoneField name="phone" label="Teléfono" optional />
 					<RootError />
-					<SubmitButton
-						pending={update.isPending}
-						disabled={!form.formState.isDirty}
-					>
-						Guardar cambios
-					</SubmitButton>
+					<div className="flex justify-end">
+						<SubmitButton
+							pending={update.isPending}
+							disabled={!form.formState.isDirty}
+						>
+							Guardar cambios
+						</SubmitButton>
+					</div>
 				</fieldset>
 			</form>
 		</Form>
@@ -320,7 +381,7 @@ function EmailPreferences({
 	const update = useUpdateEmailPreferences();
 	const router = useRouter();
 	return (
-		<Card>
+		<Card className="shadow-none">
 			<CardHeader>
 				<CardTitle>Correos y notificaciones</CardTitle>
 				<CardDescription>
@@ -382,7 +443,7 @@ function EmailPreferences({
 						<span
 							aria-hidden
 							className={cn(
-								"size-6 rounded-full bg-background shadow-sm",
+								"size-6 rounded-full bg-background shadow-sm transition-transform",
 								enabled && "translate-x-5",
 							)}
 						/>

@@ -27,6 +27,7 @@ import {
 	ownerMaintenanceQuery,
 	useOwnerMutation,
 } from "@/lib/owner";
+import { cn } from "@/lib/utils";
 import { FormActions, NumberField, SubmitButton } from "./form-fields";
 
 type Item = components["schemas"]["OwnerMaintenanceItem"];
@@ -84,21 +85,21 @@ export function OwnerMaintenanceCard({
 		(item) => !featuredCategories.has(item.category),
 	);
 	return (
-		<Card className="gap-4 shadow-none">
-			<CardHeader className="gap-2">
-				<h2 className="flex items-center gap-2 font-display text-xl font-bold">
+		<Card className="gap-4 py-5 shadow-none">
+			<CardHeader className="gap-1.5 px-5">
+				<h2 className="flex items-center gap-2 font-display text-lg font-bold sm:text-xl">
 					<CalendarClock className="size-5 text-seal" aria-hidden />
 					Próximo mantenimiento
 				</h2>
-				<p className="text-sm text-ink-2">
+				<p className="text-xs leading-relaxed text-ink-3 sm:text-sm sm:text-ink-2">
 					Estimaciones según tus servicios registrados. Seguí el manual del
 					fabricante y la indicación de tu taller.
 				</p>
 			</CardHeader>
-			<CardContent className="space-y-4">
+			<CardContent className="space-y-4 px-5">
 				{data.odometer_stale && (
-					<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-3">
-						<p className="text-sm text-ink-2">
+					<div className="flex flex-col gap-2.5 rounded-lg bg-muted p-3">
+						<p className="text-xs leading-relaxed text-ink-2 sm:text-sm">
 							{data.last_odometer_at
 								? `Tu última lectura es del ${shortDate(data.last_odometer_at)}.`
 								: "Todavía no hay una lectura de kilometraje."}{" "}
@@ -108,6 +109,7 @@ export function OwnerMaintenanceCard({
 							type="button"
 							variant="outline"
 							size="sm"
+							className="w-fit bg-card"
 							onClick={onUpdateKm}
 						>
 							Actualizar kilometraje
@@ -116,8 +118,10 @@ export function OwnerMaintenanceCard({
 				)}
 				{known.length === 0 ? (
 					<div className="rounded-lg border border-dashed p-4">
-						<p className="font-medium">Tu plan empieza con un servicio</p>
-						<p className="mt-1 text-sm text-ink-2">
+						<p className="text-sm font-medium">
+							Tu plan empieza con un servicio
+						</p>
+						<p className="mt-1 text-xs leading-relaxed text-ink-2 sm:text-sm">
 							Agregá tu último cambio de aceite, frenos o batería. Sin ese
 							registro no podemos estimar la próxima revisión.
 						</p>
@@ -144,10 +148,10 @@ export function OwnerMaintenanceCard({
 				)}
 				{remaining.length > 0 && (
 					<details className="rounded-lg border px-3">
-						<summary className="cursor-pointer py-3 text-sm font-medium">
-							Ver el resto del plan y ajustar intervalos
+						<summary className="cursor-pointer py-2.5 text-sm font-medium">
+							Ver el resto del plan ({remaining.length}) y ajustar intervalos
 						</summary>
-						<ul className="divide-y">
+						<ul className="divide-y border-t">
 							{remaining.map((item) => (
 								<MaintenanceRow
 									key={item.category}
@@ -188,12 +192,11 @@ function MaintenanceEmailPreferences({
 	emailsAllowed: boolean;
 	enabled: boolean;
 }) {
-	const reminders = useOwnerMutation((enabled: boolean) =>
-		ownerActions.maintenanceEmail(vehicleID, enabled),
+	const reminders = useOwnerMutation((next: boolean) =>
+		ownerActions.maintenanceEmail(vehicleID, next),
 	);
 	return (
 		<>
-			{" "}
 			{!emailsAllowed && (
 				<Alert>
 					<AlertDescription>
@@ -205,32 +208,32 @@ function MaintenanceEmailPreferences({
 					</AlertDescription>
 				</Alert>
 			)}
-			<div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-				<div className="min-w-0 flex-1 basis-64">
+			<div className="flex flex-col gap-3 border-t pt-4">
+				<div className="min-w-0">
 					<p className="flex items-center gap-2 text-sm font-medium">
-						<Bell className="size-4" aria-hidden />
+						<Bell className="size-4 shrink-0" aria-hidden />
 						Recordatorios por correo
 						{!emailsAllowed
-							? " pausados desde tu perfil"
+							? " pausados"
 							: enabled
 								? " activados"
 								: " desactivados"}
 					</p>
-					<p className="mt-1 break-words text-xs text-ink-2">
+					<p className="mt-1 break-words text-xs leading-relaxed text-ink-2">
 						{!emailsAllowed
 							? "Habilitá los correos en Mi cuenta para recibir tus avisos. "
 							: enabled
 								? `Se envían a ${email}. `
 								: "Activá los avisos para este vehículo. "}
 						Un resumen de revisiones como máximo semanal. Si solo falta
-						actualizar el kilometraje, un aviso como máximo mensual. Podés
-						desactivarlos aquí.
+						actualizar el kilometraje, un aviso como máximo mensual.
 					</p>
 				</div>
 				<Button
 					type="button"
 					variant="outline"
 					size="sm"
+					className="w-fit"
 					loading={reminders.isPending}
 					disabled={reminders.isPending || !emailsAllowed}
 					onClick={() =>
@@ -275,11 +278,16 @@ function MaintenanceRow({
 		.join(" o ");
 	return (
 		<li className="py-3">
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<div className="flex flex-wrap items-center gap-2">
+			<div className="flex items-center justify-between gap-2">
+				<div className="flex min-w-0 flex-wrap items-center gap-1.5">
 					<h3 className="text-sm font-semibold">{item.label}</h3>
 					<Badge
 						variant={item.status === "vencido" ? "destructive" : "secondary"}
+						className={cn(
+							item.status === "proximo" &&
+								"border-warn/30 bg-warn-soft text-warn",
+							item.status === "programado" && "border-ok/25 bg-ok-soft text-ok",
+						)}
 					>
 						{statuses[item.status]}
 					</Badge>
@@ -287,7 +295,8 @@ function MaintenanceRow({
 				<Button
 					type="button"
 					variant="ghost"
-					size="sm"
+					size="xs"
+					className="shrink-0 text-ink-3 hover:text-foreground"
 					aria-label={`Ajustar intervalo de ${item.label}`}
 					onClick={() => onEdit(item)}
 				>
@@ -297,13 +306,13 @@ function MaintenanceRow({
 			</div>
 			{item.last_performed_on ? (
 				<>
-					<p className="mt-1 text-sm">
+					<p className="mt-1.5 text-sm leading-snug tabular-nums">
 						{targets.length > 0
-							? `Próxima revisión: ${targets.join(" o ")}${targets.length === 2 ? ", lo que ocurra primero" : ""}.`
+							? `Próxima: ${targets.join(" o ")}${targets.length === 2 ? " (lo que ocurra primero)" : ""}.`
 							: "Agregá el kilometraje del último servicio para estimar la próxima revisión."}
 					</p>
 					<p className="mt-1 break-words text-xs text-ink-2">
-						Basado en: {item.last_summary} · {day(item.last_performed_on)}
+						Último: {item.last_summary} · {day(item.last_performed_on)}
 						{item.last_odometer_km !== null
 							? ` · ${km(item.last_odometer_km)}`
 							: ""}
@@ -311,13 +320,12 @@ function MaintenanceRow({
 					</p>
 				</>
 			) : (
-				<p className="mt-1 text-sm text-ink-2">
-					No hay un servicio registrado para estimar la próxima revisión.
+				<p className="mt-1 text-xs text-ink-2">
+					Sin servicio registrado para estimar la próxima revisión.
 				</p>
 			)}
-			<p className="mt-1 text-xs text-ink-3">
-				{item.custom_interval ? "Tu intervalo" : "Referencia general"}:{" "}
-				{interval}.
+			<p className="mt-1 text-[11px] text-ink-3">
+				{item.custom_interval ? "Tu intervalo" : "Referencia"}: {interval}.
 			</p>
 		</li>
 	);
