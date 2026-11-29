@@ -339,8 +339,15 @@ export function AssistantChat({
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const abortRef = useRef<AbortController | null>(null);
 	const stickRef = useRef(true);
+	const scrollRafRef = useRef<number | null>(null);
 	const busy = messages.some((m) => m.streaming);
 	const firstName = userName.trim().split(/\s+/)[0] ?? "";
+	const hasMobileStickyBar =
+		mode === "taller" &&
+		(page === "/taller/ordenes/nueva" ||
+			page === "/taller/cotizaciones/nueva" ||
+			page.endsWith("/nueva") ||
+			page.endsWith("/nuevo"));
 
 	// La conversación sobrevive a recargas dentro de la pestaña.
 	useEffect(() => setMessages(loadMessages(scope)), [scope]);
@@ -354,10 +361,25 @@ export function AssistantChat({
 	useEffect(() => () => abortRef.current?.abort(), []);
 
 	// Sigue el final mientras llega texto, salvo que el usuario haya subido.
+	// Agrupa los desplazamientos por frame para evitar layout thrashing en streaming SSE.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: desplazar al cambiar los mensajes.
 	useEffect(() => {
-		const el = scrollRef.current;
-		if (el && stickRef.current) el.scrollTop = el.scrollHeight;
+		if (!scrollRef.current || !stickRef.current) return;
+		if (scrollRafRef.current !== null) {
+			cancelAnimationFrame(scrollRafRef.current);
+		}
+		scrollRafRef.current = requestAnimationFrame(() => {
+			scrollRafRef.current = null;
+			if (scrollRef.current && stickRef.current) {
+				scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+			}
+		});
+		return () => {
+			if (scrollRafRef.current !== null) {
+				cancelAnimationFrame(scrollRafRef.current);
+				scrollRafRef.current = null;
+			}
+		};
 	}, [messages, open]);
 
 	// Altura del campo según el texto.
@@ -577,7 +599,9 @@ export function AssistantChat({
 					className={cn(
 						"fixed right-4 z-40 h-12 touch-manipulation select-none gap-2 rounded-full bg-seal px-4 text-white shadow-lg shadow-seal/25 transition-colors hover:bg-seal/90 print:hidden sm:right-6 sm:px-5",
 						mode === "taller"
-							? "bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6"
+							? hasMobileStickyBar
+								? "bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6"
+								: "bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6"
 							: "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:bottom-6",
 					)}
 					aria-label="Abrir asistente"

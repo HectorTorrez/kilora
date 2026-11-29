@@ -217,31 +217,35 @@ function QuoteDetailPage() {
 								) : null}
 							</DropdownMenuContent>
 						</DropdownMenu>
-						<Button
-							type="button"
-							variant="outline"
-							loading={share.isPending}
-							disabled={share.isPending}
-							onClick={shareQuote}
-						>
-							<MessageCircle className="size-4" />
-							Crear enlace
-						</Button>
-						<AIQuoteMessage
-							generate={async () =>
-								unwrap(
-									await api.POST(
-										"/api/v1/workshops/{workshopID}/quotes/{quoteID}/ai/message",
-										{ params: { path: { workshopID, quoteID: quote.id } } },
-									),
-								)
-							}
-							share={() => share.mutateAsync()}
-							onShared={(link) => {
-								rememberQuoteShare(quote.id, link);
-								setUrl(link);
-							}}
-						/>
+						{canWrite ? (
+							<>
+								<Button
+									type="button"
+									variant="outline"
+									loading={share.isPending}
+									disabled={share.isPending}
+									onClick={shareQuote}
+								>
+									<MessageCircle className="size-4" />
+									Crear enlace
+								</Button>
+								<AIQuoteMessage
+									generate={async () =>
+										unwrap(
+											await api.POST(
+												"/api/v1/workshops/{workshopID}/quotes/{quoteID}/ai/message",
+												{ params: { path: { workshopID, quoteID: quote.id } } },
+											),
+										)
+									}
+									share={() => share.mutateAsync()}
+									onShared={(link) => {
+										rememberQuoteShare(quote.id, link);
+										setUrl(link);
+									}}
+								/>
+							</>
+						) : null}
 						{canWrite && quote.outcome !== "rechazo" && !converted ? (
 							<Button type="button" onClick={() => setConfirm(true)}>
 								<ArrowRight className="size-4" />
@@ -286,90 +290,123 @@ function QuoteDetailPage() {
 					title="Repuestos y mano de obra"
 					bodyClassName="p-0 sm:p-0"
 				>
-					<Table>
-						<TableHeader>
-							<TableRow className="bg-secondary/40 hover:bg-secondary/40">
-								<SortableHead
-									sortKey="description"
-									sort={items.sort}
-									onSort={items.toggle}
-									className="pl-3 sm:pl-5"
-								>
-									Descripción
-								</SortableHead>
-								<SortableHead
-									sortKey="kind"
-									sort={items.sort}
-									onSort={items.toggle}
-									className="hidden sm:table-cell"
-								>
-									Tipo
-								</SortableHead>
-								<SortableHead
-									sortKey="quantity"
-									sort={items.sort}
-									onSort={items.toggle}
-									className="text-right"
-									align="right"
-								>
-									Cant.
-								</SortableHead>
-								<SortableHead
-									sortKey="price"
-									sort={items.sort}
-									onSort={items.toggle}
-									className="text-right"
-									align="right"
-								>
-									Precio unit.
-								</SortableHead>
-								<SortableHead
-									sortKey="subtotal"
-									sort={items.sort}
-									onSort={items.toggle}
-									className="pr-3 text-right sm:pr-5"
-									align="right"
-								>
-									Subtotal
-								</SortableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{items.rows.map((item, index) => (
-								<TableRow
-									// biome-ignore lint/suspicious/noArrayIndexKey: Los ítems no tienen id.
-									key={`${item.description}-${item.brand ?? ""}-${index}`}
-									className="hover:bg-transparent"
-								>
-									<TableCell className="pl-3 text-[13px] font-medium whitespace-normal sm:pl-5">
+					<ul className="divide-y md:hidden">
+						{items.rows.map((item, index) => (
+							<li
+								// biome-ignore lint/suspicious/noArrayIndexKey: Los ítems no tienen id.
+								key={`${item.description}-${item.brand ?? ""}-${index}`}
+								className="flex items-start justify-between gap-3 px-4 py-3 text-[13px]"
+							>
+								<div className="min-w-0 flex-1">
+									<p className="font-medium break-words">
 										{item.description}
 										{item.brand && (
-											<span className="ml-1 text-ink-3">· {item.brand}</span>
+											<span className="ml-1 font-normal text-ink-3">
+												· {item.brand}
+											</span>
 										)}
-									</TableCell>
-									<TableCell className="hidden text-[13px] text-ink-3 sm:table-cell">
-										{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"}
-									</TableCell>
-									<TableCell className="text-right font-mono text-[13px] tabular-nums">
-										{Number(item.quantity)}
-									</TableCell>
-									<TableCell className="text-right font-mono text-[13px] tabular-nums">
-										{money(item.unit_price)}
-									</TableCell>
-									<TableCell className="pr-3 text-right font-mono text-[13px] tabular-nums sm:pr-5">
-										{money(
-											formatCents(
-												lineCents(
-													String(item.quantity),
-													String(item.unit_price),
-												),
-											),
-										)}
-									</TableCell>
+									</p>
+									<p className="mt-0.5 text-xs text-ink-3">
+										{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"} ·{" "}
+										{Number(item.quantity)} × {money(item.unit_price)}
+									</p>
+								</div>
+								<span className="shrink-0 font-mono font-semibold tabular-nums">
+									{money(
+										formatCents(
+											lineCents(String(item.quantity), String(item.unit_price)),
+										),
+									)}
+								</span>
+							</li>
+						))}
+					</ul>
+					<div className="hidden md:block">
+						<Table>
+							<TableHeader>
+								<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+									<SortableHead
+										sortKey="description"
+										sort={items.sort}
+										onSort={items.toggle}
+										className="pl-3 sm:pl-5"
+									>
+										Descripción
+									</SortableHead>
+									<SortableHead
+										sortKey="kind"
+										sort={items.sort}
+										onSort={items.toggle}
+										className="hidden sm:table-cell"
+									>
+										Tipo
+									</SortableHead>
+									<SortableHead
+										sortKey="quantity"
+										sort={items.sort}
+										onSort={items.toggle}
+										className="text-right"
+										align="right"
+									>
+										Cant.
+									</SortableHead>
+									<SortableHead
+										sortKey="price"
+										sort={items.sort}
+										onSort={items.toggle}
+										className="text-right"
+										align="right"
+									>
+										Precio unit.
+									</SortableHead>
+									<SortableHead
+										sortKey="subtotal"
+										sort={items.sort}
+										onSort={items.toggle}
+										className="pr-3 text-right sm:pr-5"
+										align="right"
+									>
+										Subtotal
+									</SortableHead>
 								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+							</TableHeader>
+							<TableBody>
+								{items.rows.map((item, index) => (
+									<TableRow
+										// biome-ignore lint/suspicious/noArrayIndexKey: Los ítems no tienen id.
+										key={`${item.description}-${item.brand ?? ""}-${index}`}
+										className="hover:bg-transparent"
+									>
+										<TableCell className="pl-3 text-[13px] font-medium whitespace-normal sm:pl-5">
+											{item.description}
+											{item.brand && (
+												<span className="ml-1 text-ink-3">· {item.brand}</span>
+											)}
+										</TableCell>
+										<TableCell className="hidden text-[13px] text-ink-3 sm:table-cell">
+											{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"}
+										</TableCell>
+										<TableCell className="text-right font-mono text-[13px] tabular-nums">
+											{Number(item.quantity)}
+										</TableCell>
+										<TableCell className="text-right font-mono text-[13px] tabular-nums">
+											{money(item.unit_price)}
+										</TableCell>
+										<TableCell className="pr-3 text-right font-mono text-[13px] tabular-nums sm:pr-5">
+											{money(
+												formatCents(
+													lineCents(
+														String(item.quantity),
+														String(item.unit_price),
+													),
+												),
+											)}
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</div>
 					<div className="flex items-baseline justify-between border-t bg-secondary/30 px-4 py-3 sm:px-5">
 						<span className="text-[13px] font-medium text-ink-2">Total</span>
 						<span className="font-display text-xl font-bold tabular-nums">
@@ -404,7 +441,7 @@ function QuoteDetailPage() {
 							]}
 						/>
 					</SectionCard>
-					{!converted ? (
+					{canWrite && !converted ? (
 						<SectionCard
 							title="Respuesta del cliente"
 							description="El cliente no firma: dejá constancia de lo que respondió."

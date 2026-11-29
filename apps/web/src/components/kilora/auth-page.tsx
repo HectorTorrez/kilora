@@ -3,6 +3,7 @@ import type { components } from "@kilora/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, CircleCheck, type LucideIcon, Mail } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -16,6 +17,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Form } from "@/components/ui/form";
+import { ApiError, errorMessage } from "@/lib/api";
 import {
 	meQuery,
 	useCreateWorkshop,
@@ -127,6 +129,38 @@ export function safeRedirect(redirectTo?: string) {
 	return undefined;
 }
 
+const AUTH_REDIRECT_KEY = "kilora-auth-redirect";
+
+function readStoredRedirect(): string | undefined {
+	if (typeof window === "undefined") return undefined;
+	try {
+		return safeRedirect(sessionStorage.getItem(AUTH_REDIRECT_KEY) ?? undefined);
+	} catch {
+		return undefined;
+	}
+}
+
+function storeRedirect(target?: string) {
+	if (typeof window === "undefined") return;
+	const safe = safeRedirect(target);
+	if (!safe) return;
+	try {
+		sessionStorage.setItem(AUTH_REDIRECT_KEY, safe);
+	} catch {}
+}
+
+function clearStoredRedirect() {
+	if (typeof window === "undefined") return;
+	try {
+		sessionStorage.removeItem(AUTH_REDIRECT_KEY);
+	} catch {}
+}
+
+function isUnverifiedEmailError(error: unknown): boolean {
+	if (error instanceof ApiError && error.status === 403) return true;
+	return /verific/i.test(errorMessage(error));
+}
+
 function successContent(mode: Mode): {
 	title: string;
 	body: string;
@@ -176,7 +210,20 @@ export function AuthPage({
 	redirectTo?: string;
 	demo?: components["schemas"]["DemoInfo"];
 }) {
-	const safeTarget = safeRedirect(redirectTo);
+	const urlRedirect = safeRedirect(redirectTo);
+	const [storedRedirect, setStoredRedirect] = useState<string | undefined>(
+		undefined,
+	);
+	const [showResendHelp, setShowResendHelp] = useState(false);
+	useEffect(() => {
+		if (urlRedirect) {
+			storeRedirect(urlRedirect);
+			setStoredRedirect(urlRedirect);
+		} else {
+			setStoredRedirect(readStoredRedirect());
+		}
+	}, [urlRedirect]);
+	const safeTarget = urlRedirect ?? storedRedirect;
 	const workshopIntent =
 		mode === "onboarding" ||
 		safeTarget === "/onboarding" ||
@@ -273,12 +320,13 @@ export function AuthPage({
 	});
 	async function enterApp() {
 		const me = await qc.fetchQuery(meQuery());
+		const target = safeRedirect(redirectTo) ?? readStoredRedirect();
+		clearStoredRedirect();
 		await navigate({
 			href:
-				(safeRedirect(redirectTo) === "/onboarding" && me?.memberships.length
+				(target === "/onboarding" && me?.memberships.length
 					? "/taller"
-					: safeRedirect(redirectTo)) ||
-				(me?.memberships.length ? "/taller" : "/mis-vehiculos"),
+					: target) || (me?.memberships.length ? "/taller" : "/mis-vehiculos"),
 		});
 	}
 	const submit = form.handleSubmit(async (v) => {
@@ -289,6 +337,7 @@ export function AuthPage({
 				await enterApp();
 			}
 			if (mode === "registro") {
+				if (safeTarget) storeRedirect(safeTarget);
 				await register.mutateAsync({
 					full_name: v.full_name,
 					email: v.email,
@@ -302,6 +351,7 @@ export function AuthPage({
 					branch_name: v.branch_name,
 					nit: v.nit.trim() || null,
 				});
+				clearStoredRedirect();
 				await navigate({ to: "/taller" });
 			}
 			if (mode === "olvide") await forgot.mutateAsync({ email: v.email });
@@ -310,6 +360,12 @@ export function AuthPage({
 			if (mode === "verificar") await verify.mutateAsync({ token });
 			if (mode === "reenviar") await resend.mutateAsync({ email: v.email });
 		} catch (error) {
+			if (
+				(mode === "login" || mode === "registro") &&
+				isUnverifiedEmailError(error)
+			) {
+				setShowResendHelp(true);
+			}
 			applyFormError(form, error);
 		}
 	});
@@ -335,11 +391,11 @@ export function AuthPage({
 							? "Gestión de talleres automotrices"
 							: "Historial digital del vehículo"}
 					</p>
-					<h1 className="max-w-lg font-display text-4xl font-bold tracking-tight md:text-5xl">
+					<p className="max-w-lg font-display text-4xl font-bold tracking-tight md:text-5xl">
 						{workshopIntent
 							? "El trabajo de tu taller, en un solo lugar."
 							: "El historial del vehículo, en un solo lugar."}
-					</h1>
+					</p>
 					<p className="mt-6 max-w-md leading-relaxed opacity-70">
 						{workshopIntent
 							? "Organizá clientes, vehículos y cotizaciones por sucursal. Compartí el servicio con tu cliente y conservá privados los costos y notas de tu equipo."
@@ -361,9 +417,9 @@ export function AuthPage({
 					<p className="font-mono text-xs uppercase tracking-widest text-ink-3">
 						{pageDetails[0]}
 					</p>
-					<h2 className="mt-4 font-display text-3xl font-bold tracking-tight">
+					<h1 className="mt-4 font-display text-3xl font-bold tracking-tight">
 						{pageDetails[1]}
-					</h2>
+					</h1>
 					<p className="mt-3 text-sm leading-relaxed text-ink-3">
 						{pageDetails[2]}
 					</p>
@@ -379,7 +435,7 @@ export function AuthPage({
 								{success.body}
 							</p>
 							<Button asChild className="mt-6 w-full">
-								<Link to="/login" search={{ redirect: redirectTo }}>
+								<Link to="/login" search={{ redirect: safeTarget }}>
 									Ir a iniciar sesión
 								</Link>
 							</Button>
@@ -387,7 +443,7 @@ export function AuthPage({
 								<p className="mt-4 text-sm">
 									<Link
 										to="/verificar"
-										search={{ token: "" }}
+										search={{ token: "", redirect: safeTarget }}
 										className="font-semibold text-seal"
 									>
 										¿No recibiste el correo? Reenviar enlace
@@ -548,17 +604,33 @@ export function AuthPage({
 							)}
 						</Form>
 					)}
-					{!done && ["login", "registro", "verificar"].includes(mode) && (
-						<p className="mt-5 text-center text-sm">
-							<Link
-								to="/verificar"
-								search={{ token: "" }}
-								className="font-semibold text-seal"
-							>
-								Solicitar un nuevo correo de verificación
-							</Link>
-						</p>
-					)}
+					{!done &&
+						(mode === "verificar" ||
+							(showResendHelp &&
+								(mode === "login" || mode === "registro"))) && (
+							<p className="mt-5 text-center text-sm">
+								<Link
+									to="/verificar"
+									search={{ token: "", redirect: safeTarget }}
+									className="font-semibold text-seal"
+								>
+									Solicitar un nuevo correo de verificación
+								</Link>
+							</p>
+						)}
+					{!done &&
+						!showResendHelp &&
+						(mode === "login" || mode === "registro") && (
+							<p className="mt-5 text-center text-xs text-ink-3">
+								<button
+									type="button"
+									className="underline-offset-2 hover:text-foreground hover:underline"
+									onClick={() => setShowResendHelp(true)}
+								>
+									¿Problemas para verificar tu correo?
+								</button>
+							</p>
+						)}
 					{!done && (
 						<p className="mt-7 text-center text-sm text-ink-3">
 							{mode === "login" ? (
@@ -566,7 +638,7 @@ export function AuthPage({
 									¿No tenés cuenta?{" "}
 									<Link
 										to="/registro"
-										search={{ redirect: redirectTo }}
+										search={{ redirect: safeTarget }}
 										className="font-semibold text-seal"
 									>
 										Registrate
@@ -577,7 +649,7 @@ export function AuthPage({
 									¿Ya tenés cuenta?{" "}
 									<Link
 										to="/login"
-										search={{ redirect: redirectTo }}
+										search={{ redirect: safeTarget }}
 										className="font-semibold text-seal"
 									>
 										Ingresá

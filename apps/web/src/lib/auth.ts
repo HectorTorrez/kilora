@@ -20,8 +20,10 @@ export function useLogin() {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: async (body: Schemas["Credentials"]) => {
-			const { error } = await api.POST("/api/v1/auth/login", { body });
-			if (error) throw apiError(error);
+			const { error, response } = await api.POST("/api/v1/auth/login", {
+				body,
+			});
+			if (error) throw apiError(error, response.status);
 		},
 		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
 	});
@@ -30,8 +32,10 @@ export function useRegister() {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: async (body: Schemas["Register"]) => {
-			const { error } = await api.POST("/api/v1/auth/register", { body });
-			if (error) throw apiError(error);
+			const { error, response } = await api.POST("/api/v1/auth/register", {
+				body,
+			});
+			if (error) throw apiError(error, response.status);
 		},
 		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
 	});
@@ -40,8 +44,8 @@ export function useLogout() {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: async () => {
-			const { error } = await api.POST("/api/v1/auth/logout");
-			if (error) throw apiError(error);
+			const { error, response } = await api.POST("/api/v1/auth/logout");
+			if (error) throw apiError(error, response.status);
 		},
 		onSuccess: async () => {
 			await clearServiceDrafts().catch(() => undefined);
@@ -53,20 +57,26 @@ export function useLogout() {
 export function useForgotPassword() {
 	return useMutation({
 		mutationFn: async (body: Schemas["Email"]) => {
-			const { error } = await api.POST("/api/v1/auth/forgot-password", {
-				body,
-			});
-			if (error) throw apiError(error);
+			const { error, response } = await api.POST(
+				"/api/v1/auth/forgot-password",
+				{
+					body,
+				},
+			);
+			if (error) throw apiError(error, response.status);
 		},
 	});
 }
 export function useResendVerification() {
 	return useMutation({
 		mutationFn: async (body: Schemas["Email"]) => {
-			const { error } = await api.POST("/api/v1/auth/resend-verification", {
-				body,
-			});
-			if (error) throw apiError(error);
+			const { error, response } = await api.POST(
+				"/api/v1/auth/resend-verification",
+				{
+					body,
+				},
+			);
+			if (error) throw apiError(error, response.status);
 		},
 	});
 }
@@ -74,8 +84,11 @@ export function useResetPassword() {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: async (body: Schemas["ResetPassword"]) => {
-			const { error } = await api.POST("/api/v1/auth/reset-password", { body });
-			if (error) throw apiError(error);
+			const { error, response } = await api.POST(
+				"/api/v1/auth/reset-password",
+				{ body },
+			);
+			if (error) throw apiError(error, response.status);
 		},
 		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
 	});
@@ -84,8 +97,10 @@ export function useVerifyEmail() {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: async (body: Schemas["Token"]) => {
-			const { error } = await api.POST("/api/v1/auth/verify-email", { body });
-			if (error) throw apiError(error);
+			const { error, response } = await api.POST("/api/v1/auth/verify-email", {
+				body,
+			});
+			if (error) throw apiError(error, response.status);
 		},
 		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
 	});
@@ -94,8 +109,10 @@ export function useCreateWorkshop() {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: async (body: Schemas["CreateWorkshop"]) => {
-			const { data, error } = await api.POST("/api/v1/workshops", { body });
-			if (error) throw apiError(error);
+			const { data, error, response } = await api.POST("/api/v1/workshops", {
+				body,
+			});
+			if (error) throw apiError(error, response.status);
 			return data;
 		},
 		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),

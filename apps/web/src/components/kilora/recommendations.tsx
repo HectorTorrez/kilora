@@ -194,11 +194,13 @@ export function RecommendationsCard({
 	vehicleID,
 	workOrderID,
 	currentKm,
+	canWrite = true,
 }: {
 	workshopID: string;
 	vehicleID: string;
 	workOrderID?: string;
 	currentKm?: number | null;
+	canWrite?: boolean;
 }) {
 	const { data = [], isLoading } = useQuery(
 		vehicleRecommendationsQuery(workshopID, vehicleID),
@@ -224,27 +226,29 @@ export function RecommendationsCard({
 			title="Recomendaciones"
 			description="Trabajos a futuro para avisarle al cliente."
 			actions={
-				<div className="flex gap-1">
-					<Button
-						variant="ghost"
-						size="sm"
-						loading={suggest.isPending}
-						disabled={suggest.isPending}
-						title="Revisa el historial y el kilometraje para proponer trabajos"
-						onClick={() =>
-							suggest.mutate(vehicleID, {
-								onSuccess: (result) => setSuggestions(result.suggestions),
-							})
-						}
-					>
-						<Sparkles className="size-3.5" />
-						{suggest.isPending ? "Revisando…" : "Sugerir"}
-					</Button>
-					<Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-						<Plus className="size-3.5" />
-						Agregar
-					</Button>
-				</div>
+				canWrite && (
+					<div className="flex gap-1">
+						<Button
+							variant="ghost"
+							size="sm"
+							loading={suggest.isPending}
+							disabled={suggest.isPending}
+							title="Revisa el historial y el kilometraje para proponer trabajos"
+							onClick={() =>
+								suggest.mutate(vehicleID, {
+									onSuccess: (result) => setSuggestions(result.suggestions),
+								})
+							}
+						>
+							<Sparkles className="size-3.5" />
+							{suggest.isPending ? "Revisando…" : "Sugerir"}
+						</Button>
+						<Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+							<Plus className="size-3.5" />
+							Agregar
+						</Button>
+					</div>
+				)
 			}
 			bodyClassName="p-0 sm:p-0"
 		>
@@ -355,42 +359,46 @@ export function RecommendationsCard({
 									{r.category && <span>· {categoryLabels[r.category]}</span>}
 								</p>
 							</div>
-							<div className="flex shrink-0 gap-1">
-								<Button
-									variant="ghost"
-									size="icon"
-									className="size-8 text-ok hover:bg-ok-soft hover:text-ok"
-									aria-label={`Marcar como hecha: ${r.description}`}
-									title="Marcar como hecha"
-									loading={
-										resolve.isPending &&
-										resolve.variables?.id === r.id &&
-										resolve.variables.status === "hecha"
-									}
-									disabled={resolve.isPending}
-									onClick={() => resolve.mutate({ id: r.id, status: "hecha" })}
-								>
-									<Check className="size-4" />
-								</Button>
-								<Button
-									variant="ghost"
-									size="icon"
-									className="size-8 text-ink-3"
-									aria-label={`Descartar: ${r.description}`}
-									title="Descartar"
-									loading={
-										resolve.isPending &&
-										resolve.variables?.id === r.id &&
-										resolve.variables.status === "descartada"
-									}
-									disabled={resolve.isPending}
-									onClick={() =>
-										resolve.mutate({ id: r.id, status: "descartada" })
-									}
-								>
-									<X className="size-4" />
-								</Button>
-							</div>
+							{canWrite && (
+								<div className="flex shrink-0 gap-1">
+									<Button
+										variant="ghost"
+										size="icon"
+										className="size-8 text-ok hover:bg-ok-soft hover:text-ok"
+										aria-label={`Marcar como hecha: ${r.description}`}
+										title="Marcar como hecha"
+										loading={
+											resolve.isPending &&
+											resolve.variables?.id === r.id &&
+											resolve.variables.status === "hecha"
+										}
+										disabled={resolve.isPending}
+										onClick={() =>
+											resolve.mutate({ id: r.id, status: "hecha" })
+										}
+									>
+										<Check className="size-4" />
+									</Button>
+									<Button
+										variant="ghost"
+										size="icon"
+										className="size-8 text-ink-3"
+										aria-label={`Descartar: ${r.description}`}
+										title="Descartar"
+										loading={
+											resolve.isPending &&
+											resolve.variables?.id === r.id &&
+											resolve.variables.status === "descartada"
+										}
+										disabled={resolve.isPending}
+										onClick={() =>
+											resolve.mutate({ id: r.id, status: "descartada" })
+										}
+									>
+										<X className="size-4" />
+									</Button>
+								</div>
+							)}
 						</li>
 					))}
 					{resolved.map((r) => (
@@ -406,20 +414,22 @@ export function RecommendationsCard({
 					))}
 				</ul>
 			)}
-			<FormDialog
-				open={open}
-				onOpenChange={setOpen}
-				title="Nueva recomendación"
-				description="Un trabajo que el vehículo va a necesitar. Aparece en la ficha y en el resumen del taller cuando se acerca la fecha."
-			>
-				<RecommendationForm
-					workshopID={workshopID}
-					vehicleID={vehicleID}
-					workOrderID={workOrderID}
-					currentKm={currentKm}
-					onDone={() => setOpen(false)}
-				/>
-			</FormDialog>
+			{canWrite && (
+				<FormDialog
+					open={open}
+					onOpenChange={setOpen}
+					title="Nueva recomendación"
+					description="Un trabajo que el vehículo va a necesitar. Aparece en la ficha y en el resumen del taller cuando se acerca la fecha."
+				>
+					<RecommendationForm
+						workshopID={workshopID}
+						vehicleID={vehicleID}
+						workOrderID={workOrderID}
+						currentKm={currentKm}
+						onDone={() => setOpen(false)}
+					/>
+				</FormDialog>
+			)}
 		</SectionCard>
 	);
 }

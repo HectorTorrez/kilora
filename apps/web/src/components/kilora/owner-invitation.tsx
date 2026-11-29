@@ -43,6 +43,7 @@ export function OwnerInvitation({
 	linked,
 	name,
 	suggestedEmail,
+	canWrite = true,
 }: {
 	workshopID: string;
 	vehicleID: string;
@@ -50,6 +51,7 @@ export function OwnerInvitation({
 	name?: string | null;
 	/** Correo del cliente del taller, para no tener que escribirlo de nuevo. */
 	suggestedEmail?: string | null;
+	canWrite?: boolean;
 }) {
 	const { data = [] } = useQuery(invitationsQuery(workshopID, vehicleID));
 	const invite = useWorkshopMutation(
@@ -106,7 +108,7 @@ export function OwnerInvitation({
 							<p className="opacity-80">{name || "Propietario con cuenta"}</p>
 						</div>
 					</div>
-				) : (
+				) : canWrite ? (
 					<Form {...form}>
 						<form
 							onSubmit={submit}
@@ -128,6 +130,10 @@ export function OwnerInvitation({
 							<RootError />
 						</form>
 					</Form>
+				) : (
+					<p className="text-[13px] text-ink-3">
+						Aún no está vinculado a una cuenta de propietario.
+					</p>
 				)}
 				{invite.data && (
 					<div className="space-y-3 rounded-md border bg-background/50 p-3">

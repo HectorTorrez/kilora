@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AuthPage } from "@/components/kilora/auth-page";
+import { AuthPage, safeRedirect } from "@/components/kilora/auth-page";
 export const Route = createFileRoute("/registro")({
 	validateSearch: (search: { [key: string]: unknown }) => ({
-		redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+		redirect:
+			typeof search.redirect === "string"
+				? safeRedirect(search.redirect)
+				: undefined,
 	}),
 	component: Page,
 });

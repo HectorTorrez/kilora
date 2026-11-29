@@ -1,9 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AuthPage } from "@/components/kilora/auth-page";
+import { AuthPage, safeRedirect } from "@/components/kilora/auth-page";
 import { demoQuery } from "@/lib/demo-accounts";
 export const Route = createFileRoute("/login")({
 	validateSearch: (search: { [key: string]: unknown }) => ({
-		redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+		redirect:
+			typeof search.redirect === "string"
+				? safeRedirect(search.redirect)
+				: undefined,
 	}),
 	loader: ({ context }) => context.queryClient.ensureQueryData(demoQuery()),
 	component: Page,

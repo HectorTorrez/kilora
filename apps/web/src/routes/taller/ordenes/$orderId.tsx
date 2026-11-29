@@ -134,6 +134,7 @@ function OrderDetail({
 	const status = useWorkshopMutation(workshopID, a.status);
 	const [cancelOpen, setCancelOpen] = useState(false);
 	const [editOpen, setEditOpen] = useState(false);
+	const [readyConfirmOpen, setReadyConfirmOpen] = useState(false);
 	const nextStatus = next[order.status];
 	const canWrite = useCanWriteWorkshop(order.branch_id);
 	const closed = order.status === "listo" || order.status === "cancelado";
@@ -208,19 +209,21 @@ function OrderDetail({
 							<Button
 								loading={status.isPending}
 								disabled={status.isPending}
-								onClick={() =>
+								onClick={() => {
+									if (nextStatus === "listo") {
+										setReadyConfirmOpen(true);
+										return;
+									}
 									status.mutate(
 										{ status: nextStatus },
 										{
 											onSuccess: () =>
 												toast.success(
-													nextStatus === "listo"
-														? "Orden lista y publicada en el historial"
-														: `Orden en ${statusLabel(nextStatus).toLowerCase()}`,
+													`Orden en ${statusLabel(nextStatus).toLowerCase()}`,
 												),
 										},
-									)
-								}
+									);
+								}}
 							>
 								{nextStatus === "listo" ? (
 									<Check className="size-4" />
@@ -288,6 +291,8 @@ function OrderDetail({
 					<OrderQuoteCard
 						workshopID={workshopID}
 						order={order}
+						canWrite={canWrite}
+						locked={locked}
 						vehicle={
 							vehicle
 								? [vehicle.make, vehicle.model, vehicle.year]
@@ -371,12 +376,14 @@ function OrderDetail({
 						vehicleID={order.vehicle_id}
 						workOrderID={order.id}
 						currentKm={order.odometer_km ?? vehicle?.last_odometer_km}
+						canWrite={canWrite}
 					/>
 					<OwnerInvitation
 						workshopID={workshopID}
 						vehicleID={order.vehicle_id}
 						linked={vehicle?.owner_linked ?? vehicle?.status === "vinculado"}
 						name={vehicle?.owner_name}
+						canWrite={canWrite}
 					/>
 				</div>
 			</div>
@@ -393,6 +400,48 @@ function OrderDetail({
 				open={cancelOpen}
 				onOpenChange={setCancelOpen}
 			/>
+			<Dialog open={readyConfirmOpen} onOpenChange={setReadyConfirmOpen}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>
+							¿Marcar la orden #{order.number} como lista?
+						</DialogTitle>
+						<DialogDescription>
+							Al marcarla como lista se publica en el historial del vehículo y
+							ya no se podrá editar. Si necesitás cambiar algo después, tendrás
+							que agregar una corrección.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => setReadyConfirmOpen(false)}
+						>
+							Cancelar
+						</Button>
+						<Button
+							type="button"
+							loading={status.isPending}
+							disabled={status.isPending}
+							onClick={() =>
+								status.mutate(
+									{ status: "listo" },
+									{
+										onSuccess: () => {
+											setReadyConfirmOpen(false);
+											toast.success("Orden lista y publicada en el historial");
+										},
+									},
+								)
+							}
+						>
+							<Check className="size-4" />
+							Marcar como lista
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</PageBody>
 	);
 }
@@ -432,6 +481,11 @@ function JobsCard({
 		description: string;
 	} | null>(null);
 	const [removing, setRemoving] = useState<S["JobDetail"] | null>(null);
+	const [removingPart, setRemovingPart] = useState<{
+		jobID: string;
+		partID: string;
+		name: string;
+	} | null>(null);
 	const total = order.jobs.reduce(
 		(sum, j) =>
 			sum +
@@ -491,7 +545,7 @@ function JobsCard({
 									<Button
 										variant="ghost"
 										size="icon"
-										className="-my-1 size-8 text-ink-3 hover:text-destructive"
+										className="-my-2 size-10 text-ink-3 hover:text-destructive"
 										aria-label={`Eliminar trabajo ${j.description}`}
 										title="Eliminar trabajo"
 										onClick={() => setRemoving(j)}
@@ -528,21 +582,18 @@ function JobsCard({
 												<Button
 													variant="ghost"
 													size="icon"
-													className="size-8 shrink-0 text-ink-3 hover:text-destructive"
+													className="size-10 shrink-0 text-ink-3 hover:text-destructive"
 													aria-label={`Quitar pieza ${p.name}`}
 													title="Quitar pieza"
-													loading={deletePart.isPending}
-													disabled={deletePart.isPending}
 													onClick={() =>
-														deletePart.mutate(
-															{ jobID: j.id, partID: p.id },
-															{
-																onSuccess: () => toast.success("Pieza quitada"),
-															},
-														)
+														setRemovingPart({
+															jobID: j.id,
+															partID: p.id,
+															name: p.name,
+														})
 													}
 												>
-													<X className="size-3.5" />
+													<X className="size-4" />
 												</Button>
 											)}
 										</li>
@@ -617,6 +668,48 @@ function JobsCard({
 							}
 						>
 							Eliminar trabajo
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+			<Dialog
+				open={!!removingPart}
+				onOpenChange={(open) => !open && setRemovingPart(null)}
+			>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>¿Quitar pieza «{removingPart?.name}»?</DialogTitle>
+						<DialogDescription>
+							Se quita de este trabajo y del total a cobrar de la orden.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => setRemovingPart(null)}
+						>
+							Volver
+						</Button>
+						<Button
+							type="button"
+							variant="destructive"
+							loading={deletePart.isPending}
+							disabled={deletePart.isPending}
+							onClick={() =>
+								removingPart &&
+								deletePart.mutate(
+									{ jobID: removingPart.jobID, partID: removingPart.partID },
+									{
+										onSuccess: () => {
+											toast.success("Pieza quitada");
+											setRemovingPart(null);
+										},
+									},
+								)
+							}
+						>
+							Quitar pieza
 						</Button>
 					</DialogFooter>
 				</DialogContent>

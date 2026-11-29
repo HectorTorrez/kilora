@@ -10,7 +10,9 @@ const serverGet = createServerFn({ method: "GET" })
 		return path;
 	})
 	.handler(async ({ data: path }) => {
-		const { getRequest } = await import("@tanstack/react-start/server");
+		const { appendResponseHeader, getRequest } = await import(
+			"@tanstack/react-start/server"
+		);
 		const request = getRequest();
 		const response = await fetch(
 			new URL(
@@ -21,17 +23,35 @@ const serverGet = createServerFn({ method: "GET" })
 			),
 			{ headers: { cookie: request.headers.get("cookie") || "" } },
 		);
-		return { status: response.status, body: await response.text() };
+		const setCookies =
+			typeof response.headers.getSetCookie === "function"
+				? response.headers.getSetCookie()
+				: (() => {
+						const header = response.headers.get("set-cookie");
+						return header ? [header] : [];
+					})();
+		for (const cookie of setCookies) {
+			appendResponseHeader("set-cookie", cookie);
+		}
+		return {
+			status: response.status,
+			body: response.status === 204 ? "" : await response.text(),
+			contentType: response.headers.get("content-type"),
+		};
 	});
 
 async function ssrFetch(input: RequestInfo | URL) {
 	const url = new URL(input instanceof Request ? input.url : String(input));
-	const { status, body } = await serverGet({
+	const { status, body, contentType } = await serverGet({
 		data: url.pathname + url.search,
 	});
+	const headers = new Headers();
+	if (status !== 204 && contentType) {
+		headers.set("content-type", contentType);
+	}
 	return new Response(status === 204 ? null : body, {
 		status,
-		headers: { "content-type": "application/json" },
+		headers,
 	});
 }
 
