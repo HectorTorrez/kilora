@@ -11,14 +11,15 @@ import {
 	Pencil,
 	Plus,
 	Share2,
+	Sparkles,
 	Store,
+	Wallet,
 } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { PartDialog } from "@/components/kilora/car-anatomy";
-import { CarPartsMap } from "@/components/kilora/car-parts-map";
 import {
 	applyFormError,
 	DateField,
@@ -37,12 +38,9 @@ import {
 	requiredText,
 } from "@/components/kilora/form-schemas";
 import { PartHistory } from "@/components/kilora/history-parts";
-import { MechanicShare } from "@/components/kilora/mechanic-share";
 import { OwnerHistory } from "@/components/kilora/owner-history";
 import { OwnerLastServices } from "@/components/kilora/owner-last-services";
 import { OwnerMaintenanceCard } from "@/components/kilora/owner-maintenance";
-import { OwnerServiceDialog } from "@/components/kilora/owner-service-dialog";
-import { ResaleReport } from "@/components/kilora/resale-report";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -71,10 +69,18 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { isNotFound } from "@/lib/api";
-import { date, day, km as formatKm, plural } from "@/lib/format";
+import {
+	date,
+	day,
+	km as formatKm,
+	money,
+	plural,
+	todayISO,
+} from "@/lib/format";
 import {
 	ownerActions,
 	ownerHistoryQuery,
+	ownerMaintenanceQuery,
 	ownerPartsMapQuery,
 	ownerVehicleQuery,
 	useOwnerMutation,
@@ -82,7 +88,35 @@ import {
 import { useListPage } from "@/lib/pagination";
 import type { PartKey } from "@/lib/part-catalog";
 import { cn } from "@/lib/utils";
-import { Route as OwnerLayout } from "../mis-vehiculos";
+import {
+	consumePendingAddService,
+	OWNER_ADD_SERVICE_EVENT,
+	Route as OwnerLayout,
+} from "../mis-vehiculos";
+
+const CarPartsMap = lazy(() =>
+	import("@/components/kilora/car-parts-map").then((m) => ({
+		default: m.CarPartsMap,
+	})),
+);
+const MechanicShare = lazy(() =>
+	import("@/components/kilora/mechanic-share").then((m) => ({
+		default: m.MechanicShare,
+	})),
+);
+const OwnerServiceDialog = lazy(() =>
+	import("@/components/kilora/owner-service-dialog").then((m) => ({
+		default: m.OwnerServiceDialog,
+	})),
+);
+const ResaleReport = lazy(() =>
+	import("@/components/kilora/resale-report").then((m) => ({
+		default: m.ResaleReport,
+	})),
+);
+
+const isFinePointer = () =>
+	typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 
 // Mapa 3D oculto por ahora; poner en true para mostrarlo de nuevo.
 const SHOW_3D_MAP = false;
@@ -93,15 +127,18 @@ const READINGS_PAGE_SIZE = 8;
 export const Route = createFileRoute("/mis-vehiculos/$vehicleId")({
 	loader: async ({ context, params }) => {
 		try {
-			const [history, vehicle] = await Promise.all([
+			const [history, vehicle, maintenance] = await Promise.all([
 				context.queryClient.ensureQueryData(
 					ownerHistoryQuery(params.vehicleId),
 				),
 				context.queryClient.ensureQueryData(
 					ownerVehicleQuery(params.vehicleId),
 				),
+				context.queryClient.ensureQueryData(
+					ownerMaintenanceQuery(params.vehicleId),
+				),
 			]);
-			return { history, vehicle };
+			return { history, vehicle, maintenance };
 		} catch (error) {
 			// Vehículo borrado, de otra cuenta o enlace viejo: 404 amable, no un error.
 			if (isNotFound(error)) throw notFound();
@@ -133,12 +170,18 @@ function Page() {
 	const { vehicleId: id } = Route.useParams();
 	const { me } = OwnerLayout.useRouteContext();
 	const initial = Route.useLoaderData();
-	const [historyVersion, setHistoryVersion] = useState(0);
 	const { data: v } = useQuery({
 		...ownerVehicleQuery(id),
 		initialData: initial.vehicle,
 	});
-	const partsMap = useQuery(ownerPartsMapQuery(id));
+	const { data: historySummary } = useQuery({
+		...ownerHistoryQuery(id),
+		initialData: initial.history,
+	});
+	const { data: maintenance } = useQuery({
+		...ownerMaintenanceQuery(id),
+		initialData: initial.maintenance,
+	});
 	const [manualOpen, setManualOpen] = useState(false);
 	const [kmOpen, setKmOpen] = useState(false);
 	const [shareOpen, setShareOpen] = useState(false);
@@ -152,20 +195,106 @@ function Page() {
 		part: PartKey;
 		record: HistoryRecord;
 	} | null>(null);
+	const partsMap = useQuery({
+		...ownerPartsMapQuery(id),
+		enabled: SHOW_3D_MAP || Boolean(viewing),
+	});
 	const { page: readingsPage, setPage: setReadingsPage } = useListPage(id);
+
+	useEffect(() => {
+		if (consumePendingAddService(id)) {
+			setManualOpen(true);
+		}
+		const onAddService = () => setManualOpen(true);
+		window.addEventListener(OWNER_ADD_SERVICE_EVENT, onAddService);
+		return () =>
+			window.removeEventListener(OWNER_ADD_SERVICE_EVENT, onAddService);
+	}, [id]);
+
 	const manual = useOwnerMutation(
 		(body: Parameters<typeof ownerActions.manual>[1]) =>
 			ownerActions.manual(id, body),
+		{
+			invalidateKeys: [
+				["owner", "history", id],
+				["owner", "vehicle", id],
+				["owner", "maintenance", id],
+				["owner", "vehicles"],
+			],
+		},
 	);
-	const km = useOwnerMutation((n: number) => ownerActions.odometer(id, n));
+	const km = useOwnerMutation((n: number) => ownerActions.odometer(id, n), {
+		invalidateKeys: [
+			["owner", "vehicle", id],
+			["owner", "maintenance", id],
+			["owner", "vehicles"],
+		],
+	});
 	const bodyType = useOwnerMutation(
 		(type: Parameters<typeof ownerActions.bodyType>[1]) =>
 			ownerActions.bodyType(id, type),
+		{
+			invalidateKeys: [
+				["owner", "vehicle", id],
+				["owner", "vehicles"],
+			],
+		},
 	);
 	const correction = useOwnerMutation(
 		(body: Parameters<typeof ownerActions.correction>[1]) =>
 			ownerActions.correction(id, body),
+		{
+			invalidateKeys: [
+				["owner", "history", id],
+				["owner", "vehicle", id],
+				["owner", "maintenance", id],
+				["owner", "vehicles"],
+			],
+		},
 	);
+
+	const spending = useMemo(() => {
+		const records = historySummary?.records ?? [];
+		const currentYear = todayISO().slice(0, 4);
+		let yearTotal = 0;
+		let allTotal = 0;
+		let pricedCount = 0;
+		for (const record of records) {
+			if (record.total == null || record.total === "") continue;
+			const amount = Number(record.total);
+			if (!Number.isFinite(amount) || amount <= 0) continue;
+			pricedCount += 1;
+			allTotal += amount;
+			if (record.performed_on.slice(0, 4) === currentYear) {
+				yearTotal += amount;
+			}
+		}
+		if (pricedCount === 0) return null;
+		return {
+			currentYear,
+			yearTotal,
+			allTotal,
+			pricedCount,
+			partial: (historySummary?.unfiltered_total ?? 0) > records.length,
+			loadedCount: records.length,
+		};
+	}, [historySummary]);
+
+	const urgentMaintenance = useMemo(() => {
+		const items = maintenance?.items ?? [];
+		let count = 0;
+		let hasOverdue = false;
+		for (const item of items) {
+			if (item.status === "vencido") {
+				count += 1;
+				hasOverdue = true;
+			} else if (item.status === "proximo") {
+				count += 1;
+			}
+		}
+		return { count, hasOverdue };
+	}, [maintenance]);
+
 	if (!v)
 		return (
 			<main className="mx-auto max-w-7xl p-6 lg:p-8">
@@ -181,12 +310,15 @@ function Page() {
 		(readingsPage - 1) * READINGS_PAGE_SIZE,
 		readingsPage * READINGS_PAGE_SIZE,
 	);
-	const totalHistory = v.history_count ?? initial.history.unfiltered_total;
+	const totalHistory =
+		v.history_count ??
+		historySummary?.unfiltered_total ??
+		initial.history.unfiltered_total;
 	return (
-		<main className="mx-auto max-w-7xl space-y-4 px-4 py-4 pb-24 sm:space-y-6 sm:px-6 sm:py-8 sm:pb-12 lg:px-8">
+		<main className="mx-auto max-w-7xl space-y-4 px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-6 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
 			<Link
 				to="/mis-vehiculos"
-				className="inline-flex items-center gap-1.5 text-sm font-medium text-seal hover:underline"
+				className="inline-flex min-h-10 touch-manipulation items-center gap-1.5 py-1.5 text-sm font-medium text-seal hover:underline sm:min-h-0 sm:py-0"
 			>
 				<ArrowLeft className="size-4" aria-hidden />
 				Mis vehículos
@@ -209,7 +341,7 @@ function Page() {
 						<button
 							type="button"
 							onClick={() => setKmOpen(true)}
-							className="mt-3 flex w-full touch-manipulation items-center justify-between gap-3 rounded-xl bg-background/12 px-3.5 py-2 text-left text-sm transition-colors hover:bg-background/20 sm:inline-flex sm:w-auto"
+							className="mt-3 flex min-h-11 w-full touch-manipulation items-center justify-between gap-3 rounded-xl bg-background/12 px-3.5 py-2 text-left text-sm transition-colors hover:bg-background/20 sm:inline-flex sm:min-h-10 sm:w-auto"
 						>
 							<span className="flex items-center gap-2 font-medium tabular-nums">
 								<Gauge className="size-4 opacity-80" aria-hidden />
@@ -304,32 +436,41 @@ function Page() {
 				</Button>
 			</div>
 
-			<MechanicShare
-				vehicleID={id}
-				open={shareOpen}
-				onOpenChange={setShareOpen}
-				hideTrigger
-			/>
-			<ResaleReport
-				vehicleID={id}
-				open={reportOpen}
-				onOpenChange={setReportOpen}
-				hideTrigger
-			/>
+			{shareOpen && (
+				<Suspense fallback={null}>
+					<MechanicShare
+						vehicleID={id}
+						open={shareOpen}
+						onOpenChange={setShareOpen}
+						hideTrigger
+					/>
+				</Suspense>
+			)}
+			{reportOpen && (
+				<Suspense fallback={null}>
+					<ResaleReport
+						vehicleID={id}
+						open={reportOpen}
+						onOpenChange={setReportOpen}
+						hideTrigger
+					/>
+				</Suspense>
+			)}
 
 			{manualOpen && (
-				<OwnerServiceDialog
-					key={`${me.user.id}:${id}`}
-					ownerID={me.user.id}
-					vehicleID={id}
-					open={manualOpen}
-					pending={manual.isPending}
-					onOpenChange={setManualOpen}
-					onSave={async (body) => {
-						await manual.mutateAsync(body);
-						setHistoryVersion((version) => version + 1);
-					}}
-				/>
+				<Suspense fallback={null}>
+					<OwnerServiceDialog
+						key={`${me.user.id}:${id}`}
+						ownerID={me.user.id}
+						vehicleID={id}
+						open={manualOpen}
+						pending={manual.isPending}
+						onOpenChange={setManualOpen}
+						onSave={async (body) => {
+							await manual.mutateAsync(body);
+						}}
+					/>
+				</Suspense>
 			)}
 			<KmDialog
 				open={kmOpen}
@@ -349,6 +490,38 @@ function Page() {
 				</Alert>
 			)}
 
+			{totalHistory === 0 && (
+				<Card className="gap-4 border-seal/30 bg-seal-soft/45 p-4 shadow-none dark:border-primary/30 dark:bg-accent/40 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+					<div className="flex min-w-0 items-start gap-3">
+						<span
+							aria-hidden
+							className="grid size-10 shrink-0 place-items-center rounded-xl bg-seal text-white dark:bg-primary dark:text-primary-foreground"
+						>
+							<Sparkles className="size-5" />
+						</span>
+						<div className="min-w-0 space-y-1">
+							<h2 className="font-display text-base leading-snug font-bold text-foreground sm:text-lg">
+								Paso siguiente: guardá tu primer servicio (foto de recibo o a
+								mano en 30 segundos)
+							</h2>
+							<p className="text-xs leading-relaxed text-ink-2 sm:text-sm">
+								Con tu primer registro activás el historial del vehículo y las
+								estimaciones de próximo mantenimiento.
+							</p>
+						</div>
+					</div>
+					<Button
+						type="button"
+						size="lg"
+						className="h-11 w-full shrink-0 touch-manipulation sm:w-auto"
+						onClick={() => setManualOpen(true)}
+					>
+						<Plus className="size-4" aria-hidden />
+						Guardar mi primer servicio
+					</Button>
+				</Card>
+			)}
+
 			<nav
 				aria-label="Secciones del vehículo"
 				className="sticky top-14 z-30 -mx-4 border-y bg-background/95 px-4 py-2 backdrop-blur-md md:hidden"
@@ -362,6 +535,8 @@ function Page() {
 						] as const
 					).map(([tab, label]) => {
 						const active = mobileTab === tab;
+						const showMaintenanceBadge =
+							tab === "maintenance" && urgentMaintenance.count > 0;
 						return (
 							<button
 								key={tab}
@@ -369,13 +544,35 @@ function Page() {
 								onClick={() => setMobileTab(tab)}
 								aria-current={active ? "page" : undefined}
 								className={cn(
-									"touch-manipulation rounded-lg px-2 py-2 text-xs font-semibold transition-all",
+									"inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition-all",
 									active
 										? "bg-card text-foreground shadow-xs"
 										: "text-ink-3 hover:text-foreground",
 								)}
 							>
-								{label}
+								<span className="truncate">{label}</span>
+								{showMaintenanceBadge && (
+									<>
+										<span
+											aria-hidden
+											className={cn(
+												"inline-flex min-w-4.5 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold text-white tabular-nums",
+												urgentMaintenance.hasOverdue
+													? "bg-destructive"
+													: "bg-warn",
+											)}
+										>
+											{urgentMaintenance.count}
+										</span>
+										<span className="sr-only">
+											{plural(
+												urgentMaintenance.count,
+												"alerta de mantenimiento",
+												"alertas de mantenimiento",
+											)}
+										</span>
+									</>
+								)}
 							</button>
 						);
 					})}
@@ -384,15 +581,24 @@ function Page() {
 
 			{SHOW_3D_MAP &&
 				(partsMap.data ? (
-					<CarPartsMap
-						records={partsMap.data.records}
-						currentKm={v.last_odometer_km}
-						bodyType={v.body_type}
-						onBodyTypeChange={async (type) => {
-							await bodyType.mutateAsync(type);
-							toast.success("Tipo de vehículo actualizado");
-						}}
-					/>
+					<Suspense
+						fallback={
+							<Skeleton
+								className="h-80 rounded-xl"
+								aria-label="Cargando mapa…"
+							/>
+						}
+					>
+						<CarPartsMap
+							records={partsMap.data.records}
+							currentKm={v.last_odometer_km}
+							bodyType={v.body_type}
+							onBodyTypeChange={async (type) => {
+								await bodyType.mutateAsync(type);
+								toast.success("Tipo de vehículo actualizado");
+							}}
+						/>
+					</Suspense>
 				) : (
 					<Skeleton className="h-80 rounded-xl" aria-label="Cargando mapa…" />
 				))}
@@ -411,11 +617,50 @@ function Page() {
 					</div>
 					<div
 						className={cn(
+							"space-y-4 sm:space-y-5",
 							mobileTab === "history" ? "block" : "hidden md:block",
 						)}
 					>
+						{spending && (
+							<Card className="gap-3 p-4 shadow-none sm:p-5">
+								<div className="flex flex-wrap items-center justify-between gap-2">
+									<h2 className="flex items-center gap-2 text-sm font-bold">
+										<Wallet className="size-4 text-seal" aria-hidden />
+										Resumen de gastos
+									</h2>
+									<span className="text-xs text-ink-3 tabular-nums">
+										{plural(
+											spending.pricedCount,
+											"servicio con monto",
+											"servicios con monto",
+										)}
+										{spending.partial
+											? ` (últimos ${spending.loadedCount})`
+											: ""}
+									</span>
+								</div>
+								<dl className="grid grid-cols-2 gap-3">
+									<div className="rounded-lg bg-muted/60 px-3 py-2.5">
+										<dt className="text-[11px] font-medium text-ink-3">
+											Año {spending.currentYear}
+										</dt>
+										<dd className="mt-0.5 font-display text-lg font-bold tabular-nums sm:text-xl">
+											{money(spending.yearTotal)}
+										</dd>
+									</div>
+									<div className="rounded-lg bg-muted/60 px-3 py-2.5">
+										<dt className="text-[11px] font-medium text-ink-3">
+											Total histórico
+										</dt>
+										<dd className="mt-0.5 font-display text-lg font-bold tabular-nums sm:text-xl">
+											{money(spending.allTotal)}
+										</dd>
+									</div>
+								</dl>
+							</Card>
+						)}
 						<OwnerHistory
-							key={`${id}:${historyVersion}`}
+							key={id}
 							vehicleID={id}
 							userID={me.user.id}
 							bodyType={v.body_type}
@@ -478,8 +723,8 @@ function Page() {
 								<Button
 									type="button"
 									variant="ghost"
-									size="xs"
-									className="text-xs text-seal"
+									size="sm"
+									className="min-h-10 touch-manipulation px-2.5 text-xs text-seal sm:min-h-8"
 									onClick={() => setKmOpen(true)}
 								>
 									Actualizar
@@ -511,26 +756,28 @@ function Page() {
 									<span className="text-xs text-ink-3 tabular-nums">
 										Página {readingsPage} de {readingsPages}
 									</span>
-									<div className="flex items-center gap-1">
+									<div className="flex items-center gap-1.5">
 										<Button
 											type="button"
 											variant="outline"
-											size="icon-xs"
+											size="icon-sm"
+											className="min-h-10 min-w-10 touch-manipulation sm:size-8 sm:min-h-0 sm:min-w-0"
 											aria-label="Lecturas anteriores"
 											disabled={readingsPage <= 1}
 											onClick={() => setReadingsPage(readingsPage - 1)}
 										>
-											<ChevronLeft className="size-3.5" />
+											<ChevronLeft className="size-4" />
 										</Button>
 										<Button
 											type="button"
 											variant="outline"
-											size="icon-xs"
+											size="icon-sm"
+											className="min-h-10 min-w-10 touch-manipulation sm:size-8 sm:min-h-0 sm:min-w-0"
 											aria-label="Siguientes lecturas"
 											disabled={readingsPage >= readingsPages}
 											onClick={() => setReadingsPage(readingsPage + 1)}
 										>
-											<ChevronRight className="size-3.5" />
+											<ChevronRight className="size-4" />
 										</Button>
 									</div>
 								</nav>
@@ -646,7 +893,7 @@ function KmDialog({
 							suffix="km"
 							min={0}
 							step={1}
-							autoFocus
+							autoFocus={isFinePointer()}
 							required
 						/>
 						{warning ? (
@@ -782,7 +1029,7 @@ function CorrectionDialog({
 						<TextField
 							name="reason"
 							label="Motivo de la corrección"
-							autoFocus
+							autoFocus={isFinePointer()}
 							required
 						/>
 						<TextField

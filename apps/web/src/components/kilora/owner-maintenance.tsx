@@ -192,8 +192,14 @@ function MaintenanceEmailPreferences({
 	emailsAllowed: boolean;
 	enabled: boolean;
 }) {
-	const reminders = useOwnerMutation((next: boolean) =>
-		ownerActions.maintenanceEmail(vehicleID, next),
+	const reminders = useOwnerMutation(
+		(next: boolean) => ownerActions.maintenanceEmail(vehicleID, next),
+		{
+			invalidateKeys: [
+				["owner", "maintenance", vehicleID],
+				["owner", "vehicle", vehicleID],
+			],
+		},
 	);
 	return (
 		<>
@@ -362,12 +368,18 @@ function IntervalDialog({
 			months: String(item.interval_months || ""),
 		},
 	});
+	const maintenanceKeys = [
+		["owner", "maintenance", vehicleID],
+		["owner", "vehicle", vehicleID],
+	] as const;
 	const save = useOwnerMutation(
 		(body: components["schemas"]["MaintenanceIntervalInput"]) =>
 			ownerActions.maintenanceInterval(vehicleID, item.category, body),
+		{ invalidateKeys: maintenanceKeys },
 	);
-	const reset = useOwnerMutation(() =>
-		ownerActions.resetMaintenanceInterval(vehicleID, item.category),
+	const reset = useOwnerMutation(
+		() => ownerActions.resetMaintenanceInterval(vehicleID, item.category),
+		{ invalidateKeys: maintenanceKeys },
 	);
 	const pending = save.isPending || reset.isPending;
 	const saved = () => {

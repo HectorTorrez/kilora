@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, subDays } from "date-fns";
 import { ChevronDown, FileText, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	type UseFieldArrayReturn,
 	useFieldArray,
@@ -206,6 +206,32 @@ export function OwnerServiceDialog({
 			}),
 		});
 	});
+	const fitViewport = useCallback((sheet: HTMLDivElement | null) => {
+		const viewport = window.visualViewport;
+		if (!viewport || !sheet) return;
+		const mobileQuery = window.matchMedia("(max-width: 639px)");
+		const resize = () => {
+			if (mobileQuery.matches) {
+				sheet.style.height = `${viewport.height}px`;
+				sheet.style.top = `${viewport.offsetTop}px`;
+			} else {
+				sheet.style.height = "";
+				sheet.style.top = "";
+			}
+		};
+		resize();
+		viewport.addEventListener("resize", resize);
+		viewport.addEventListener("scroll", resize);
+		mobileQuery.addEventListener("change", resize);
+		return () => {
+			viewport.removeEventListener("resize", resize);
+			viewport.removeEventListener("scroll", resize);
+			mobileQuery.removeEventListener("change", resize);
+			sheet.style.height = "";
+			sheet.style.top = "";
+		};
+	}, []);
+
 	const hasPreviewPane = Boolean(receipt);
 	return (
 		<>
@@ -218,6 +244,7 @@ export function OwnerServiceDialog({
 				}}
 			>
 				<DialogContent
+					ref={fitViewport}
 					className={cn(
 						"inset-0 top-0 left-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:h-auto sm:max-h-[min(48rem,calc(100dvh-2rem))] sm:max-w-2xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:border",
 						hasPreviewPane && "lg:max-w-5xl",
@@ -327,7 +354,7 @@ export function OwnerServiceDialog({
 																})
 															}
 															className={cn(
-																"touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+																"min-h-10 touch-manipulation rounded-full border px-3.5 py-2 text-xs font-medium transition-colors sm:min-h-8 sm:px-2.5 sm:py-1",
 																active
 																	? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
 																	: "border-border bg-muted/60 text-foreground hover:bg-muted",
@@ -347,7 +374,7 @@ export function OwnerServiceDialog({
 													label="Fecha del servicio"
 													required
 												/>
-												<div className="flex items-center gap-1.5">
+												<div className="flex items-center gap-2">
 													<span className="text-[11px] text-ink-3">
 														Rápido:
 													</span>
@@ -360,7 +387,7 @@ export function OwnerServiceDialog({
 															})
 														}
 														className={cn(
-															"touch-manipulation rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+															"min-h-9 touch-manipulation rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-7 sm:px-2.5 sm:py-0.5",
 															dateValue === todayIso
 																? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
 																: "border-border bg-muted/60 text-foreground hover:bg-muted",
@@ -377,7 +404,7 @@ export function OwnerServiceDialog({
 															})
 														}
 														className={cn(
-															"touch-manipulation rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+															"min-h-9 touch-manipulation rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-7 sm:px-2.5 sm:py-0.5",
 															dateValue === yesterdayIso
 																? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
 																: "border-border bg-muted/60 text-foreground hover:bg-muted",
@@ -426,15 +453,16 @@ export function OwnerServiceDialog({
 									<RootError />
 								</div>
 							</div>
-							<DialogFooter className="shrink-0 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:py-4">
+							<DialogFooter className="shrink-0 flex-col-reverse gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:py-4">
 								<Button
 									type="button"
 									variant="outline"
-									className="hidden sm:inline-flex"
+									className="h-10 w-full touch-manipulation text-xs text-ink-2 sm:w-auto sm:text-sm sm:text-foreground"
 									disabled={busy || draftPending}
 									onClick={() => void close()}
 								>
-									Cerrar y conservar
+									<span className="sm:hidden">Cerrar (conserva borrador)</span>
+									<span className="hidden sm:inline">Cerrar y conservar</span>
 								</Button>
 								<SubmitButton
 									pending={busy}

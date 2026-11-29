@@ -52,7 +52,7 @@ function AccountPage() {
 	if (!me) return null;
 	const demo = me.user.email.endsWith("@demo.kilora.app");
 	return (
-		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-28 sm:px-6 sm:py-8 lg:px-8">
+		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:py-8 md:pb-12 lg:px-8">
 			<div className="space-y-3">
 				<Link
 					to="/mis-vehiculos"

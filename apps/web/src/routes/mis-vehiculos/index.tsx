@@ -12,7 +12,7 @@ import {
 	Store,
 	Wrench,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -54,7 +54,10 @@ import {
 	useOwnerMutation,
 } from "@/lib/owner";
 import { cn } from "@/lib/utils";
-import { Route as OwnerRoute } from "../mis-vehiculos";
+import { OWNER_ADD_VEHICLE_EVENT, Route as OwnerRoute } from "../mis-vehiculos";
+
+const isFinePointer = () =>
+	typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 
 type OwnerVehicle = components["schemas"]["OwnerVehicle"];
 
@@ -75,8 +78,16 @@ function Page() {
 	const pending = data == null && (isPending || isFetching);
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
-	const create = useOwnerMutation(ownerActions.create);
+	const create = useOwnerMutation(ownerActions.create, {
+		invalidateKeys: [["owner", "vehicles"]],
+	});
 	const navigate = useNavigate();
+	useEffect(() => {
+		const onAddVehicle = () => setOpen(true);
+		window.addEventListener(OWNER_ADD_VEHICLE_EVENT, onAddVehicle);
+		return () =>
+			window.removeEventListener(OWNER_ADD_VEHICLE_EVENT, onAddVehicle);
+	}, []);
 	const bounds = yearBounds();
 	const form = useForm({
 		mode: "onChange",
@@ -126,24 +137,35 @@ function Page() {
 	}, [vehicles, query]);
 
 	return (
-		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-24 sm:space-y-8 sm:px-6 sm:py-8 sm:pb-12 lg:px-8">
-			<div className="flex flex-wrap items-end justify-between gap-3">
-				<div className="min-w-0 space-y-1 sm:space-y-2">
-					<p className="font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase">
-						Tu historial, siempre a mano
-					</p>
-					<div className="flex flex-wrap items-center gap-2">
-						<h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-							Mis vehículos
-						</h1>
-						{pending ? (
-							<Skeleton className="h-5 w-20 rounded-full" />
-						) : (
-							<Badge variant="secondary">
-								{plural(vehicles.length, "vehículo", "vehículos")}
-							</Badge>
-						)}
+		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-8 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
+			<div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+				<div className="flex items-end justify-between gap-3">
+					<div className="min-w-0 space-y-1 sm:space-y-2">
+						<p className="font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase">
+							Tu historial, siempre a mano
+						</p>
+						<div className="flex flex-wrap items-center gap-2">
+							<h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+								Mis vehículos
+							</h1>
+							{pending ? (
+								<Skeleton className="h-5 w-20 rounded-full" />
+							) : (
+								<Badge variant="secondary">
+									{plural(vehicles.length, "vehículo", "vehículos")}
+								</Badge>
+							)}
+						</div>
 					</div>
+					<Button
+						type="button"
+						className="h-10 shrink-0 touch-manipulation md:hidden"
+						onClick={() => onDialogChange(true)}
+					>
+						<Plus />
+						<span className="sm:hidden">Nuevo</span>
+						<span className="hidden sm:inline">Registrar vehículo</span>
+					</Button>
 				</div>
 				<div className="flex items-center gap-2">
 					{!pending && vehicles.length >= 3 && (
@@ -153,17 +175,16 @@ function Page() {
 							onChange={(event) => setQuery(event.target.value)}
 							aria-label="Filtrar mis vehículos"
 							placeholder="Buscar por placa o modelo…"
-							containerClassName="hidden w-64 md:block"
+							containerClassName="w-full md:w-64"
 						/>
 					)}
 					<Button
 						type="button"
-						className="h-10 shrink-0 touch-manipulation"
+						className="hidden h-10 shrink-0 touch-manipulation md:inline-flex"
 						onClick={() => onDialogChange(true)}
 					>
 						<Plus />
-						<span className="sm:hidden">Nuevo</span>
-						<span className="hidden sm:inline">Registrar vehículo</span>
+						Registrar vehículo
 					</Button>
 				</div>
 			</div>
@@ -185,7 +206,12 @@ function Page() {
 							noValidate
 						>
 							<RequiredLegend className="sm:col-span-2" />
-							<TextField name="make" label="Marca" autoFocus required />
+							<TextField
+								name="make"
+								label="Marca"
+								autoFocus={isFinePointer()}
+								required
+							/>
 							<TextField name="model" label="Modelo" required />
 							<NumberField
 								name="year"
