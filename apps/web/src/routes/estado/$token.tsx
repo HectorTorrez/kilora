@@ -1,13 +1,19 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
-import { Check, Clock, RefreshCw } from "lucide-react";
+import {
+	createFileRoute,
+	Link,
+	notFound,
+	useRouter,
+} from "@tanstack/react-router";
+import { ArrowRight, Check, Clock, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isNotFound } from "@/lib/api";
 import { statusLabel } from "@/lib/format";
 import { publicOrderTrackingQuery, trackingDate } from "@/lib/order-tracking";
+import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/estado/$token")({
@@ -24,6 +30,20 @@ export const Route = createFileRoute("/estado/$token")({
 	head: () => ({
 		meta: [
 			{ title: "Estado de tu reparación · Kilora" },
+			{
+				name: "description",
+				content:
+					"Consultá en vivo el avance de la reparación de tu vehículo sin crear cuenta.",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:site_name", content: SITE_NAME },
+			{ property: "og:title", content: "Estado de tu reparación · Kilora" },
+			{
+				property: "og:description",
+				content:
+					"Seguimiento en vivo del estado de tu vehículo en el taller, compartido por WhatsApp.",
+			},
+			{ property: "og:image", content: OG_IMAGE },
 			{ name: "robots", content: "noindex, nofollow, noarchive" },
 			{ name: "referrer", content: "no-referrer" },
 		],
@@ -41,9 +61,11 @@ export const Route = createFileRoute("/estado/$token")({
 function TrackingUnavailable() {
 	return (
 		<main className="mx-auto max-w-xl px-5 py-16">
-			<Card className="p-6 shadow-none">
+			<Card className="gap-4 p-6 shadow-none">
 				<p className="text-xs font-semibold tracking-widest text-seal">
-					KILORA
+					<Link to="/" className="underline-offset-4 hover:underline">
+						KILORA
+					</Link>
 				</p>
 				<h1 className="font-display text-2xl font-bold">
 					Seguimiento no disponible
@@ -52,6 +74,11 @@ function TrackingUnavailable() {
 					El enlace puede haber vencido o el taller lo desactivó. Pedile un
 					enlace nuevo al taller.
 				</p>
+				<div>
+					<Button variant="outline" asChild>
+						<Link to="/">Ir al inicio de Kilora</Link>
+					</Button>
+				</div>
 			</Card>
 		</main>
 	);
@@ -90,7 +117,10 @@ function PublicOrderTracking() {
 		<main className="mx-auto max-w-2xl space-y-6 px-5 py-8 sm:py-12">
 			<header className="space-y-2">
 				<p className="text-xs font-bold tracking-widest text-seal">
-					KILORA · SEGUIMIENTO DE REPARACIÓN
+					<Link to="/" className="underline-offset-4 hover:underline">
+						KILORA
+					</Link>{" "}
+					· SEGUIMIENTO DE REPARACIÓN
 				</p>
 				<h1 className="break-words font-display text-3xl font-bold">
 					{data.vehicle.make} {data.vehicle.model}
@@ -112,7 +142,6 @@ function PublicOrderTracking() {
 					</div>
 					<Button
 						type="button"
-						size="sm"
 						variant="outline"
 						loading={query.isFetching}
 						disabled={query.isFetching}
@@ -133,8 +162,8 @@ function PublicOrderTracking() {
 					<RepairProgress status={data.status} />
 				)}
 				{data.status === "listo" && (
-					<p className="flex items-center gap-2 text-sm font-medium text-seal">
-						<Check className="size-4" aria-hidden />
+					<p className="flex items-start gap-2 text-sm font-medium text-seal">
+						<Check className="mt-0.5 size-4 shrink-0" aria-hidden />
 						El taller marcó tu vehículo como listo. Coordiná la entrega con el
 						taller.
 					</p>
@@ -178,6 +207,28 @@ function PublicOrderTracking() {
 					</p>
 				</Card>
 			)}
+			{data.status === "listo" && (
+				<Card className="gap-3 border-seal/30 bg-seal-soft/40 p-5 shadow-none sm:p-6">
+					<h2 className="font-display text-lg font-bold">
+						Conservá el historial de tu vehículo gratis
+					</h2>
+					<p className="text-sm leading-relaxed text-ink-2">
+						Creá tu cuenta gratuita en Kilora para guardar este y futuros
+						servicios, escanear recibos y recibir recordatorios de
+						mantenimiento.
+					</p>
+					<div>
+						<Link
+							to="/registro"
+							search={{ redirect: undefined }}
+							className={buttonVariants({ size: "lg" })}
+						>
+							Crear mi cuenta gratis
+							<ArrowRight className="size-4" aria-hidden />
+						</Link>
+					</div>
+				</Card>
+			)}
 			<footer className="space-y-2 text-xs text-ink-3">
 				<p>
 					Ingresó al taller el {trackingDate(data.received_at)}
@@ -212,31 +263,37 @@ function RepairProgress({
 	const current = stages.indexOf(status);
 	return (
 		<ol
-			className="grid grid-cols-4 gap-2"
+			className="grid grid-cols-1 gap-2.5 sm:grid-cols-4 sm:gap-2"
 			aria-label="Progreso de la reparación"
 		>
-			{stages.map((stage, index) => (
-				<li key={stage} aria-current={index === current ? "step" : undefined}>
-					<div
-						aria-hidden
-						className={cn(
-							"h-1.5 rounded-full bg-secondary",
-							index <= current && "bg-seal",
-						)}
-					/>
-					<p
-						className={cn(
-							"mt-2 text-xs text-ink-3",
-							index === current && "font-semibold text-foreground",
-						)}
+			{stages.map((stage, index) => {
+				const done = index <= current;
+				const active = index === current;
+				return (
+					<li
+						key={stage}
+						aria-current={active ? "step" : undefined}
+						className="flex items-center gap-3 sm:block"
 					>
-						{statusLabel(stage)}
-						{index === current && (
-							<span className="sr-only"> · Etapa actual</span>
-						)}
-					</p>
-				</li>
-			))}
+						<div
+							aria-hidden
+							className={cn(
+								"size-2.5 shrink-0 rounded-full bg-secondary sm:h-1.5 sm:w-full",
+								done && "bg-seal",
+							)}
+						/>
+						<p
+							className={cn(
+								"text-sm text-ink-3 sm:mt-2 sm:text-xs",
+								active && "font-semibold text-foreground",
+							)}
+						>
+							{statusLabel(stage)}
+							{active && <span className="sr-only"> · Etapa actual</span>}
+						</p>
+					</li>
+				);
+			})}
 		</ol>
 	);
 }

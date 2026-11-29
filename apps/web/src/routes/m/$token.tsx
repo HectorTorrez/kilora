@@ -1,14 +1,20 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
-import { Printer, Wrench } from "lucide-react";
+import {
+	createFileRoute,
+	Link,
+	notFound,
+	useRouter,
+} from "@tanstack/react-router";
+import { ArrowRight, Printer, Wrench } from "lucide-react";
 import { HistoryItems } from "@/components/kilora/history-record";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { isNotFound } from "@/lib/api";
 import { date, day, km } from "@/lib/format";
 import { publicMechanicShareQuery } from "@/lib/mechanic-share";
+import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
 export const Route = createFileRoute("/m/$token")({
 	loader: async ({ context, params }) => {
@@ -24,6 +30,23 @@ export const Route = createFileRoute("/m/$token")({
 	head: () => ({
 		meta: [
 			{ title: "Antecedentes para el mecánico · Kilora" },
+			{
+				name: "description",
+				content:
+					"Servicios compartidos por el propietario para consulta técnica del taller, sin montos ni comprobantes privados.",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:site_name", content: SITE_NAME },
+			{
+				property: "og:title",
+				content: "Antecedentes del vehículo para el mecánico · Kilora",
+			},
+			{
+				property: "og:description",
+				content:
+					"Servicios compartidos por el propietario para consulta técnica, sin montos ni comprobantes privados.",
+			},
+			{ property: "og:image", content: OG_IMAGE },
 			{ name: "robots", content: "noindex, nofollow, noarchive" },
 			{ name: "referrer", content: "no-referrer" },
 		],
@@ -40,13 +63,16 @@ export const Route = createFileRoute("/m/$token")({
 
 function Unavailable() {
 	return (
-		<main className="mx-auto max-w-xl px-5 py-16">
+		<main className="mx-auto max-w-xl space-y-4 px-5 py-16">
 			<Alert>
 				<AlertTitle>Enlace para el mecánico no disponible</AlertTitle>
 				<AlertDescription>
 					El enlace venció o fue desactivado. Pedile uno nuevo al propietario.
 				</AlertDescription>
 			</Alert>
+			<Button variant="outline" asChild>
+				<Link to="/">Ir al inicio de Kilora</Link>
+			</Button>
 		</main>
 	);
 }
@@ -84,7 +110,11 @@ function PublicMechanicShare() {
 			<header className="space-y-3">
 				<p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-seal">
 					<Wrench className="size-4" aria-hidden />
-					KILORA · PARA EL MECÁNICO
+					<Link to="/" className="underline-offset-4 hover:underline">
+						KILORA
+					</Link>
+					<span aria-hidden="true">·</span>
+					<span>PARA EL MECÁNICO</span>
 				</p>
 				<h1 className="font-display text-2xl font-bold">
 					{[v.make, v.model, v.year].filter(Boolean).join(" ")}
@@ -166,11 +196,32 @@ function PublicMechanicShare() {
 					)}
 				</section>
 			)}
-			<footer className="border-t pt-4 text-xs text-ink-3">
-				Compartido el {date(share.created_at)}. Válido hasta el{" "}
-				{date(share.expires_at)}. Las correcciones de los servicios
-				seleccionados se reflejan en este enlace; los servicios nuevos no se
-				agregan solos.
+			<footer className="space-y-4 border-t pt-4">
+				<p className="text-xs text-ink-3">
+					Compartido el {date(share.created_at)}. Válido hasta el{" "}
+					{date(share.expires_at)}. Las correcciones de los servicios
+					seleccionados se reflejan en este enlace; los servicios nuevos no se
+					agregan solos.
+				</p>
+				<aside className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
+					<div className="space-y-1">
+						<p className="text-sm font-semibold">
+							¿Tenés taller? Llevá órdenes, cotizaciones y seguimiento por
+							WhatsApp
+						</p>
+						<p className="text-xs text-ink-3">
+							Empezá gratis en el piloto para talleres en El Salvador, sin
+							instalar programas.
+						</p>
+					</div>
+					<Link
+						to="/talleres"
+						className={`${buttonVariants({ variant: "outline" })} shrink-0`}
+					>
+						Kilora para talleres
+						<ArrowRight className="size-4" aria-hidden />
+					</Link>
+				</aside>
 			</footer>
 		</main>
 	);

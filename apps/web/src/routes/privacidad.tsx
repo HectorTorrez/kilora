@@ -12,6 +12,7 @@ export const Route = createFileRoute("/privacidad")({
 				content:
 					"Cómo Kilora protege el historial de tu vehículo, tus comprobantes privados y la información comercial de tu taller.",
 			},
+			{ name: "robots", content: "index, follow" },
 		],
 	}),
 	component: PrivacyPage,

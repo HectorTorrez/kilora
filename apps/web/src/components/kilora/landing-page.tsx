@@ -8,6 +8,7 @@ import {
 	HowItWorks,
 	LandingFooter,
 	LandingHeader,
+	LocalTrust,
 	OtherAudience,
 	Problem,
 	ServicePlans,
@@ -31,6 +32,7 @@ export function LandingPage({ audience }: { audience: LandingAudience }) {
 				<HowItWorks audience={audience} />
 				<Features audience={audience} />
 				<TwoLayers audience={audience} />
+				<LocalTrust audience={audience} />
 				<ServicePlans audience={audience} />
 				<FaqSection audience={audience} />
 				<FinalCta audience={audience} />

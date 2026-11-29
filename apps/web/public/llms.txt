@@ -1,41 +1,48 @@
 # Kilora
 
-> Kilora reúne el historial de mantenimiento del carro y ayuda a organizar talleres independientes en El Salvador. Los propietarios conservan sus servicios aunque cambien de taller; los talleres organizan clientes, trabajos y cotizaciones.
+> Kilora reúne el historial de mantenimiento del carro y ayuda a organizar talleres automotrices independientes en El Salvador. Los propietarios conservan sus servicios gratis aunque cambien de taller; los talleres organizan clientes, órdenes de trabajo, cotizaciones y seguimiento en vivo por WhatsApp.
 
 ## Para propietarios de vehículos
 
+- Cuenta gratuita ($0 USD / mes) sin tarjeta de crédito y sin depender de que el taller use Kilora.
 - Consultar qué se reparó, cuándo, con qué kilometraje y cuánto se pagó.
 - Conservar los servicios en su cuenta aunque cambien de taller.
-- Agregar servicios anteriores a mano o desde una foto del recibo, revisando los datos antes de guardar.
-- Entender las reparaciones con explicaciones en palabras claras.
-- Compartir un reporte para venta con servicios, talleres y kilometraje. El enlace dura 30 días y no muestra montos ni notas.
+- Agregar servicios anteriores a mano o escaneando una foto o PDF del comprobante, revisando los datos antes de guardar.
+- Plan de próximos mantenimientos, recordatorios opcionales por correo y explicaciones en palabras claras.
+- Compartir antecedentes técnicos con un mecánico externo mediante un enlace de 7 días (`/m/{token}`), sin mostrar montos, notas ni comprobantes.
+- Compartir un reporte para venta mediante un enlace de 30 días (`/r/{token}`) con servicios, talleres y kilometraje, listo para imprimir o guardar como PDF, sin montos ni notas.
 
 ## Para talleres
 
-- Organizar clientes, vehículos, trabajos y cotizaciones por sucursal.
-- Preparar una cotización desde una descripción del trabajo y revisar repuestos y precios antes de compartirla.
-- Compartir cotizaciones e invitaciones por WhatsApp.
-- Consultar servicios anteriores y sugerencias de mantenimiento para decidir qué recomendar.
+- Programa piloto inicial gratuito ($0 USD / mes) para talleres independientes en El Salvador, con implementación guiada por sucursal para equipos multi-sucursal.
+- Organizar clientes, vehículos, órdenes de trabajo, plantillas de cotización y sucursales con roles (administración, recepción y mecánico).
+- Preparar cotizaciones con plantillas reutilizables o borradores asistidos por IA y compartirlas por WhatsApp.
+- Compartir un enlace de seguimiento en vivo de la orden por WhatsApp (`/estado/{token}`) para que el cliente consulte el avance y la entrega estimada sin crear cuenta.
+- Consultar servicios anteriores y gestionar recomendaciones de mantenimiento para programar el regreso del cliente.
 
 ## Acceso y privacidad
 
 - Kilora se abre desde el navegador del teléfono o computadora, sin instalar una app.
-- El propietario acepta la invitación del taller para conectar el carro a su cuenta.
+- El propietario puede empezar por su cuenta o aceptar una invitación del taller para conectar el carro a su cuenta.
 - Otro taller vinculado puede consultar trabajos, piezas, fechas y kilometraje; no ve los pagos, las marcas de repuestos, las fotos, las notas ni el taller anterior.
 - Los costos internos y las notas privadas quedan solo en el taller que hizo el trabajo.
 - Si hay un error en el historial, se agrega una corrección fechada y se conserva el registro original.
-- La aplicación está en español y usa dólares estadounidenses.
+- La aplicación está en español y usa dólares estadounidenses (USD).
 
-## Información del producto
+## Páginas públicas
 
-- [Inicio](https://kilora.dev/): descripción de Kilora y beneficios para propietarios y talleres.
-- [Cómo funciona](https://kilora.dev/#como-funciona): del servicio del taller al historial del propietario.
-- [Qué podés hacer](https://kilora.dev/#funciones): cotizaciones, recibos, explicaciones y reportes para venta.
-- [Para talleres](https://kilora.dev/#talleres): organización del trabajo y atención a clientes.
-- [Para propietarios](https://kilora.dev/#propietarios): mantenimiento del carro en un solo lugar.
-- [Preguntas frecuentes](https://kilora.dev/#preguntas): acceso, historial, privacidad y reportes.
+- [Kilora para propietarios](https://kilora.dev/): historial digital de mantenimiento del carro, comprobantes y reportes para venta.
+- [Kilora para talleres](https://kilora.dev/talleres): gestión de órdenes, plantillas de cotización, seguimiento en vivo por WhatsApp y multi-sucursal.
+- [Política de privacidad](https://kilora.dev/privacidad): reglas de separación de datos entre propietarios y talleres.
+- [Términos del servicio](https://kilora.dev/terminos): condiciones de uso de Kilora en El Salvador.
+
+## Vistas compartidas de solo lectura
+
+- `/m/{token}`: antecedentes técnicos compartidos por el propietario para un mecánico externo (válido por 7 días, sin precios ni comprobantes).
+- `/r/{token}`: reporte de historial del vehículo para venta (válido por 30 días, sin montos ni notas).
+- `/estado/{token}`: seguimiento en vivo del estado de una orden de reparación en el taller, sin registro.
 
 ## Acceso a la aplicación
 
 - [Crear cuenta](https://kilora.dev/registro)
-- [Ingresar](https://kilora.dev/login)
+- [Ingresar o explorar demo interactiva](https://kilora.dev/login)

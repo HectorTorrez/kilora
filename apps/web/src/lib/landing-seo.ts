@@ -71,7 +71,7 @@ export function landingHead(audience: LandingAudience) {
 					description:
 						audience === "owner"
 							? "Cuenta gratuita para propietarios de vehículos"
-							: "Acceso inicial sin tarjeta para talleres en El Salvador",
+							: "Acceso piloto gratuito ($0 USD) sin tarjeta para talleres en El Salvador",
 				},
 				audience: { "@type": "Audience", audienceType: page.audience },
 				publisher: { "@id": `${SITE_URL}/#organization` },
