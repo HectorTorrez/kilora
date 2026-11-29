@@ -7,9 +7,30 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"strings"
+	"time"
 )
+
+// defaultOpenAIHTTPClient reutiliza conexiones HTTP/2 y keep-alive hacia
+// OpenAI. Sin Timeout global: el contexto de cada petición fija el límite para
+// permitir respuestas en streaming.
+var defaultOpenAIHTTPClient = &http.Client{
+	Transport: &http.Transport{
+		Proxy: http.ProxyFromEnvironment,
+		DialContext: (&net.Dialer{
+			Timeout:   15 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          100,
+		MaxIdleConnsPerHost:   20,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+	},
+}
 
 // OpenAI habla con la API de OpenAI (chat completions con herramientas y
 // embeddings) usando HTTP plano, sin SDK.
@@ -72,9 +93,7 @@ func (c *OpenAI) send(ctx context.Context, path string, body any) (*http.Respons
 	req.Header.Set("Content-Type", "application/json")
 	client := c.HTTP
 	if client == nil {
-		// Sin Timeout global: una respuesta en streaming puede durar; el
-		// contexto de la petición pone el límite.
-		client = &http.Client{}
+		client = defaultOpenAIHTTPClient
 	}
 	resp, err := client.Do(req)
 	if err != nil {

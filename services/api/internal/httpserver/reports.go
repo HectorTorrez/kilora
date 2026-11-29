@@ -53,18 +53,14 @@ func loadReport(ctx context.Context, q *sqlc.Queries, vehicleID uuid.UUID) (repo
 	for _, c := range corrections {
 		grouped[c.HistoryRecordID] = append(grouped[c.HistoryRecordID], c)
 	}
-	workshops := map[uuid.UUID]*sqlc.Workshop{}
+	workshops, err := loadWorkshopsByID(ctx, q, rows)
+	if err != nil {
+		return reportData{}, err
+	}
 	d := reportData{records: make([]history.Projected, 0, len(rows))}
 	for _, row := range rows {
 		var workshop *sqlc.Workshop
 		if row.WorkshopID != nil {
-			if workshops[*row.WorkshopID] == nil {
-				found, err := q.GetWorkshop(ctx, *row.WorkshopID)
-				if err != nil {
-					return reportData{}, err
-				}
-				workshops[*row.WorkshopID] = &found
-			}
 			workshop = workshops[*row.WorkshopID]
 		}
 		rec, err := historyRecord(row, workshop, grouped[row.ID])

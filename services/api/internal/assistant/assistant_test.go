@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/fstest"
 )
@@ -208,5 +209,49 @@ func TestPromptLimitsScopeToKilora(t *testing.T) {
 	prompt := systemPrompt(Session{UserName: "Ana"})
 	if !strings.Contains(prompt, "Alcance") || !strings.Contains(prompt, OffTopicReply) {
 		t.Fatal("el prompt no limita el alcance a Kilora")
+	}
+}
+
+func TestAgentRunsToolCallsInParallelPreservingOrder(t *testing.T) {
+	const v1 = "11111111-1111-1111-1111-111111111111"
+	const v2 = "22222222-2222-2222-2222-222222222222"
+	fake := &fakeOpenAI{replies: []Message{
+		{Role: "assistant", ToolCalls: []ToolCall{
+			call("call-1", "get_my_vehicle", `{"vehicle_id":"`+v1+`"}`),
+			call("call-2", "get_my_vehicle", `{"vehicle_id":"`+v2+`"}`),
+		}},
+		{Role: "assistant", Content: text("Listo")},
+	}}
+	srv := fake.server(t)
+	agent := &Agent{Client: &OpenAI{APIKey: "test", BaseURL: srv.URL, Model: "m"}}
+
+	var arrived atomic.Int32
+	release := make(chan struct{})
+	fetch := func(_ context.Context, path string) (int, []byte, error) {
+		if arrived.Add(1) == 2 {
+			close(release)
+		}
+		<-release
+		if strings.Contains(path, v1) {
+			return 200, []byte(`{"id":"v1"}`), nil
+		}
+		return 200, []byte(`{"id":"v2"}`), nil
+	}
+
+	msg := "Compara mis dos vehículos"
+	reply, err := agent.Run(context.Background(), Session{UserName: "Ana"}, []Message{{Role: "user", Content: &msg}}, fetch, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.Text != "Listo" {
+		t.Fatalf("unexpected reply: %+v", reply)
+	}
+	second := fake.requests[1]
+	tools := second[len(second)-2:]
+	if tools[0].ToolCallID != "call-1" || *tools[0].Content != `{"id":"v1"}` {
+		t.Fatalf("first tool message out of order: %+v", tools[0])
+	}
+	if tools[1].ToolCallID != "call-2" || *tools[1].Content != `{"id":"v2"}` {
+		t.Fatalf("second tool message out of order: %+v", tools[1])
 	}
 }

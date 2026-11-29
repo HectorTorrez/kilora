@@ -25,6 +25,19 @@ SELECT count(*) FROM history_record h JOIN vehicle v ON v.id = h.vehicle_id WHER
 -- name: ListHistoryPageForOwner :many
 SELECT h.* FROM history_record h JOIN vehicle v ON v.id = h.vehicle_id WHERE h.vehicle_id = sqlc.arg(vehicle_id) AND v.owner_user_id = sqlc.arg(owner_user_id) ORDER BY h.performed_on DESC, h.created_at DESC, h.id DESC LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
+-- name: ListHistoryWorkshopNamesForOwner :many
+SELECT DISTINCT btrim(
+  CASE
+    WHEN w.name IS NOT NULL THEN w.name
+    WHEN h.source = 'propietario' AND h.workshop_notes LIKE 'Realizado en: %' THEN substr(h.workshop_notes, 15)
+    ELSE ''
+  END
+)::text AS workshop_name
+FROM history_record h
+JOIN vehicle v ON v.id = h.vehicle_id
+LEFT JOIN workshop w ON w.id = h.workshop_id
+WHERE h.vehicle_id = sqlc.arg(vehicle_id) AND v.owner_user_id = sqlc.arg(owner_user_id);
+
 -- name: ListCorrectionsForRecords :many
 SELECT * FROM correction WHERE history_record_id = ANY(sqlc.arg(record_ids)::uuid[]) ORDER BY created_at DESC;
 

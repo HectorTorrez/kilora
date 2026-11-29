@@ -46,6 +46,36 @@ func (s *server) writeHistory(ctx context.Context, w http.ResponseWriter, q *sql
 	return nil
 }
 
+// loadWorkshopsByID carga en una sola consulta todos los talleres referenciados
+// por rows, evitando llamadas N+1 a GetWorkshop dentro de bucles.
+func loadWorkshopsByID(ctx context.Context, q *sqlc.Queries, rows []sqlc.HistoryRecord) (map[uuid.UUID]*sqlc.Workshop, error) {
+	seen := make(map[uuid.UUID]struct{})
+	ids := make([]uuid.UUID, 0)
+	for _, row := range rows {
+		if row.WorkshopID == nil {
+			continue
+		}
+		if _, ok := seen[*row.WorkshopID]; ok {
+			continue
+		}
+		seen[*row.WorkshopID] = struct{}{}
+		ids = append(ids, *row.WorkshopID)
+	}
+	workshops := make(map[uuid.UUID]*sqlc.Workshop, len(ids))
+	if len(ids) == 0 {
+		return workshops, nil
+	}
+	found, err := q.ListWorkshopsByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range found {
+		w := found[i]
+		workshops[w.ID] = &w
+	}
+	return workshops, nil
+}
+
 // projectHistory aplica la proyección del historial a cada registro según
 // quién mira y descarta los que no puede ver.
 func projectHistory(ctx context.Context, q *sqlc.Queries, viewer history.Viewer, rows []sqlc.HistoryRecord, corrections []sqlc.Correction) ([]history.Projected, error) {
@@ -54,7 +84,7 @@ func projectHistory(ctx context.Context, q *sqlc.Queries, viewer history.Viewer,
 		grouped[c.HistoryRecordID] = append(grouped[c.HistoryRecordID], c)
 	}
 	receipts := make(map[uuid.UUID]*history.Receipt)
-	if viewer.IsOwner {
+	if viewer.IsOwner && len(rows) > 0 {
 		ids := make([]uuid.UUID, 0, len(rows))
 		for _, row := range rows {
 			ids = append(ids, row.ID)
@@ -67,18 +97,14 @@ func projectHistory(ctx context.Context, q *sqlc.Queries, viewer history.Viewer,
 			receipts[receipt.HistoryRecordID] = &history.Receipt{Filename: receipt.Filename, ContentType: receipt.ContentType, SizeBytes: receipt.SizeBytes}
 		}
 	}
-	workshops := make(map[uuid.UUID]*sqlc.Workshop)
+	workshops, err := loadWorkshopsByID(ctx, q, rows)
+	if err != nil {
+		return nil, err
+	}
 	records := make([]history.Projected, 0, len(rows))
 	for _, row := range rows {
 		var workshop *sqlc.Workshop
 		if row.WorkshopID != nil {
-			if workshops[*row.WorkshopID] == nil {
-				found, err := q.GetWorkshop(ctx, *row.WorkshopID)
-				if err != nil {
-					return nil, err
-				}
-				workshops[*row.WorkshopID] = &found
-			}
 			workshop = workshops[*row.WorkshopID]
 		}
 		rec, err := historyRecord(row, workshop, grouped[row.ID])
@@ -137,6 +163,40 @@ func (s *server) ownerHistory(w http.ResponseWriter, r *http.Request) error {
 	filters, err := parseHistorySearch(r)
 	if err != nil {
 		return err
+	}
+	if filters.isEmpty() {
+		total, err := q.CountHistoryForOwner(ctx, sqlc.CountHistoryForOwnerParams{VehicleID: id, OwnerUserID: &user})
+		if err != nil {
+			return err
+		}
+		rows, err := q.ListHistoryPageForOwner(ctx, sqlc.ListHistoryPageForOwnerParams{VehicleID: id, OwnerUserID: &user, RowLimit: limit, RowOffset: offset})
+		if err != nil {
+			return err
+		}
+		var corrections []sqlc.Correction
+		if len(rows) > 0 {
+			recordIDs := make([]uuid.UUID, len(rows))
+			for i, row := range rows {
+				recordIDs[i] = row.ID
+			}
+			corrections, err = q.ListCorrectionsForRecords(ctx, recordIDs)
+			if err != nil {
+				return err
+			}
+		}
+		page, err := projectHistory(ctx, q, history.Viewer{IsOwner: true}, rows, corrections)
+		if err != nil {
+			return err
+		}
+		rawWorkshops, err := q.ListHistoryWorkshopNamesForOwner(ctx, sqlc.ListHistoryWorkshopNamesForOwnerParams{VehicleID: id, OwnerUserID: &user})
+		if err != nil {
+			return err
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"vehicle": map[string]any{"id": vehicle.ID, "plate": vehicle.Plate, "make": vehicle.Make, "model": vehicle.Model, "year": vehicle.Year},
+			"records": page, "total": total, "unfiltered_total": total, "workshops": sortWorkshopNames(rawWorkshops),
+		})
+		return nil
 	}
 	rows, err := q.ListHistoryForOwner(ctx, sqlc.ListHistoryForOwnerParams{VehicleID: id, OwnerUserID: &user})
 	if err != nil {
