@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 export type ReceiptDraft = components["schemas"]["ReceiptDraft"];
 export type ReceiptFile = components["schemas"]["ReceiptFileInput"];
 const maxBytes = 4 * 1024 * 1024;
+const maxImageDimension = 1800;
+const imageQuality = 0.84;
 const acceptedTypes = [
 	"image/jpeg",
 	"image/png",
@@ -23,9 +25,44 @@ const acceptedTypes = [
 	"application/pdf",
 ];
 
+function dataUrlByteLength(dataUrl: string): number {
+	const comma = dataUrl.indexOf(",");
+	if (comma === -1) return 0;
+	const base64 = dataUrl.slice(comma + 1);
+	const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+	return Math.floor((base64.length * 3) / 4) - padding;
+}
+
+function normalizedJpegFilename(filename: string): string {
+	if (/\.(jpe?g)$/i.test(filename)) return filename;
+	const base = filename.replace(/\.[^.]+$/, "");
+	return `${base || "recibo"}.jpg`;
+}
+
+async function compressImageToDataUrl(
+	file: File,
+	maxDimension = maxImageDimension,
+	quality = imageQuality,
+): Promise<string> {
+	const bitmap = await createImageBitmap(file);
+	try {
+		const longestSide = Math.max(bitmap.width, bitmap.height);
+		const scale = longestSide > 0 ? Math.min(1, maxDimension / longestSide) : 1;
+		const canvas = document.createElement("canvas");
+		canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+		canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+		const context = canvas.getContext("2d");
+		if (!context) throw new Error("No se pudo preparar la imagen.");
+		context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+		return canvas.toDataURL("image/jpeg", quality);
+	} finally {
+		bitmap.close();
+	}
+}
+
 async function readFile(file: File): Promise<ReceiptFile> {
-	if (file.size === 0 || file.size > maxBytes) {
-		throw new Error("Elegí un archivo de hasta 4 MB que no esté vacío.");
+	if (file.size === 0) {
+		throw new Error("Elegí un archivo que no esté vacío.");
 	}
 	const extensionTypes: Record<string, string> = {
 		jpg: "image/jpeg",
@@ -37,11 +74,26 @@ async function readFile(file: File): Promise<ReceiptFile> {
 	const type =
 		file.type ||
 		extensionTypes[file.name.split(".").pop()?.toLowerCase() ?? ""];
-	if (!acceptedTypes.includes(type)) {
+	const isImage = type.startsWith("image/");
+	if (!isImage && !acceptedTypes.includes(type)) {
 		throw new Error("Usá una imagen JPG, PNG o WebP, o un documento PDF.");
 	}
 	if (file.name.length > 180)
 		throw new Error("Acortá el nombre del archivo a 180 caracteres.");
+
+	if (isImage) {
+		const data = await compressImageToDataUrl(file);
+		if (dataUrlByteLength(data) > maxBytes) {
+			throw new Error(
+				"La imagen supera 4 MB incluso después de comprimirla. Probá con otra foto.",
+			);
+		}
+		return { filename: normalizedJpegFilename(file.name), data };
+	}
+
+	if (file.size > maxBytes) {
+		throw new Error("Elegí un PDF de hasta 4 MB que no esté vacío.");
+	}
 	const data = await new Promise<string>((resolve, reject) => {
 		const reader = new FileReader();
 		reader.onload = () =>
@@ -52,22 +104,6 @@ async function readFile(file: File): Promise<ReceiptFile> {
 		reader.readAsDataURL(new Blob([file], { type }));
 	});
 	return { filename: file.name, data };
-}
-
-async function imageForReading(file: File): Promise<string> {
-	const bitmap = await createImageBitmap(file);
-	try {
-		const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-		const canvas = document.createElement("canvas");
-		canvas.width = Math.round(bitmap.width * scale);
-		canvas.height = Math.round(bitmap.height * scale);
-		const context = canvas.getContext("2d");
-		if (!context) throw new Error("No se pudo preparar la imagen para leerla.");
-		context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-		return canvas.toDataURL("image/jpeg", 0.82);
-	} finally {
-		bitmap.close();
-	}
 }
 
 export function ReceiptScan({
@@ -117,7 +153,7 @@ export function ReceiptScan({
 				onFileChangeRef.current(receipt);
 				const body = receipt.data.startsWith("data:application/pdf;")
 					? { file: receipt }
-					: { image: await imageForReading(selected) };
+					: { image: receipt.data };
 				if (controller.signal.aborted) return;
 				const draft = unwrap(
 					await api.POST("/api/v1/me/vehicles/{vehicleID}/ai/receipt", {
@@ -264,7 +300,8 @@ export function ReceiptScan({
 										: "Arrastrá tu recibo o hacé clic para subirlo"}
 								</p>
 								<p className="text-xs text-ink-3">
-									JPG, PNG, WebP o PDF (máx. 4 MB) · También podés pegar con ⌘V
+									JPG, PNG, WebP (se optimizan al subir) o PDF (máx. 4 MB) ·
+									También podés pegar con ⌘V
 								</p>
 							</div>
 						</div>
@@ -313,7 +350,7 @@ export function ReceiptScan({
 
 			{!file && (
 				<p className="text-[11px] text-ink-3 sm:hidden">
-					Opcional · JPG, PNG, WebP o PDF (máx. 4 MB)
+					Opcional · Fotos del celular (se optimizan solas) o PDF hasta 4 MB
 				</p>
 			)}
 

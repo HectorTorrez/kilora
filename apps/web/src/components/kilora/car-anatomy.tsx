@@ -351,8 +351,8 @@ function PartDetail({
 			)}
 			{!fits && (
 				<p className="rounded-md bg-secondary p-2 text-xs text-ink-2">
-					Este tipo de vehículo normalmente no lleva esta pieza; si tu carro es
-					de otro tipo, cambialo en el mapa de piezas.
+					Este tipo de vehículo normalmente no lleva esta pieza, aunque puede
+					variar según la versión o equipamiento de tu carro.
 				</p>
 			)}
 			<dl className="grid gap-3 text-sm">

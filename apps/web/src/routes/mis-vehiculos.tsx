@@ -15,6 +15,7 @@ import {
 	LogOut,
 	Monitor,
 	Moon,
+	Plus,
 	Search,
 	Sun,
 	UserRound,
@@ -38,6 +39,19 @@ import {
 import { meQuery, useLogout } from "@/lib/auth";
 import { ownerVehiclesQuery } from "@/lib/owner";
 import { cn } from "@/lib/utils";
+
+export const OWNER_ADD_SERVICE_EVENT = "kilora:owner-add-service";
+export const OWNER_ADD_VEHICLE_EVENT = "kilora:owner-add-vehicle";
+
+let pendingAddServiceVehicleId: string | null = null;
+
+export function consumePendingAddService(vehicleId: string): boolean {
+	if (pendingAddServiceVehicleId === vehicleId) {
+		pendingAddServiceVehicleId = null;
+		return true;
+	}
+	return false;
+}
 
 export const Route = createFileRoute("/mis-vehiculos")({
 	beforeLoad: async ({ context, location }) => {
@@ -78,11 +92,32 @@ function Layout() {
 	})();
 	const { data: vehicles = [] } = useQuery({
 		...ownerVehiclesQuery(),
-		enabled: Boolean(activeVehicleId),
+		enabled: onVehicles,
 	});
 	const activeVehicle = activeVehicleId
 		? vehicles.find((v) => v.id === activeVehicleId)
 		: undefined;
+
+	const triggerQuickAdd = () => {
+		if (activeVehicleId) {
+			window.dispatchEvent(new CustomEvent(OWNER_ADD_SERVICE_EVENT));
+			return;
+		}
+		if (vehicles.length === 1 && vehicles[0]?.id) {
+			const targetId = vehicles[0].id;
+			pendingAddServiceVehicleId = targetId;
+			void navigate({
+				to: "/mis-vehiculos/$vehicleId",
+				params: { vehicleId: targetId },
+			});
+			return;
+		}
+		if (vehicles.length > 1) {
+			setCommandOpen(true);
+			return;
+		}
+		window.dispatchEvent(new CustomEvent(OWNER_ADD_VEHICLE_EVENT));
+	};
 
 	const signOut = async () => {
 		try {
@@ -319,6 +354,76 @@ function Layout() {
 					</div>
 				</header>
 				<Outlet />
+				<nav
+					aria-label="Navegación móvil del propietario"
+					className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden print:hidden"
+				>
+					<ul
+						className={cn(
+							"grid h-16",
+							onVehicles ? "grid-cols-3" : "grid-cols-2",
+						)}
+					>
+						<li>
+							<Link
+								to="/mis-vehiculos"
+								aria-current={onVehicles ? "page" : undefined}
+								className={cn(
+									"relative flex h-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-ink-3 transition-colors",
+									onVehicles && "font-semibold text-seal",
+								)}
+							>
+								{onVehicles && (
+									<span className="absolute top-0 right-4 left-4 h-0.5 rounded-b bg-seal" />
+								)}
+								<Car className="size-5" aria-hidden="true" />
+								<span className="max-w-full truncate">Mis vehículos</span>
+							</Link>
+						</li>
+						{onVehicles && (
+							<li>
+								<button
+									type="button"
+									onClick={triggerQuickAdd}
+									aria-label={
+										activeVehicleId || vehicles.length > 0
+											? "Agregar servicio"
+											: "Registrar vehículo"
+									}
+									className="flex h-full w-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-semibold text-seal transition-colors hover:text-seal/80"
+								>
+									<span
+										aria-hidden
+										className="grid size-7 place-items-center rounded-full bg-seal text-white shadow-xs"
+									>
+										<Plus className="size-4" />
+									</span>
+									<span className="max-w-full truncate">
+										{activeVehicleId || vehicles.length > 0
+											? "Agregar servicio"
+											: "Nuevo vehículo"}
+									</span>
+								</button>
+							</li>
+						)}
+						<li>
+							<Link
+								to="/mis-vehiculos/cuenta"
+								aria-current={onAccount ? "page" : undefined}
+								className={cn(
+									"relative flex h-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-ink-3 transition-colors",
+									onAccount && "font-semibold text-seal",
+								)}
+							>
+								{onAccount && (
+									<span className="absolute top-0 right-4 left-4 h-0.5 rounded-b bg-seal" />
+								)}
+								<UserRound className="size-5" aria-hidden="true" />
+								<span className="max-w-full truncate">Mi cuenta</span>
+							</Link>
+						</li>
+					</ul>
+				</nav>
 				<OwnerCommand
 					open={commandOpen}
 					onOpenChange={setCommandOpen}

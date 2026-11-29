@@ -63,11 +63,16 @@ function MechanicShareDialog({ vehicleID }: { vehicleID: string }) {
 	const [selected, setSelected] = useState(() => new Set<string>());
 	const [includeMaintenance, setIncludeMaintenance] = useState(false);
 	const [created, setCreated] = useState<Created | null>(null);
+	const shareKeys = [["owner", "mechanic-share", vehicleID]] as const;
 	const create = useOwnerMutation(
 		(body: components["schemas"]["MechanicShareInput"]) =>
 			mechanicShareActions.create(vehicleID, body),
+		{ invalidateKeys: shareKeys },
 	);
-	const revoke = useOwnerMutation(() => mechanicShareActions.revoke(vehicleID));
+	const revoke = useOwnerMutation(
+		() => mechanicShareActions.revoke(vehicleID),
+		{ invalidateKeys: shareKeys },
+	);
 	const active = created ?? status.data?.active;
 	const selectAll = useSelectAllServices(vehicleID, setSelected);
 	const pending = [create, revoke, selectAll].some(

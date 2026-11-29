@@ -151,8 +151,15 @@ function TrackingLinkControls({
 		null,
 	);
 	const actions = trackingActions(workshopID, orderID);
-	const share = useWorkshopMutation(workshopID, actions.share);
-	const revoke = useWorkshopMutation(workshopID, actions.revoke);
+	const trackingKey = [
+		["workshop", workshopID, "order-tracking", orderID],
+	] as const;
+	const share = useWorkshopMutation(workshopID, actions.share, {
+		invalidate: trackingKey,
+	});
+	const revoke = useWorkshopMutation(workshopID, actions.revoke, {
+		invalidate: trackingKey,
+	});
 	const visibleLink =
 		created &&
 		active &&
@@ -287,7 +294,10 @@ function TrackingEditor({
 	const update = useWorkshopMutation(
 		workshopID,
 		trackingActions(workshopID, order.id).update,
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [["workshop", workshopID, "order-tracking", order.id]],
+		},
 	);
 	return (
 		<Form {...form}>

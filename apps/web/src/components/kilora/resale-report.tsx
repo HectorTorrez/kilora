@@ -37,8 +37,13 @@ export function ResaleReport({
 	const setOpen = onOpenChange ?? setInternalOpen;
 	const [created, setCreated] = useState<Created | null>(null);
 	const status = useQuery({ ...ownerReportQuery(vehicleID), enabled: open });
-	const create = useOwnerMutation(() => ownerActions.createReport(vehicleID));
-	const revoke = useOwnerMutation(() => ownerActions.revokeReport(vehicleID));
+	const reportKeys = [["owner", "report", vehicleID]] as const;
+	const create = useOwnerMutation(() => ownerActions.createReport(vehicleID), {
+		invalidateKeys: reportKeys,
+	});
+	const revoke = useOwnerMutation(() => ownerActions.revokeReport(vehicleID), {
+		invalidateKeys: reportKeys,
+	});
 	const active = created ?? status.data?.active ?? null;
 
 	const generate = () =>
