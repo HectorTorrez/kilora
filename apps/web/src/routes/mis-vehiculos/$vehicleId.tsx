@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Gauge, Plus } from "lucide-react";
+import { ArrowLeft, FileText, Gauge, Pencil, Plus, Share2 } from "lucide-react";
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -47,6 +47,12 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
 	Form,
 	FormControl,
 	FormField,
@@ -66,6 +72,7 @@ import {
 } from "@/lib/owner";
 import { useListPage } from "@/lib/pagination";
 import type { PartKey } from "@/lib/part-catalog";
+import { cn } from "@/lib/utils";
 import { Route as OwnerLayout } from "../mis-vehiculos";
 
 // Mapa 3D oculto por ahora; poner en true para mostrarlo de nuevo.
@@ -125,6 +132,11 @@ function Page() {
 	const partsMap = useQuery(ownerPartsMapQuery(id));
 	const [manualOpen, setManualOpen] = useState(false);
 	const [kmOpen, setKmOpen] = useState(false);
+	const [shareOpen, setShareOpen] = useState(false);
+	const [reportOpen, setReportOpen] = useState(false);
+	const [mobileTab, setMobileTab] = useState<
+		"history" | "maintenance" | "details"
+	>("history");
 	const [warning, setWarning] = useState("");
 	const [editing, setEditing] = useState<HistoryRecord | null>(null);
 	const [viewing, setViewing] = useState<{
@@ -156,37 +168,109 @@ function Page() {
 		(readingsPage - 1) * READINGS_PAGE_SIZE,
 		readingsPage * READINGS_PAGE_SIZE,
 	);
+	const totalHistory = v.history_count ?? initial.history.unfiltered_total;
 	return (
-		<main className="mx-auto max-w-5xl space-y-6 px-5 py-8">
-			<Link to="/mis-vehiculos" className="text-sm text-seal">
-				← Mis vehículos
+		<main className="mx-auto max-w-5xl space-y-4 px-4 py-4 pb-24 sm:space-y-6 sm:px-5 sm:py-8 sm:pb-12">
+			<Link
+				to="/mis-vehiculos"
+				className="inline-flex items-center gap-1.5 text-sm font-medium text-seal hover:underline"
+			>
+				<ArrowLeft className="size-4" aria-hidden />
+				Mis vehículos
 			</Link>
-			<header className="rounded-xl bg-foreground p-6 text-background">
-				<p className="font-mono text-sm">{v.plate || "Sin placa"}</p>
-				<h1 className="mt-2 font-display text-3xl font-bold">
+
+			<header className="rounded-2xl bg-foreground p-4 text-background sm:p-6">
+				<div className="flex flex-wrap items-center justify-between gap-2">
+					<span className="inline-flex items-center rounded-md bg-background/15 px-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase">
+						{v.plate || "Sin placa"}
+					</span>
+					<span className="text-xs text-background/70">
+						{plural(totalHistory, "registro", "registros")}
+					</span>
+				</div>
+				<h1 className="mt-2.5 font-display text-2xl leading-tight font-bold sm:text-3xl">
 					{v.make} {v.model} {v.year}
 				</h1>
-				<p className="mt-2 opacity-70">
-					{formatKm(v.last_odometer_km)} ·{" "}
-					{plural(
-						v.history_count ?? initial.history.unfiltered_total,
-						"registro",
-						"registros",
-					)}
-				</p>
+				<button
+					type="button"
+					onClick={() => setKmOpen(true)}
+					className="mt-3 flex w-full touch-manipulation items-center justify-between gap-3 rounded-xl bg-background/12 px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-background/20 sm:inline-flex sm:w-auto"
+				>
+					<span className="flex items-center gap-2 font-medium">
+						<Gauge className="size-4 opacity-80" aria-hidden />
+						{formatKm(v.last_odometer_km)}
+					</span>
+					<span className="inline-flex items-center gap-1 text-xs font-medium text-background/80">
+						<Pencil className="size-3" aria-hidden />
+						Actualizar
+					</span>
+				</button>
 			</header>
-			<div className="grid gap-2 sm:flex sm:flex-wrap">
-				<Button type="button" onClick={() => setManualOpen(true)}>
+
+			<div className="flex items-center gap-2 sm:flex-wrap">
+				<Button
+					type="button"
+					className="h-11 flex-1 touch-manipulation text-sm font-medium sm:h-10 sm:flex-none"
+					onClick={() => setManualOpen(true)}
+				>
 					<Plus />
-					Guardar servicio
+					Agregar servicio
 				</Button>
-				<Button type="button" variant="outline" onClick={() => setKmOpen(true)}>
-					<Gauge />
-					Actualizar kilometraje
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<Button
+							type="button"
+							variant="outline"
+							className="h-11 shrink-0 touch-manipulation bg-card sm:hidden"
+						>
+							<Share2 />
+							Compartir
+						</Button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end" className="w-60">
+						<DropdownMenuItem onSelect={() => setShareOpen(true)}>
+							<Share2 className="size-4" />
+							Compartir con mi mecánico
+						</DropdownMenuItem>
+						<DropdownMenuItem onSelect={() => setReportOpen(true)}>
+							<FileText className="size-4" />
+							Reporte para venta
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+				<Button
+					type="button"
+					variant="outline"
+					className="hidden sm:inline-flex"
+					onClick={() => setShareOpen(true)}
+				>
+					<Share2 />
+					Compartir con mi mecánico
 				</Button>
-				<MechanicShare vehicleID={id} />
-				<ResaleReport vehicleID={id} />
+				<Button
+					type="button"
+					variant="outline"
+					className="hidden sm:inline-flex"
+					onClick={() => setReportOpen(true)}
+				>
+					<FileText />
+					Reporte para venta
+				</Button>
 			</div>
+
+			<MechanicShare
+				vehicleID={id}
+				open={shareOpen}
+				onOpenChange={setShareOpen}
+				hideTrigger
+			/>
+			<ResaleReport
+				vehicleID={id}
+				open={reportOpen}
+				onOpenChange={setReportOpen}
+				hideTrigger
+			/>
+
 			{manualOpen && (
 				<OwnerServiceDialog
 					key={`${me.user.id}:${id}`}
@@ -218,17 +302,59 @@ function Page() {
 					<AlertDescription>{warning}</AlertDescription>
 				</Alert>
 			)}
-			<OwnerLastServices
-				vehicleID={id}
-				onAddService={() => setManualOpen(true)}
-			/>
-			<OwnerMaintenanceCard
-				vehicleID={id}
-				email={me.user.email}
-				emailsAllowed={me.user.maintenance_emails_enabled}
-				onUpdateKm={() => setKmOpen(true)}
-				onAddService={() => setManualOpen(true)}
-			/>
+
+			<nav
+				aria-label="Secciones del vehículo"
+				className="sticky top-14 z-30 -mx-4 border-y bg-background/95 px-4 py-2 backdrop-blur-md md:hidden"
+			>
+				<div className="grid grid-cols-3 rounded-xl bg-muted p-1">
+					{(
+						[
+							["history", "Historial"],
+							["maintenance", "Mantenimiento"],
+							["details", "Detalles"],
+						] as const
+					).map(([tab, label]) => {
+						const active = mobileTab === tab;
+						return (
+							<button
+								key={tab}
+								type="button"
+								onClick={() => setMobileTab(tab)}
+								aria-current={active ? "page" : undefined}
+								className={cn(
+									"touch-manipulation rounded-lg px-2 py-2 text-xs font-semibold transition-all",
+									active
+										? "bg-card text-foreground shadow-xs"
+										: "text-ink-3 hover:text-foreground",
+								)}
+							>
+								{label}
+							</button>
+						);
+					})}
+				</div>
+			</nav>
+
+			<div
+				className={cn(
+					"space-y-4 sm:space-y-6",
+					mobileTab === "maintenance" ? "block" : "hidden md:block",
+				)}
+			>
+				<OwnerLastServices
+					vehicleID={id}
+					onAddService={() => setManualOpen(true)}
+				/>
+				<OwnerMaintenanceCard
+					vehicleID={id}
+					email={me.user.email}
+					emailsAllowed={me.user.maintenance_emails_enabled}
+					onUpdateKm={() => setKmOpen(true)}
+					onAddService={() => setManualOpen(true)}
+				/>
+			</div>
+
 			{SHOW_3D_MAP &&
 				(partsMap.data ? (
 					<CarPartsMap
@@ -243,18 +369,28 @@ function Page() {
 				) : (
 					<Skeleton className="h-80 rounded-xl" aria-label="Cargando mapa…" />
 				))}
+
 			<div className="grid gap-6 md:grid-cols-[1fr_260px]">
-				<OwnerHistory
-					key={`${id}:${historyVersion}`}
-					vehicleID={id}
-					userID={me.user.id}
-					bodyType={v.body_type}
-					initialHistory={initial.history}
-					onAddService={() => setManualOpen(true)}
-					onCorrect={setEditing}
-					onViewPart={(part, record) => setViewing({ part, record })}
-				/>
-				<aside className="space-y-5">
+				<div
+					className={cn(mobileTab === "history" ? "block" : "hidden md:block")}
+				>
+					<OwnerHistory
+						key={`${id}:${historyVersion}`}
+						vehicleID={id}
+						userID={me.user.id}
+						bodyType={v.body_type}
+						initialHistory={initial.history}
+						onAddService={() => setManualOpen(true)}
+						onCorrect={setEditing}
+						onViewPart={(part, record) => setViewing({ part, record })}
+					/>
+				</div>
+				<aside
+					className={cn(
+						"space-y-4 sm:space-y-5",
+						mobileTab === "details" ? "block" : "hidden md:block",
+					)}
+				>
 					<Card className="gap-0 p-5 shadow-none">
 						<h2 className="font-bold">Talleres vinculados</h2>
 						{(v.workshops || []).length ? (

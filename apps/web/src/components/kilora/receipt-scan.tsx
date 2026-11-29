@@ -1,5 +1,13 @@
 import type { components } from "@kilora/contracts";
-import { Camera, FileText, LoaderCircle, Upload, X } from "lucide-react";
+import {
+	Camera,
+	CheckCircle2,
+	FileText,
+	LoaderCircle,
+	Sparkles,
+	Upload,
+	X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage, unwrap } from "@/lib/api";
@@ -114,7 +122,7 @@ export function ReceiptScan({
 					"No pude leer un comprobante de servicio. Podés completar los datos y guardar el archivo adjunto.",
 				);
 			onDraft(draft);
-			setMessage("Datos leídos. Revisalos antes de guardar el servicio.");
+			setMessage("Datos leídos. Revisalos antes de guardar.");
 		} catch (error) {
 			if (controller.signal.aborted) return;
 			setFailed(true);
@@ -132,24 +140,37 @@ export function ReceiptScan({
 		input.value = "";
 		if (selected) void read(selected);
 	};
+	const isImage = Boolean(file?.data.startsWith("data:image/"));
+
 	return (
 		<section
-			className="space-y-3 rounded-lg border bg-muted/30 p-4"
+			className="space-y-3 rounded-xl border border-seal/20 bg-seal-soft/45 p-3.5 dark:border-primary/25 dark:bg-accent/40 sm:p-4"
 			aria-label="Comprobante del servicio"
 			aria-busy={pending}
 		>
-			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-				<div>
-					<p className="text-sm font-medium">Comprobante del servicio</p>
-					<p className="mt-1 text-xs text-ink-3">
-						Leemos los datos y guardamos el archivo con tu servicio.
+			<div className="flex items-start gap-2.5">
+				<span
+					aria-hidden
+					className="grid size-8 shrink-0 place-items-center rounded-lg bg-seal text-white dark:bg-primary dark:text-primary-foreground"
+				>
+					<Sparkles className="size-4" />
+				</span>
+				<div className="min-w-0 flex-1">
+					<p className="text-sm font-semibold text-foreground">
+						Autocompletar con recibo o factura
+					</p>
+					<p className="mt-0.5 text-xs leading-snug text-ink-2">
+						Sacale foto o subí el PDF y llenamos los datos por vos. También se
+						guarda adjunto.
 					</p>
 				</div>
-				<div className="flex shrink-0 flex-wrap gap-2">
+			</div>
+
+			{!file ? (
+				<div className="grid grid-cols-2 gap-2">
 					<Button
 						type="button"
-						size="sm"
-						variant="outline"
+						className="h-11 touch-manipulation bg-seal text-white hover:bg-seal/90 dark:bg-primary dark:text-primary-foreground"
 						disabled={pending || disabled}
 						onClick={() => camera.current?.click()}
 					>
@@ -158,18 +179,59 @@ export function ReceiptScan({
 					</Button>
 					<Button
 						type="button"
-						size="sm"
+						variant="outline"
+						className="h-11 touch-manipulation bg-card"
 						disabled={pending || disabled}
 						onClick={() => upload.current?.click()}
 					>
 						<Upload className="size-4" aria-hidden />
-						Subir imagen o PDF
+						Subir archivo
 					</Button>
 				</div>
-			</div>
-			<p className="text-xs text-ink-3">
-				JPG, PNG, WebP o PDF · Máx. 4 MB · Opcional
-			</p>
+			) : (
+				<div className="flex min-w-0 items-center gap-3 rounded-lg border bg-card p-2.5">
+					{isImage ? (
+						<img
+							src={file.data}
+							alt=""
+							className="size-10 shrink-0 rounded-md border object-cover"
+						/>
+					) : (
+						<span className="grid size-10 shrink-0 place-items-center rounded-md bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground">
+							<FileText className="size-5" aria-hidden />
+						</span>
+					)}
+					<div className="min-w-0 flex-1">
+						<p className="truncate text-sm font-medium" title={file.filename}>
+							{file.filename}
+						</p>
+						<p className="text-xs text-ink-3">
+							Se adjuntará al guardar el servicio
+						</p>
+					</div>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						disabled={pending || disabled}
+						aria-label="Quitar comprobante"
+						onClick={() => {
+							onFileChange(null);
+							setMessage("");
+							setFailed(false);
+						}}
+					>
+						<X className="size-4" />
+					</Button>
+				</div>
+			)}
+
+			{!file && (
+				<p className="text-[11px] text-ink-3">
+					Opcional · JPG, PNG, WebP o PDF (máx. 4 MB)
+				</p>
+			)}
+
 			<input
 				ref={camera}
 				type="file"
@@ -189,36 +251,11 @@ export function ReceiptScan({
 				aria-hidden
 				onChange={(e) => choose(e.target)}
 			/>
-			{file && (
-				<div className="flex min-w-0 items-center gap-3 rounded-md border bg-background px-3 py-2">
-					<FileText className="size-4 shrink-0 text-seal" aria-hidden />
-					<div className="min-w-0 flex-1">
-						<p className="truncate text-sm font-medium" title={file.filename}>
-							{file.filename}
-						</p>
-						<p className="text-xs text-ink-3">
-							Se adjuntará al guardar el servicio.
-						</p>
-					</div>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-						disabled={pending || disabled}
-						aria-label="Quitar comprobante"
-						onClick={() => {
-							onFileChange(null);
-							setMessage("");
-						}}
-					>
-						<X className="size-4" />
-					</Button>
-				</div>
-			)}
+
 			{pending && (
-				<output className="flex items-center gap-2 text-xs text-ink-3">
+				<output className="flex items-center gap-2 rounded-md bg-card/80 px-3 py-2 text-xs font-medium text-seal">
 					<LoaderCircle
-						className="size-4 animate-spin motion-reduce:animate-none"
+						className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
 						aria-hidden
 					/>
 					Leyendo comprobante…
@@ -227,9 +264,16 @@ export function ReceiptScan({
 			{message && (
 				<p
 					role={failed ? "alert" : "status"}
-					className={failed ? "text-xs text-destructive" : "text-xs text-seal"}
+					className={
+						failed
+							? "text-xs leading-snug text-destructive"
+							: "flex items-center gap-1.5 text-xs font-medium text-ok"
+					}
 				>
-					{message}
+					{!failed && (
+						<CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
+					)}
+					<span>{message}</span>
 				</p>
 			)}
 		</section>

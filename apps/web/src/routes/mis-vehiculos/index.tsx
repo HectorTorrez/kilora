@@ -113,18 +113,18 @@ function Page() {
 		}
 	});
 	return (
-		<main className="mx-auto max-w-5xl space-y-8 px-5 py-8">
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-				<div className="space-y-2">
+		<main className="mx-auto max-w-5xl space-y-6 px-4 py-5 pb-24 sm:space-y-8 sm:px-5 sm:py-8 sm:pb-12">
+			<div className="flex items-end justify-between gap-3">
+				<div className="min-w-0 space-y-1 sm:space-y-2">
 					<p className="font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase">
 						Tu historial, siempre a mano
 					</p>
-					<div className="flex flex-wrap items-center gap-2.5">
-						<h1 className="font-display text-3xl font-bold tracking-tight">
+					<div className="flex flex-wrap items-center gap-2">
+						<h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
 							Mis vehículos
 						</h1>
 						{pending ? (
-							<Skeleton className="h-5 w-24 rounded-full" />
+							<Skeleton className="h-5 w-20 rounded-full" />
 						) : (
 							<Badge variant="secondary">
 								{plural(vehicles.length, "vehículo", "vehículos")}
@@ -134,11 +134,12 @@ function Page() {
 				</div>
 				<Button
 					type="button"
-					className="w-full sm:w-auto"
+					className="h-10 shrink-0 touch-manipulation"
 					onClick={() => onDialogChange(true)}
 				>
 					<Plus />
-					Registrar vehículo
+					<span className="sm:hidden">Nuevo</span>
+					<span className="hidden sm:inline">Registrar vehículo</span>
 				</Button>
 			</div>
 
@@ -269,28 +270,49 @@ function VehicleCard({ vehicle }: { vehicle: OwnerVehicle }) {
 			params={{ vehicleId: vehicle.id || "" }}
 			className="group block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 		>
-			<Card className="h-full gap-0 p-5 shadow-none transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none group-hover:border-seal group-hover:shadow-sm group-focus-visible:border-seal group-focus-visible:shadow-sm dark:group-hover:border-primary dark:group-focus-visible:border-primary">
+			<Card className="h-full gap-0 p-4 shadow-none transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none group-hover:border-seal group-hover:shadow-sm group-focus-visible:border-seal group-focus-visible:shadow-sm dark:group-hover:border-primary dark:group-focus-visible:border-primary sm:p-5">
 				<div className="flex items-center justify-between gap-3">
-					<span
-						className={cn(
-							"inline-flex max-w-[75%] items-center truncate rounded-md border px-2.5 py-1 font-mono text-xs tracking-[0.16em]",
-							vehicle.plate
-								? "border-foreground/15 bg-secondary font-medium text-foreground uppercase"
-								: "border-dashed text-ink-3",
-						)}
-					>
-						{vehicle.plate || "Sin placa"}
-					</span>
+					<div className="flex min-w-0 items-center gap-2">
+						<span
+							className={cn(
+								"inline-flex max-w-full items-center truncate rounded-md border px-2.5 py-0.5 font-mono text-xs tracking-[0.14em]",
+								vehicle.plate
+									? "border-foreground/15 bg-secondary font-medium text-foreground uppercase"
+									: "border-dashed text-ink-3",
+							)}
+						>
+							{vehicle.plate || "Sin placa"}
+						</span>
+						{vehicle.year ? (
+							<span className="text-xs font-medium text-ink-3">
+								{vehicle.year}
+							</span>
+						) : null}
+					</div>
 					<ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3" />
 				</div>
-				<h2 className="mt-4 font-display text-xl leading-tight font-bold">
+				<h2 className="mt-3 font-display text-lg leading-tight font-bold sm:text-xl">
 					{vehicle.make} {vehicle.model}
 				</h2>
-				<p className="mt-1 min-h-5 text-sm text-ink-3">{vehicle.year ?? ""}</p>
-				<Separator className="my-4" />
-				<div className="grid grid-cols-3 gap-3">
-					<Stat icon={Wrench} label="Servicio" value={service} />
-					<Stat icon={Gauge} label="Km" value={km(vehicle.last_odometer_km)} />
+				<div className="mt-3 rounded-lg bg-muted/60 px-3 py-2">
+					<p className="flex items-center gap-1.5 text-[11px] font-medium text-ink-3">
+						<Wrench className="size-3 shrink-0" aria-hidden="true" />
+						<span>Último servicio</span>
+					</p>
+					<p
+						className="mt-0.5 line-clamp-2 text-sm leading-snug font-medium text-foreground"
+						title={service}
+					>
+						{service}
+					</p>
+				</div>
+				<Separator className="my-3.5" />
+				<div className="grid grid-cols-2 gap-3">
+					<Stat
+						icon={Gauge}
+						label="Kilometraje"
+						value={km(vehicle.last_odometer_km)}
+					/>
 					<Stat
 						icon={History}
 						label="Historial"

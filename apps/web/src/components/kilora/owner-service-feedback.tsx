@@ -27,7 +27,7 @@ export function ServiceDraftNotice({
 }) {
 	if (phase === "loading")
 		return (
-			<output className="block text-sm text-ink-3">Buscando borrador…</output>
+			<output className="block text-xs text-ink-3">Buscando borrador…</output>
 		);
 	if (saved)
 		return (
@@ -39,7 +39,7 @@ export function ServiceDraftNotice({
 						{shortDate(new Date(saved.updatedAt).toISOString())}
 						{saved.receipt ? " · Con comprobante" : ""}
 					</p>
-					<p className="mt-1">
+					<p className="mt-1 text-xs text-ink-3">
 						Podés retomarlo o descartarlo y empezar de nuevo.
 					</p>
 					{status === "error" && (
@@ -47,14 +47,14 @@ export function ServiceDraftNotice({
 							No pudimos descartar el borrador. Intentá de nuevo.
 						</p>
 					)}
-					<div className="mt-3 flex flex-wrap gap-2">
+					<div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
 						<Button
 							type="button"
 							size="sm"
 							disabled={pending}
 							onClick={onResume}
 						>
-							Retomar borrador
+							Retomar
 						</Button>
 						<Button
 							type="button"
@@ -63,7 +63,7 @@ export function ServiceDraftNotice({
 							disabled={pending}
 							onClick={onDiscard}
 						>
-							Descartar borrador
+							Descartar
 						</Button>
 					</div>
 				</AlertDescription>
@@ -91,26 +91,21 @@ export function ServiceDraftNotice({
 				</AlertDescription>
 			</Alert>
 		);
+	if (status === "idle") return null;
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
+		<div className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-1.5 text-xs text-ink-3">
 			<output>
-				{status === "saving"
-					? "Guardando borrador…"
-					: status === "saved"
-						? "Borrador guardado en este navegador, incluido el comprobante."
-						: "Tus cambios se guardan como borrador en este navegador."}
+				{status === "saving" ? "Guardando borrador…" : "Borrador guardado"}
 			</output>
-			{status !== "idle" && (
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					disabled={pending}
-					onClick={onDiscard}
-				>
-					Descartar borrador
-				</Button>
-			)}
+			<Button
+				type="button"
+				variant="ghost"
+				size="xs"
+				disabled={pending}
+				onClick={onDiscard}
+			>
+				Descartar
+			</Button>
 		</div>
 	);
 }

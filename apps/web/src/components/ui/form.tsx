@@ -112,7 +112,10 @@ function FormLabel({
 		<Label
 			data-slot="form-label"
 			data-error={!!error}
-			className={cn("gap-0 data-[error=true]:text-destructive", className)}
+			className={cn(
+				"flex-wrap gap-0 gap-y-0.5 leading-snug data-[error=true]:text-destructive",
+				className,
+			)}
 			htmlFor={formItemId}
 			{...props}
 		>
