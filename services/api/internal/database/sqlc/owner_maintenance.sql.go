@@ -131,6 +131,21 @@ func (q *Queries) ResetOwnerMaintenanceInterval(ctx context.Context, arg ResetOw
 	return err
 }
 
+const revertMaintenanceReminderSent = `-- name: RevertMaintenanceReminderSent :exec
+UPDATE owner_vehicle_maintenance SET last_sent_at = $1 WHERE vehicle_id = $2 AND last_sent_at = $3
+`
+
+type RevertMaintenanceReminderSentParams struct {
+	PreviousSentAt pgtype.Timestamptz `json:"previous_sent_at"`
+	VehicleID      uuid.UUID          `json:"vehicle_id"`
+	ClaimedSentAt  pgtype.Timestamptz `json:"claimed_sent_at"`
+}
+
+func (q *Queries) RevertMaintenanceReminderSent(ctx context.Context, arg RevertMaintenanceReminderSentParams) error {
+	_, err := q.db.Exec(ctx, revertMaintenanceReminderSent, arg.PreviousSentAt, arg.VehicleID, arg.ClaimedSentAt)
+	return err
+}
+
 const setOwnerMaintenanceEmail = `-- name: SetOwnerMaintenanceEmail :exec
 INSERT INTO owner_vehicle_maintenance (vehicle_id, email_reminders)
 VALUES ($1, $2) ON CONFLICT (vehicle_id) DO UPDATE SET email_reminders = excluded.email_reminders

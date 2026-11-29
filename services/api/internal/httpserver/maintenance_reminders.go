@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"kilora/api/internal/auth"
 	"kilora/api/internal/database/sqlc"
 )
@@ -57,32 +58,38 @@ func (s *server) sendMaintenanceReminders(ctx context.Context, now time.Time) er
 	return nil
 }
 
-func (s *server) sendMaintenanceReminder(ctx context.Context, id uuid.UUID, now time.Time) error {
+type reminderDispatch struct {
+	email      string
+	body       string
+	prevSentAt pgtype.Timestamptz
+}
+
+func (s *server) claimMaintenanceReminder(ctx context.Context, id uuid.UUID, now time.Time) (*reminderDispatch, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
 	q := sqlc.New(tx)
-	// Hold the preference lock until delivery is recorded, so replicas cannot send
-	// the same digest concurrently and opting out is serialized with delivery.
+	// Lock only while validating eligibility and claiming last_sent_at; release
+	// the DB lock before making the external HTTP call to the mail provider.
 	target, err := q.LockMaintenanceReminder(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if auth.IsDemoEmail(target.Email) || (target.LastSentAt.Valid && now.Before(target.LastSentAt.Time.AddDate(0, 0, 7))) {
-		return nil
+		return nil, nil
 	}
 	plan, err := loadOwnerMaintenance(ctx, q, id, *target.OwnerUserID, now)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	body, send := maintenanceReminderBody(plan, target.Make+" "+target.Model, strings.TrimRight(s.origin, "/")+"/mis-vehiculos/"+id.String())
 	if !send {
-		return nil
+		return nil, nil
 	}
 	// A mileage-only reminder is monthly; maintenance digests are at most weekly.
 	hasDue := false
@@ -92,24 +99,48 @@ func (s *server) sendMaintenanceReminder(ctx context.Context, id uuid.UUID, now 
 		}
 	}
 	if !hasDue && target.LastSentAt.Valid && now.Before(target.LastSentAt.Time.AddDate(0, 0, 30)) {
-		return nil
+		return nil, nil
 	}
-	key := fmt.Sprintf("maintenance/%s/%s", id, target.LastSentAt.Time.UTC().Format(time.RFC3339Nano))
+	if err = q.MarkMaintenanceReminderSent(ctx, sqlc.MarkMaintenanceReminderSentParams{VehicleID: id, SentAt: timestamptz(now)}); err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return &reminderDispatch{
+		email:      target.Email,
+		body:       body,
+		prevSentAt: target.LastSentAt,
+	}, nil
+}
+
+func (s *server) sendMaintenanceReminder(ctx context.Context, id uuid.UUID, now time.Time) error {
+	dispatch, err := s.claimMaintenanceReminder(ctx, id, now)
+	if err != nil || dispatch == nil {
+		return err
+	}
+	key := fmt.Sprintf("maintenance/%s/%s", id, dispatch.prevSentAt.Time.UTC().Format(time.RFC3339Nano))
 	subject := "Tu próximo mantenimiento en Kilora"
 	if mailer, ok := s.mailer.(interface {
 		SendIdempotent(context.Context, string, string, string, string) error
 	}); ok {
-		err = mailer.SendIdempotent(ctx, target.Email, subject, body, key)
+		err = mailer.SendIdempotent(ctx, dispatch.email, subject, dispatch.body, key)
 	} else {
-		err = s.mailer.Send(ctx, target.Email, subject, body)
+		err = s.mailer.Send(ctx, dispatch.email, subject, dispatch.body)
 	}
 	if err != nil {
+		revertCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if revertErr := sqlc.New(s.db).RevertMaintenanceReminderSent(revertCtx, sqlc.RevertMaintenanceReminderSentParams{
+			PreviousSentAt: dispatch.prevSentAt,
+			VehicleID:      id,
+			ClaimedSentAt:  timestamptz(now),
+		}); revertErr != nil && s.logger != nil {
+			s.logger.Error("revertir reclamo de recordatorio", "vehicle_id", id, "error", revertErr)
+		}
 		return err
 	}
-	if err = q.MarkMaintenanceReminderSent(ctx, sqlc.MarkMaintenanceReminderSentParams{VehicleID: id, SentAt: timestamptz(now)}); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return nil
 }
 
 func maintenanceReminderBody(plan ownerMaintenancePlan, vehicle, url string) (string, bool) {

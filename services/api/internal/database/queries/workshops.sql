@@ -4,6 +4,9 @@ INSERT INTO workshop (name, nit) VALUES (sqlc.arg(name), sqlc.arg(nit)) RETURNIN
 -- name: GetWorkshop :one
 SELECT * FROM workshop WHERE id = sqlc.arg(workshop_id);
 
+-- name: ListWorkshopsByIDs :many
+SELECT * FROM workshop WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+
 -- name: VerifyWorkshop :execrows
 UPDATE workshop SET verified_at = now(), verified_by = sqlc.arg(verified_by) WHERE id = sqlc.arg(workshop_id);
 

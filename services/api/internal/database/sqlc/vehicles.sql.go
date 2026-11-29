@@ -184,6 +184,93 @@ func (q *Queries) LinkVehicleToWorkshop(ctx context.Context, arg LinkVehicleToWo
 	return err
 }
 
+const listOwnerVehicleSummaries = `-- name: ListOwnerVehicleSummaries :many
+WITH owner_vehicles AS (
+  SELECT id, owner_user_id, created_by_workshop_id, status, plate, make, model, year, vin, last_activity_at, archived_at, created_at, updated_at, body_type FROM vehicle WHERE owner_user_id = $1
+),
+latest_odometer AS (
+  SELECT DISTINCT ON (o.vehicle_id) o.vehicle_id, o.km
+  FROM odometer_reading o
+  JOIN owner_vehicles ov ON ov.id = o.vehicle_id
+  ORDER BY o.vehicle_id, o.read_at DESC, o.created_at DESC
+),
+history_counts AS (
+  SELECT h.vehicle_id, count(*) AS history_count
+  FROM history_record h
+  JOIN owner_vehicles ov ON ov.id = h.vehicle_id
+  GROUP BY h.vehicle_id
+),
+latest_history AS (
+  SELECT DISTINCT ON (h.vehicle_id) h.vehicle_id, h.performed_on, h.summary
+  FROM history_record h
+  JOIN owner_vehicles ov ON ov.id = h.vehicle_id
+  ORDER BY h.vehicle_id, h.performed_on DESC, h.created_at DESC, h.id DESC
+)
+SELECT
+  v.id,
+  v.plate,
+  v.make,
+  v.model,
+  v.year,
+  v.status,
+  v.body_type,
+  o.km AS last_odometer_km,
+  coalesce(hc.history_count, 0)::bigint AS history_count,
+  lh.performed_on AS last_service_performed_on,
+  lh.summary AS last_service_summary
+FROM owner_vehicles v
+LEFT JOIN latest_odometer o ON o.vehicle_id = v.id
+LEFT JOIN history_counts hc ON hc.vehicle_id = v.id
+LEFT JOIN latest_history lh ON lh.vehicle_id = v.id
+ORDER BY v.last_activity_at DESC, v.id DESC
+`
+
+type ListOwnerVehicleSummariesRow struct {
+	ID                     uuid.UUID     `json:"id"`
+	Plate                  *string       `json:"plate"`
+	Make                   string        `json:"make"`
+	Model                  string        `json:"model"`
+	Year                   *int32        `json:"year"`
+	Status                 VehicleStatus `json:"status"`
+	BodyType               *BodyType     `json:"body_type"`
+	LastOdometerKm         *int32        `json:"last_odometer_km"`
+	HistoryCount           int64         `json:"history_count"`
+	LastServicePerformedOn pgtype.Date   `json:"last_service_performed_on"`
+	LastServiceSummary     *string       `json:"last_service_summary"`
+}
+
+func (q *Queries) ListOwnerVehicleSummaries(ctx context.Context, ownerUserID *uuid.UUID) ([]ListOwnerVehicleSummariesRow, error) {
+	rows, err := q.db.Query(ctx, listOwnerVehicleSummaries, ownerUserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOwnerVehicleSummariesRow{}
+	for rows.Next() {
+		var i ListOwnerVehicleSummariesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Plate,
+			&i.Make,
+			&i.Model,
+			&i.Year,
+			&i.Status,
+			&i.BodyType,
+			&i.LastOdometerKm,
+			&i.HistoryCount,
+			&i.LastServicePerformedOn,
+			&i.LastServiceSummary,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listVehiclesByOwner = `-- name: ListVehiclesByOwner :many
 SELECT id, owner_user_id, created_by_workshop_id, status, plate, make, model, year, vin, last_activity_at, archived_at, created_at, updated_at, body_type FROM vehicle WHERE owner_user_id = $1 ORDER BY last_activity_at DESC
 `

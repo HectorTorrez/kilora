@@ -478,6 +478,45 @@ func (q *Queries) ListHistoryPageForOwner(ctx context.Context, arg ListHistoryPa
 	return items, nil
 }
 
+const listHistoryWorkshopNamesForOwner = `-- name: ListHistoryWorkshopNamesForOwner :many
+SELECT DISTINCT btrim(
+  CASE
+    WHEN w.name IS NOT NULL THEN w.name
+    WHEN h.source = 'propietario' AND h.workshop_notes LIKE 'Realizado en: %' THEN substr(h.workshop_notes, 15)
+    ELSE ''
+  END
+)::text AS workshop_name
+FROM history_record h
+JOIN vehicle v ON v.id = h.vehicle_id
+LEFT JOIN workshop w ON w.id = h.workshop_id
+WHERE h.vehicle_id = $1 AND v.owner_user_id = $2
+`
+
+type ListHistoryWorkshopNamesForOwnerParams struct {
+	VehicleID   uuid.UUID  `json:"vehicle_id"`
+	OwnerUserID *uuid.UUID `json:"owner_user_id"`
+}
+
+func (q *Queries) ListHistoryWorkshopNamesForOwner(ctx context.Context, arg ListHistoryWorkshopNamesForOwnerParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listHistoryWorkshopNamesForOwner, arg.VehicleID, arg.OwnerUserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var workshop_name string
+		if err := rows.Scan(&workshop_name); err != nil {
+			return nil, err
+		}
+		items = append(items, workshop_name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockOwnerVehicleForService = `-- name: LockOwnerVehicleForService :one
 SELECT id, owner_user_id, created_by_workshop_id, status, plate, make, model, year, vin, last_activity_at, archived_at, created_at, updated_at, body_type FROM vehicle WHERE id = $1 AND owner_user_id = $2 FOR UPDATE
 `

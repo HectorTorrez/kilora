@@ -89,15 +89,29 @@ func (s *server) listOwnerVehicles(w http.ResponseWriter, r *http.Request) error
 	ctx := r.Context()
 	user := currentUser(ctx).ID
 	q := sqlc.New(s.db)
-	vehicles, err := q.ListVehiclesByOwner(ctx, &user)
+	rows, err := q.ListOwnerVehicleSummaries(ctx, &user)
 	if err != nil {
 		return err
 	}
-	out := []ownerVehicleDTO{}
-	for _, v := range vehicles {
-		item, _, err := ownerVehicleSummary(ctx, q, v, user)
-		if err != nil {
-			return err
+	out := make([]ownerVehicleDTO, 0, len(rows))
+	for _, row := range rows {
+		count := int(row.HistoryCount)
+		item := ownerVehicleDTO{
+			ID:             row.ID,
+			Plate:          row.Plate,
+			Make:           row.Make,
+			Model:          row.Model,
+			Year:           row.Year,
+			Status:         row.Status,
+			BodyType:       row.BodyType,
+			LastOdometerKm: row.LastOdometerKm,
+			HistoryCount:   &count,
+		}
+		if row.LastServicePerformedOn.Valid && row.LastServiceSummary != nil {
+			item.LastService = &ownerLastService{
+				PerformedOn: row.LastServicePerformedOn.Time.Format(values.DateLayout),
+				Summary:     *row.LastServiceSummary,
+			}
 		}
 		out = append(out, item)
 	}

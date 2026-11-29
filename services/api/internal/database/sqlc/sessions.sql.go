@@ -72,6 +72,48 @@ func (q *Queries) GetSession(ctx context.Context, id string) (Session, error) {
 	return i, err
 }
 
+const getSessionWithUser = `-- name: GetSessionWithUser :one
+SELECT
+  s.id AS session_id,
+  s.last_seen_at,
+  u.id AS user_id,
+  u.email::text AS email,
+  u.full_name,
+  u.phone,
+  u.email_verified_at,
+  u.maintenance_emails_enabled
+FROM session s
+JOIN app_user u ON u.id = s.user_id
+WHERE s.id = $1 AND s.expires_at > now()
+`
+
+type GetSessionWithUserRow struct {
+	SessionID                string             `json:"session_id"`
+	LastSeenAt               pgtype.Timestamptz `json:"last_seen_at"`
+	UserID                   uuid.UUID          `json:"user_id"`
+	Email                    string             `json:"email"`
+	FullName                 string             `json:"full_name"`
+	Phone                    *string            `json:"phone"`
+	EmailVerifiedAt          pgtype.Timestamptz `json:"email_verified_at"`
+	MaintenanceEmailsEnabled bool               `json:"maintenance_emails_enabled"`
+}
+
+func (q *Queries) GetSessionWithUser(ctx context.Context, id string) (GetSessionWithUserRow, error) {
+	row := q.db.QueryRow(ctx, getSessionWithUser, id)
+	var i GetSessionWithUserRow
+	err := row.Scan(
+		&i.SessionID,
+		&i.LastSeenAt,
+		&i.UserID,
+		&i.Email,
+		&i.FullName,
+		&i.Phone,
+		&i.EmailVerifiedAt,
+		&i.MaintenanceEmailsEnabled,
+	)
+	return i, err
+}
+
 const touchSession = `-- name: TouchSession :execrows
 UPDATE session SET last_seen_at = now(), expires_at = now() + interval '30 days' WHERE id = $1 AND expires_at > now() AND last_seen_at <= now() - interval '1 hour'
 `

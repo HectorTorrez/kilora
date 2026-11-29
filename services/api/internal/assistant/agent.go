@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -177,26 +178,57 @@ func (a *Agent) Run(ctx context.Context, s Session, history []Message, fetch Fet
 			return Reply{Text: reply, Sources: sources}, nil
 		}
 		messages = append(messages, Message{Role: "assistant", Content: msg.Content, ToolCalls: msg.ToolCalls})
+		type toolOutcome struct {
+			result   string
+			found    []Source
+			proposal *Proposal
+			review   string
+			isAction bool
+		}
 		for _, call := range msg.ToolCalls {
 			if label, ok := toolLabels[call.Function.Name]; ok {
 				emit(Event{Type: "status", Text: label})
 			}
+		}
+		outcomes := make([]toolOutcome, len(msg.ToolCalls))
+		execCall := func(idx int, call ToolCall) {
 			if action != nil && call.Function.Name == action.Function.Name {
 				proposal, review, err := prepareAction(ctx, s, call, fetch)
 				if err == nil {
-					return Reply{Text: review, Sources: sources, Proposal: proposal}, nil
+					outcomes[idx] = toolOutcome{proposal: proposal, review: review, isAction: true}
+					return
 				}
-				messages = append(messages, Message{Role: "tool", ToolCallID: call.ID, Content: text(toolError(err.Error()))})
-				continue
+				outcomes[idx] = toolOutcome{result: toolError(err.Error())}
+				return
 			}
 			result, found := a.runTool(ctx, call, fetch)
-			for _, f := range found {
+			outcomes[idx] = toolOutcome{result: result, found: found}
+		}
+		if len(msg.ToolCalls) == 1 {
+			execCall(0, msg.ToolCalls[0])
+		} else {
+			var wg sync.WaitGroup
+			for i, call := range msg.ToolCalls {
+				wg.Add(1)
+				go func(idx int, c ToolCall) {
+					defer wg.Done()
+					execCall(idx, c)
+				}(i, call)
+			}
+			wg.Wait()
+		}
+		for i, call := range msg.ToolCalls {
+			outcome := outcomes[i]
+			for _, f := range outcome.found {
 				if !seen[f.Title] {
 					seen[f.Title] = true
 					sources = append(sources, f)
 				}
 			}
-			messages = append(messages, Message{Role: "tool", ToolCallID: call.ID, Content: text(result)})
+			if outcome.isAction {
+				return Reply{Text: outcome.review, Sources: sources, Proposal: outcome.proposal}, nil
+			}
+			messages = append(messages, Message{Role: "tool", ToolCallID: call.ID, Content: text(outcome.result)})
 		}
 	}
 }

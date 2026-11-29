@@ -21,9 +21,10 @@ import (
 )
 
 const (
-	loginAttemptLimit = 10
-	publicReadLimit   = 60
-	limiterWindow     = 15 * time.Minute
+	loginAttemptLimit    = 10
+	publicReadLimit      = 60
+	limiterWindow        = 15 * time.Minute
+	limiterSweepInterval = time.Minute
 )
 
 func health(db *pgxpool.Pool) http.HandlerFunc {
@@ -140,24 +141,28 @@ func (s *server) loadSession(next http.Handler) http.Handler {
 func (s *server) sessionUser(w http.ResponseWriter, r *http.Request, token string) *sessionUser {
 	hash := auth.HashToken(token)
 	q := sqlc.New(s.db)
-	session, err := q.GetSession(r.Context(), hash)
+	row, err := q.GetSessionWithUser(r.Context(), hash)
 	if err != nil {
 		return nil
 	}
-	user, err := q.GetUserByID(r.Context(), session.UserID)
-	if err != nil {
-		return nil
-	}
-	if !user.EmailVerifiedAt.Valid {
+	if !row.EmailVerifiedAt.Valid {
 		s.clearCookie(w)
 		return nil
 	}
-	if time.Since(session.LastSeenAt.Time) >= auth.SessionTouchInterval {
+	if time.Since(row.LastSeenAt.Time) >= auth.SessionTouchInterval {
 		if n, err := q.TouchSession(r.Context(), hash); err == nil && n > 0 {
 			s.setCookie(w, token)
 		}
 	}
-	return &sessionUser{ID: user.ID, Email: user.Email, FullName: user.FullName, SessionHash: hash, VerifiedAt: nullableTime(user.EmailVerifiedAt), Phone: user.Phone, MaintenanceEmailsEnabled: user.MaintenanceEmailsEnabled && !auth.IsDemoEmail(user.Email)}
+	return &sessionUser{
+		ID:                       row.UserID,
+		Email:                    row.Email,
+		FullName:                 row.FullName,
+		SessionHash:              hash,
+		VerifiedAt:               nullableTime(row.EmailVerifiedAt),
+		Phone:                    row.Phone,
+		MaintenanceEmailsEnabled: row.MaintenanceEmailsEnabled && !auth.IsDemoEmail(row.Email),
+	}
 }
 
 func requireUser(next http.Handler) http.Handler {
@@ -214,18 +219,25 @@ func clientIP(r *http.Request) string {
 }
 
 type limiter struct {
-	mu       sync.Mutex
-	attempts map[string][]time.Time
+	mu        sync.Mutex
+	attempts  map[string][]time.Time
+	lastSweep time.Time
 }
 
 func (l *limiter) allow(key string, limit int) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := time.Now()
-	for k, ts := range l.attempts {
-		if len(ts) == 0 || now.Sub(ts[len(ts)-1]) >= limiterWindow {
-			delete(l.attempts, k)
+	if l.attempts == nil {
+		l.attempts = make(map[string][]time.Time)
+	}
+	if now.Sub(l.lastSweep) >= limiterSweepInterval {
+		for k, ts := range l.attempts {
+			if len(ts) == 0 || now.Sub(ts[len(ts)-1]) >= limiterWindow {
+				delete(l.attempts, k)
+			}
 		}
+		l.lastSweep = now
 	}
 	ts := l.attempts[key]
 	i := 0

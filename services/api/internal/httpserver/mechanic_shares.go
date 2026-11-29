@@ -133,15 +133,15 @@ func loadMechanicRecords(ctx context.Context, q *sqlc.Queries, vehicle uuid.UUID
 	for _, c := range corrections {
 		grouped[c.HistoryRecordID] = append(grouped[c.HistoryRecordID], c)
 	}
+	workshops, err := loadWorkshopsByID(ctx, q, rows)
+	if err != nil {
+		return nil, err
+	}
 	records := make([]history.Projected, 0, len(rows))
 	for _, row := range rows {
 		var workshop *sqlc.Workshop
 		if row.WorkshopID != nil {
-			found, err := q.GetWorkshop(ctx, *row.WorkshopID)
-			if err != nil {
-				return nil, err
-			}
-			workshop = &found
+			workshop = workshops[*row.WorkshopID]
 		}
 		rec, err := historyRecord(row, workshop, grouped[row.ID])
 		if err != nil {

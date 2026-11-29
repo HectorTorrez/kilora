@@ -138,6 +138,38 @@ func (q *Queries) ListBranchesByWorkshop(ctx context.Context, workshopID uuid.UU
 	return items, nil
 }
 
+const listWorkshopsByIDs = `-- name: ListWorkshopsByIDs :many
+SELECT id, name, nit, verified_at, verified_by, created_at, updated_at FROM workshop WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) ListWorkshopsByIDs(ctx context.Context, ids []uuid.UUID) ([]Workshop, error) {
+	rows, err := q.db.Query(ctx, listWorkshopsByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Workshop{}
+	for rows.Next() {
+		var i Workshop
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Nit,
+			&i.VerifiedAt,
+			&i.VerifiedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateWorkshop = `-- name: UpdateWorkshop :one
 UPDATE workshop SET
   name = $1,

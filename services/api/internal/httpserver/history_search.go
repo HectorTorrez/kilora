@@ -15,6 +15,27 @@ import (
 
 type historySearch struct{ text, workshop, category, from, to string }
 
+func (f historySearch) isEmpty() bool {
+	return f.text == "" && f.workshop == "" && f.category == "" && f.from == "" && f.to == ""
+}
+
+func sortWorkshopNames(rawNames []string) []string {
+	names := make(map[string]string, len(rawNames))
+	for _, raw := range rawNames {
+		name := strings.TrimSpace(raw)
+		if name == "" {
+			continue
+		}
+		names[normalizeHistoryText(name)] = name
+	}
+	workshops := make([]string, 0, len(names))
+	for _, name := range names {
+		workshops = append(workshops, name)
+	}
+	sort.Slice(workshops, func(i, j int) bool { return normalizeHistoryText(workshops[i]) < normalizeHistoryText(workshops[j]) })
+	return workshops
+}
+
 func parseHistorySearch(r *http.Request) (historySearch, error) {
 	values := r.URL.Query()
 	f := historySearch{text: strings.TrimSpace(values.Get("q")), workshop: strings.TrimSpace(values.Get("workshop")), category: strings.TrimSpace(values.Get("category"))}

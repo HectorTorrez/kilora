@@ -35,3 +35,6 @@ FOR UPDATE OF p, v, u SKIP LOCKED;
 
 -- name: MarkMaintenanceReminderSent :exec
 UPDATE owner_vehicle_maintenance SET last_sent_at = sqlc.arg(sent_at) WHERE vehicle_id = sqlc.arg(vehicle_id);
+
+-- name: RevertMaintenanceReminderSent :exec
+UPDATE owner_vehicle_maintenance SET last_sent_at = sqlc.narg(previous_sent_at) WHERE vehicle_id = sqlc.arg(vehicle_id) AND last_sent_at = sqlc.arg(claimed_sent_at);
