@@ -18,6 +18,7 @@ import { errorMessage, isNotFound } from "@/lib/api";
 import { meQuery } from "@/lib/auth";
 import { date } from "@/lib/format";
 import { invitationQuery, ownerActions, useOwnerMutation } from "@/lib/owner";
+import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 export const Route = createFileRoute("/invitacion/$token")({
 	loader: async ({ context, params }) => {
 		const [inv, me] = await Promise.all([
@@ -32,8 +33,39 @@ export const Route = createFileRoute("/invitacion/$token")({
 		if (!inv) throw notFound();
 		return { inv, me };
 	},
+	head: () => ({
+		meta: [
+			{ title: "Invitación al historial · Kilora" },
+			{
+				name: "description",
+				content:
+					"Aceptá la invitación de tu taller para recibir y conservar el historial de mantenimiento de tu vehículo en Kilora.",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:site_name", content: SITE_NAME },
+			{ property: "og:title", content: "Invitación al historial · Kilora" },
+			{
+				property: "og:description",
+				content:
+					"Tu taller te invitó a conectar el historial de mantenimiento de tu vehículo en Kilora.",
+			},
+			{ property: "og:image", content: OG_IMAGE },
+			{ name: "robots", content: "noindex, nofollow, noarchive" },
+			{ name: "referrer", content: "no-referrer" },
+		],
+	}),
+	headers: () => ({
+		"Cache-Control": "no-store",
+		"Referrer-Policy": "no-referrer",
+		"X-Robots-Tag": "noindex, nofollow, noarchive",
+	}),
 	notFoundComponent: () => (
-		<main className="mx-auto max-w-lg p-8">
+		<main className="mx-auto max-w-xl space-y-4 px-5 py-16">
+			<p className="text-xs font-bold tracking-widest text-seal">
+				<Link to="/" className="underline-offset-4 hover:underline">
+					KILORA
+				</Link>
+			</p>
 			<Alert>
 				<AlertTitle>Invitación no disponible</AlertTitle>
 				<AlertDescription>
@@ -41,6 +73,9 @@ export const Route = createFileRoute("/invitacion/$token")({
 					taller.
 				</AlertDescription>
 			</Alert>
+			<Button variant="outline" asChild>
+				<Link to="/">Ir al inicio de Kilora</Link>
+			</Button>
 		</main>
 	),
 	component: Page,

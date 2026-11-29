@@ -13,6 +13,8 @@ export const CONTACT_WHATSAPP = (
 	import.meta.env.VITE_CONTACT_WHATSAPP || ""
 ).replace(/\D/g, "");
 
+export const HAS_CONTACT_WHATSAPP = Boolean(CONTACT_WHATSAPP);
+
 export function contactHref(subject: string, message: string) {
 	if (CONTACT_WHATSAPP) {
 		return `https://wa.me/${CONTACT_WHATSAPP}?text=${encodeURIComponent(message)}`;
@@ -73,7 +75,7 @@ export const WORKSHOP_FAQS: Faq[] = [
 	},
 	{
 		q: "¿Cómo empiezo y cuánto cuesta para mi taller?",
-		a: "Podés crear tu cuenta y configurar tu taller hoy sin tarjeta de crédito ni contratos forzosos. Ofrecemos acompañamiento inicial para talleres independientes en El Salvador y planes a medida si manejás varias sucursales o necesitás soporte dedicado.",
+		a: "Durante el piloto inicial el acceso para talleres independientes es de $0 USD al mes, sin tarjeta de crédito ni contratos forzosos. Para talleres con varias sucursales o que buscan puesta en marcha guiada y carga de plantillas, cotizamos un plan de acompañamiento según el número de sucursales.",
 	},
 	{
 		q: "¿Puedo trabajar antes de que mi cliente cree su cuenta?",

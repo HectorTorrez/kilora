@@ -12,6 +12,7 @@ export const Route = createFileRoute("/terminos")({
 				content:
 					"Condiciones de uso del servicio web de Kilora para propietarios de vehículos y talleres automotrices en El Salvador.",
 			},
+			{ name: "robots", content: "index, follow" },
 		],
 	}),
 	component: TermsPage,

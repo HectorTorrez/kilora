@@ -1,11 +1,12 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
-import { BadgeCheck, Printer, Sparkles } from "lucide-react";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { ArrowRight, BadgeCheck, Printer, Sparkles } from "lucide-react";
 import { HistoryTimeline } from "@/components/kilora/history-timeline";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, isNotFound, unwrap } from "@/lib/api";
 import { date, day, km } from "@/lib/format";
+import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
 async function getReport(token: string) {
 	try {
@@ -29,17 +30,39 @@ export const Route = createFileRoute("/r/$token")({
 	head: () => ({
 		meta: [
 			{ title: "Historial del vehículo · Kilora" },
+			{
+				name: "description",
+				content:
+					"Reporte de mantenimiento del vehículo compartido por el propietario en Kilora. Fechas, talleres y kilometraje verificables.",
+			},
+			{ property: "og:type", content: "website" },
+			{ property: "og:site_name", content: SITE_NAME },
+			{ property: "og:title", content: "Historial del vehículo · Kilora" },
+			{
+				property: "og:description",
+				content:
+					"Reporte de mantenimiento compartido por el propietario. Fechas, talleres y kilometraje verificables sin montos ni notas privadas.",
+			},
+			{ property: "og:image", content: OG_IMAGE },
 			{ name: "robots", content: "noindex" },
 		],
 	}),
 	notFoundComponent: () => (
-		<main className="p-8 text-center">
+		<main className="mx-auto max-w-xl space-y-4 px-5 py-16">
+			<p className="text-xs font-bold tracking-widest text-seal">
+				<Link to="/" className="underline-offset-4 hover:underline">
+					KILORA
+				</Link>
+			</p>
 			<Alert>
 				<AlertTitle>Reporte no disponible</AlertTitle>
 				<AlertDescription>
 					El enlace puede haber vencido o el propietario lo desactivó.
 				</AlertDescription>
 			</Alert>
+			<Button variant="outline" asChild>
+				<Link to="/">Ir al inicio de Kilora</Link>
+			</Button>
 		</main>
 	),
 	component: PublicReport,
@@ -65,12 +88,15 @@ function PublicReport() {
 	];
 	return (
 		<main className="mx-auto max-w-2xl space-y-6 px-5 py-8 print:py-0">
-			<header className="flex items-start justify-between gap-4">
-				<div>
-					<p className="text-xs font-bold tracking-widest">
-						KILORA · HISTORIAL DEL VEHÍCULO
+			<header className="flex flex-wrap items-start justify-between gap-4">
+				<div className="min-w-0">
+					<p className="text-xs font-bold tracking-widest text-seal">
+						<Link to="/" className="underline-offset-4 hover:underline">
+							KILORA
+						</Link>{" "}
+						· HISTORIAL DEL VEHÍCULO
 					</p>
-					<h1 className="mt-3 text-2xl font-bold">
+					<h1 className="mt-3 break-words text-2xl font-bold">
 						{[v.make, v.model, v.year].filter(Boolean).join(" ")}
 					</h1>
 					<p className="font-mono text-sm text-ink-3">
@@ -80,7 +106,7 @@ function PublicReport() {
 				<Button
 					type="button"
 					variant="outline"
-					className="print:hidden"
+					className="shrink-0 print:hidden"
 					onClick={() => window.print()}
 				>
 					<Printer className="size-4" />
@@ -124,13 +150,34 @@ function PublicReport() {
 					</ul>
 				</Card>
 			) : null}
-			<p className="flex items-start gap-1.5 text-xs text-ink-3">
-				<BadgeCheck className="mt-px size-3.5 shrink-0" aria-hidden />
-				Compartido por el propietario desde Kilora el {date(r.created_at)}.
-				Muestra lo registrado por talleres y por el propietario; no incluye
-				montos ni notas privadas, y no certifica el estado actual del vehículo.
-				Válido hasta el {date(r.expires_at)}.
-			</p>
+			<footer className="space-y-4">
+				<p className="flex items-start gap-1.5 text-xs text-ink-3">
+					<BadgeCheck className="mt-px size-3.5 shrink-0" aria-hidden />
+					Compartido por el propietario desde Kilora el {date(r.created_at)}.
+					Muestra lo registrado por talleres y por el propietario; no incluye
+					montos ni notas privadas, y no certifica el estado actual del
+					vehículo. Válido hasta el {date(r.expires_at)}.
+				</p>
+				<aside className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
+					<div className="space-y-1">
+						<p className="text-sm font-semibold">
+							¿Compraste este vehículo? Continuá su historial gratis
+						</p>
+						<p className="text-xs text-ink-3">
+							Guardá próximos servicios, recibos y recordatorios de
+							mantenimiento sin costo.
+						</p>
+					</div>
+					<Link
+						to="/registro"
+						search={{ redirect: undefined }}
+						className={`${buttonVariants()} shrink-0`}
+					>
+						Crear cuenta gratis
+						<ArrowRight className="size-4" aria-hidden />
+					</Link>
+				</aside>
+			</footer>
 		</main>
 	);
 }

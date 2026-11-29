@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import {
-	ArrowDownRight,
 	ArrowRight,
 	BadgeCheck,
 	Bell,
@@ -15,12 +14,15 @@ import {
 	Lightbulb,
 	Lock,
 	Mail,
+	MapPin,
 	Menu,
 	MessageCircle,
+	Play,
 	Plus,
 	ScanLine,
 	Share2,
 	ShieldCheck,
+	Smartphone,
 	Sparkles,
 	Wrench,
 	X,
@@ -36,8 +38,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
 	CONTACT_EMAIL,
-	CONTACT_WHATSAPP,
 	contactHref,
+	HAS_CONTACT_WHATSAPP,
 	LANDING_PAGES,
 	type LandingAudience,
 } from "@/lib/site";
@@ -62,7 +64,7 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 						type="button"
 						variant="ghost"
 						size="icon"
-						className="-ml-2 size-9 lg:hidden"
+						className="-ml-2 size-11 lg:hidden"
 						aria-label="Abrir navegación"
 						onClick={() => setMenuOpen(true)}
 					>
@@ -91,13 +93,13 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 						))}
 					</ul>
 				</nav>
-				<div className="flex items-center gap-2">
+				<div className="flex items-center gap-1.5 sm:gap-2">
 					<Link
 						to="/login"
 						search={{
 							redirect: workshop ? "/taller" : undefined,
 						}}
-						className={buttonVariants({ variant: "ghost", size: "sm" })}
+						className={`${buttonVariants({ variant: "ghost" })} px-3 sm:px-4`}
 					>
 						Ingresar
 					</Link>
@@ -106,7 +108,7 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 						search={{
 							redirect: workshop ? "/onboarding" : undefined,
 						}}
-						className={buttonVariants({ size: "sm" })}
+						className={`${buttonVariants()} px-3 sm:px-4`}
 					>
 						<span className="sm:hidden">Empezar</span>
 						<span className="hidden sm:inline">Crear cuenta</span>
@@ -130,14 +132,14 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 							<Link
 								to="/"
 								onClick={() => setMenuOpen(false)}
-								className={`rounded-md px-3 py-1.5 text-center text-xs font-medium ${!workshop ? "bg-card text-foreground shadow-xs" : "text-ink-3"}`}
+								className={`rounded-md px-3 py-2.5 text-center text-xs font-medium ${!workshop ? "bg-card text-foreground shadow-xs" : "text-ink-3"}`}
 							>
 								Propietarios
 							</Link>
 							<Link
 								to="/talleres"
 								onClick={() => setMenuOpen(false)}
-								className={`rounded-md px-3 py-1.5 text-center text-xs font-medium ${workshop ? "bg-card text-foreground shadow-xs" : "text-ink-3"}`}
+								className={`rounded-md px-3 py-2.5 text-center text-xs font-medium ${workshop ? "bg-card text-foreground shadow-xs" : "text-ink-3"}`}
 							>
 								Talleres
 							</Link>
@@ -149,7 +151,7 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 										<a
 											href={item.href}
 											onClick={() => setMenuOpen(false)}
-											className="block rounded-md px-3 py-2 text-sm font-medium text-ink-2 hover:bg-secondary hover:text-foreground"
+											className="block rounded-md px-3 py-3 text-sm font-medium text-ink-2 hover:bg-secondary hover:text-foreground"
 										>
 											{item.label}
 										</a>
@@ -162,7 +164,7 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 								to="/registro"
 								search={{ redirect: workshop ? "/onboarding" : undefined }}
 								onClick={() => setMenuOpen(false)}
-								className={`${buttonVariants()} w-full`}
+								className={`${buttonVariants({ size: "lg" })} w-full`}
 							>
 								{workshop ? "Empezar con mi taller" : "Crear cuenta gratis"}
 							</Link>
@@ -170,9 +172,10 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 								to="/login"
 								search={{ redirect: workshop ? "/taller" : undefined }}
 								onClick={() => setMenuOpen(false)}
-								className={`${buttonVariants({ variant: "outline" })} w-full`}
+								className={`${buttonVariants({ variant: "outline", size: "lg" })} w-full`}
 							>
-								Ingresar
+								<Play className="size-4" aria-hidden="true" />
+								Explorar demo interactiva
 							</Link>
 						</div>
 					</div>
@@ -184,7 +187,7 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 
 export function AudienceBar({ audience = "owner" }: AudienceProps) {
 	return (
-		<div className="border-b bg-card/60">
+		<div className="hidden border-b bg-card/60 sm:block">
 			<nav
 				aria-label="Elegir experiencia"
 				className="frame flex items-center justify-between gap-3 px-5 py-2 md:px-8"
@@ -249,10 +252,6 @@ function Logo() {
 
 export function Hero({ audience = "owner" }: AudienceProps) {
 	const workshop = audience === "workshop";
-	const demoHref = contactHref(
-		"Solicitud de demo · Kilora para talleres",
-		"Hola, tengo un taller automotriz y me gustaría conocer Kilora en una demo corta.",
-	);
 	return (
 		<section
 			id="inicio"
@@ -293,30 +292,19 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 							{workshop ? "Empezar con mi taller" : "Crear mi historial gratis"}
 							<ArrowRight />
 						</Link>
-						{workshop ? (
-							<a
-								href={demoHref}
-								target={CONTACT_WHATSAPP ? "_blank" : undefined}
-								rel={CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
-								className={buttonVariants({ size: "lg", variant: "outline" })}
-							>
-								<MessageCircle className="size-4" />
-								Pedir una demo
-							</a>
-						) : (
-							<a
-								href="#como-funciona"
-								className={buttonVariants({ size: "lg", variant: "outline" })}
-							>
-								Ver cómo funciona
-								<ArrowDownRight />
-							</a>
-						)}
+						<Link
+							to="/login"
+							search={{ redirect: workshop ? "/taller" : undefined }}
+							className={buttonVariants({ size: "lg", variant: "outline" })}
+						>
+							<Play className="size-4" aria-hidden="true" />
+							Explorar demo interactiva
+						</Link>
 					</div>
 					<p className="mt-5 font-mono text-xs text-ink-3">
 						{workshop
-							? "Sin tarjeta · Sin instalar programas · Soporte directo en El Salvador"
-							: "Gratis para propietarios · Sin tarjeta · Desde tu teléfono o computadora"}
+							? "Piloto gratis ($0 USD) · Sin tarjeta · Soporte directo en El Salvador"
+							: "Gratis para propietarios · Sin tarjeta · Probá la demo en 1 clic"}
 					</p>
 				</div>
 				<div className="enter [animation-delay:120ms]" data-nosnippet>
@@ -379,7 +367,7 @@ function WorkshopOrderPreview() {
 								}
 							}}
 							spacing={1}
-							className="rounded-md border bg-surface p-0.5"
+							className="flex-wrap rounded-md border bg-surface p-1"
 						>
 							{(
 								[
@@ -391,7 +379,7 @@ function WorkshopOrderPreview() {
 								<ToggleGroupItem
 									key={value}
 									value={value}
-									className="h-auto min-w-0 rounded px-2.5 py-1 text-xs font-medium text-ink-3 hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+									className="min-h-10 min-w-0 rounded px-3 py-2 text-xs font-medium text-ink-3 hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm"
 								>
 									{label}
 								</ToggleGroupItem>
@@ -631,7 +619,7 @@ function HistoryCard() {
 									setViewer(value);
 							}}
 							spacing={1}
-							className="rounded-md border bg-surface p-0.5"
+							className="flex-wrap rounded-md border bg-surface p-1"
 						>
 							{(
 								[
@@ -642,7 +630,7 @@ function HistoryCard() {
 								<ToggleGroupItem
 									key={value}
 									value={value}
-									className="h-auto min-w-0 rounded px-3 py-1 text-xs font-medium text-ink-3 hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+									className="min-h-10 min-w-0 rounded px-3.5 py-2 text-xs font-medium text-ink-3 hover:bg-transparent hover:text-foreground data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm"
 								>
 									{label}
 								</ToggleGroupItem>
@@ -1223,6 +1211,95 @@ function Mark({ on }: { on: boolean }) {
 	);
 }
 
+export function LocalTrust({ audience = "owner" }: AudienceProps) {
+	const workshop = audience === "workshop";
+	const items = workshop
+		? [
+				{
+					icon: MapPin,
+					title: "Hecho para El Salvador",
+					body: "Montos en dólares (USD), placas locales y horarios en hora de El Salvador sin configurar nada.",
+				},
+				{
+					icon: MessageCircle,
+					title: "Pensado para WhatsApp",
+					body: "Cotizaciones y enlaces de seguimiento en vivo listos para enviar por WhatsApp sin obligar al cliente a registrarse.",
+				},
+				{
+					icon: Smartphone,
+					title: "Ligero en datos móviles",
+					body: "Funciona desde el navegador en cualquier teléfono o computadora de recepción, sin instalar programas pesados.",
+				},
+				{
+					icon: ShieldCheck,
+					title: "Soporte directo local",
+					body: "Te ayudamos a cargar tus primeras plantillas y configurar sucursales hablando directo con el equipo en español.",
+				},
+			]
+		: [
+				{
+					icon: MapPin,
+					title: "Hecho para El Salvador",
+					body: "Montos en dólares (USD), formato de placas locales y todo en español claro para tu día a día.",
+				},
+				{
+					icon: MessageCircle,
+					title: "Compartí por WhatsApp",
+					body: "Enviá antecedentes a tu mecánico (7 días) o un reporte al vender tu carro (30 días) sin exponer tus montos.",
+				},
+				{
+					icon: Smartphone,
+					title: "Sin apps pesadas",
+					body: "Abrí tu historial desde el navegador de tu teléfono incluso en 4G y guardá recibos con una foto al instante.",
+				},
+				{
+					icon: ShieldCheck,
+					title: "Tu historial es tuyo",
+					body: "Funciona con cualquier taller de El Salvador, use Kilora o no. Tus comprobantes y precios siempre son privados.",
+				},
+			];
+	return (
+		<section
+			aria-labelledby="confianza-sv-title"
+			className="border-b bg-surface"
+		>
+			<div className="frame px-5 py-16 md:px-8 md:py-20">
+				<div className="flex flex-wrap items-end justify-between gap-4">
+					<div>
+						<p className="font-mono text-[11px] uppercase tracking-widest text-seal">
+							Pensado para El Salvador
+						</p>
+						<h2
+							id="confianza-sv-title"
+							className="mt-2 font-display text-2xl font-bold tracking-[-0.02em] md:text-3xl"
+						>
+							{workshop
+								? "Diseñado para cómo trabajan los talleres acá."
+								: "Diseñado para cuidar tu carro sin complicaciones."}
+						</h2>
+					</div>
+					<p className="font-mono text-xs text-ink-3">
+						USD · WhatsApp · Navegador web
+					</p>
+				</div>
+				<ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+					{items.map((item) => (
+						<li key={item.title} className="rounded-lg border bg-card p-5">
+							<item.icon className="size-5 text-seal" aria-hidden="true" />
+							<h3 className="mt-4 font-display text-base font-bold">
+								{item.title}
+							</h3>
+							<p className="mt-1.5 text-sm leading-relaxed text-ink-2">
+								{item.body}
+							</p>
+						</li>
+					))}
+				</ul>
+			</div>
+		</section>
+	);
+}
+
 export function ServicePlans({ audience = "owner" }: AudienceProps) {
 	const workshop = audience === "workshop";
 	const salesHref = contactHref(
@@ -1243,12 +1320,12 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 					id="precios-title"
 					title={
 						workshop
-							? "Empezá sin fricción. Crecé a tu ritmo."
+							? "Empezá gratis en el piloto. Crecé a tu ritmo."
 							: "Un servicio gratis para cuidar tu carro."
 					}
 				>
 					{workshop
-						? "Sin contratos forzosos ni instalaciones complicadas. Probá Kilora con tu equipo hoy y te acompañamos a poner en orden tus primeras órdenes y plantillas."
+						? "Sin contratos forzosos ni tarjeta de crédito. El acceso piloto para talleres independientes es de $0 USD al mes; si necesitás puesta en marcha guiada o varias sucursales, cotizamos según tu equipo."
 						: "Creá tu cuenta sin tarjeta y guardá todos los servicios de tus carros. Los talleres financian sus herramientas profesionales."}
 				</SectionHead>
 
@@ -1257,18 +1334,22 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 						<div className="reveal flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8">
 							<div className="flex items-center justify-between gap-3">
 								<p className="font-mono text-[11px] uppercase tracking-widest text-seal">
-									Taller independiente
+									Taller independiente · Piloto
 								</p>
-								<span className="rounded-full bg-seal-soft px-2.5 py-0.5 text-xs font-semibold text-seal">
-									Sin tarjeta
+								<span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold text-ok">
+									Gratis en piloto
 								</span>
 							</div>
-							<p className="mt-4 font-display text-3xl font-bold tracking-tight">
-								Acceso inicial
+							<p className="mt-4 font-display text-4xl font-bold tracking-tight tabular-nums">
+								$0{" "}
+								<span className="font-sans text-base font-normal text-ink-3">
+									USD / mes · durante el piloto
+								</span>
 							</p>
 							<p className="mt-2 text-sm leading-relaxed text-ink-2">
-								Todo lo necesario para digitalizar tu recepción, cotizaciones y
-								seguimiento desde el primer día.
+								Acceso completo para talleres en el programa piloto inicial, sin
+								tarjeta ni permanencia. Digitalizá recepción, cotizaciones y
+								seguimiento desde hoy.
 							</p>
 							<ul className="mt-6 flex-1 space-y-2.5 border-t pt-6 text-sm text-ink-2">
 								{[
@@ -1292,29 +1373,38 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 								search={{ redirect: "/onboarding" }}
 								className={`${buttonVariants({ size: "lg" })} mt-8 w-full`}
 							>
-								Empezar con mi taller
+								Empezar gratis con mi taller
 								<ArrowRight />
 							</Link>
 						</div>
 
 						<div className="reveal flex flex-col rounded-lg border bg-card p-6 md:p-8">
-							<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
-								Multi-sucursal y flotas
-							</p>
+							<div className="flex items-center justify-between gap-3">
+								<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+									Multi-sucursal y acompañamiento
+								</p>
+								<span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-ink-2">
+									Por sucursal
+								</span>
+							</div>
 							<p className="mt-4 font-display text-3xl font-bold tracking-tight">
-								Acompañamiento a medida
+								Implementación guiada
 							</p>
-							<p className="mt-2 text-sm leading-relaxed text-ink-2">
-								Para talleres con varias sucursales o equipos grandes que
-								quieren arrancar con acompañamiento directo.
+							<p className="mt-1 font-mono text-xs text-ink-3">
+								Cotización según sucursales y tamaño del equipo
+							</p>
+							<p className="mt-3 text-sm leading-relaxed text-ink-2">
+								Para talleres con varias sucursales o equipos que quieren
+								arrancar con carga de plantillas, configuración de roles y
+								acompañamiento directo en El Salvador.
 							</p>
 							<ul className="mt-6 flex-1 space-y-2.5 border-t pt-6 text-sm text-ink-2">
 								{[
 									"Todo lo incluido en Taller independiente",
 									"Múltiples sucursales y permisos por rol (admin, recepción, mecánico)",
 									"Bitácora de auditoría completa por miembro",
-									"Sesión guiada de configuración y carga de plantillas",
-									"Canal directo de soporte en El Salvador",
+									"Sesión guiada de configuración y carga inicial de plantillas",
+									"Canal directo de soporte y capacitación en El Salvador",
 								].map((item) => (
 									<li key={item} className="flex items-start gap-2.5">
 										<Check
@@ -1327,12 +1417,18 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 							</ul>
 							<a
 								href={salesHref}
-								target={CONTACT_WHATSAPP ? "_blank" : undefined}
-								rel={CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
+								target={HAS_CONTACT_WHATSAPP ? "_blank" : undefined}
+								rel={HAS_CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
 								className={`${buttonVariants({ size: "lg", variant: "outline" })} mt-8 w-full`}
 							>
-								<MessageCircle className="size-4" />
-								Hablar con el equipo
+								{HAS_CONTACT_WHATSAPP ? (
+									<MessageCircle className="size-4" aria-hidden="true" />
+								) : (
+									<Mail className="size-4" aria-hidden="true" />
+								)}
+								{HAS_CONTACT_WHATSAPP
+									? "Escribir por WhatsApp"
+									: "Escribir por correo"}
 							</a>
 						</div>
 					</div>
@@ -1530,15 +1626,29 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 						{workshop ? "Empezar con mi taller" : "Crear mi historial gratis"}
 						<ArrowRight />
 					</Link>
+					<Link
+						to="/login"
+						search={{ redirect: workshop ? "/taller" : undefined }}
+						className={buttonVariants({ size: "lg", variant: "outline" })}
+					>
+						<Play className="size-4" aria-hidden="true" />
+						Explorar demo interactiva
+					</Link>
 					{workshop && (
 						<a
 							href={demoHref}
-							target={CONTACT_WHATSAPP ? "_blank" : undefined}
-							rel={CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
-							className={buttonVariants({ size: "lg", variant: "outline" })}
+							target={HAS_CONTACT_WHATSAPP ? "_blank" : undefined}
+							rel={HAS_CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
+							className={buttonVariants({ size: "lg", variant: "ghost" })}
 						>
-							<MessageCircle className="size-4" />
-							Hablar con el equipo
+							{HAS_CONTACT_WHATSAPP ? (
+								<MessageCircle className="size-4" aria-hidden="true" />
+							) : (
+								<Mail className="size-4" aria-hidden="true" />
+							)}
+							{HAS_CONTACT_WHATSAPP
+								? "Escribir por WhatsApp"
+								: "Escribir por correo"}
 						</a>
 					)}
 				</div>
@@ -1549,10 +1659,12 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 
 export function LandingFooter({ audience = "owner" }: AudienceProps) {
 	const workshop = audience === "workshop";
-	const supportHref = contactHref(
-		"Soporte · Kilora",
-		"Hola equipo de Kilora, tengo una consulta sobre el servicio.",
-	);
+	const whatsappSupportHref = HAS_CONTACT_WHATSAPP
+		? contactHref(
+				"Soporte · Kilora",
+				"Hola equipo de Kilora, tengo una consulta sobre el servicio.",
+			)
+		: null;
 	return (
 		<footer>
 			<div className="frame px-5 py-12 md:px-8">
@@ -1636,11 +1748,25 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 							Soporte y legal
 						</p>
 						<ul className="mt-3 space-y-2 text-sm text-ink-2">
+							{whatsappSupportHref && (
+								<li>
+									<a
+										href={whatsappSupportHref}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="inline-flex items-center gap-1.5 hover:text-foreground"
+									>
+										<MessageCircle
+											className="size-3.5 text-ink-3"
+											aria-hidden="true"
+										/>
+										Escribir por WhatsApp
+									</a>
+								</li>
+							)}
 							<li>
 								<a
-									href={supportHref}
-									target={CONTACT_WHATSAPP ? "_blank" : undefined}
-									rel={CONTACT_WHATSAPP ? "noopener noreferrer" : undefined}
+									href={`mailto:${CONTACT_EMAIL}`}
 									className="inline-flex items-center gap-1.5 hover:text-foreground"
 								>
 									<Mail className="size-3.5 text-ink-3" aria-hidden="true" />
