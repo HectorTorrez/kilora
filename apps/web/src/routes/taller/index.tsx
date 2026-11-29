@@ -72,6 +72,7 @@ function DashboardPage() {
 	const { me } = useTallerContext();
 	const [mobileStatus, setMobileStatus] =
 		useState<S["WorkOrderStatus"]>("recibido");
+	const [showAllRecs, setShowAllRecs] = useState(false);
 	const orders = useQuery({
 		...ordersQuery(workshopID, undefined, activeBranch || undefined),
 		enabled: !!workshopID,
@@ -378,28 +379,45 @@ function DashboardPage() {
 							description="Registrá recomendaciones desde la orden o la ficha del vehículo."
 						/>
 					) : (
-						<ul className="divide-y">
-							{pendingRecs.slice(0, 5).map(({ rec, level }) => (
-								<li key={rec.id}>
-									<Link
-										to="/taller/vehiculos/$vehicleId"
-										params={{ vehicleId: rec.vehicle_id }}
-										className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
+						<>
+							<ul className="divide-y">
+								{(showAllRecs ? pendingRecs : pendingRecs.slice(0, 5)).map(
+									({ rec, level }) => (
+										<li key={rec.id}>
+											<Link
+												to="/taller/vehiculos/$vehicleId"
+												params={{ vehicleId: rec.vehicle_id }}
+												className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
+											>
+												<Plate value={rec.plate} />
+												<div className="min-w-0 flex-1">
+													<p className="truncate text-[13px] font-medium">
+														{rec.description}
+													</p>
+													<p className="truncate font-mono text-xs text-ink-3">
+														{dueText(rec)}
+													</p>
+												</div>
+												<UrgencyBadge value={level} />
+											</Link>
+										</li>
+									),
+								)}
+							</ul>
+							{pendingRecs.length > 5 && (
+								<div className="border-t px-4 py-2.5 sm:px-5">
+									<button
+										type="button"
+										onClick={() => setShowAllRecs((v) => !v)}
+										className="text-xs font-semibold text-seal hover:underline"
 									>
-										<Plate value={rec.plate} />
-										<div className="min-w-0 flex-1">
-											<p className="truncate text-[13px] font-medium">
-												{rec.description}
-											</p>
-											<p className="truncate font-mono text-xs text-ink-3">
-												{dueText(rec)}
-											</p>
-										</div>
-										<UrgencyBadge value={level} />
-									</Link>
-								</li>
-							))}
-						</ul>
+										{showAllRecs
+											? "Mostrar menos"
+											: `Ver las ${pendingRecs.length} recomendaciones`}
+									</button>
+								</div>
+							)}
+						</>
 					)}
 				</SectionCard>
 				<SectionCard
@@ -407,6 +425,16 @@ function DashboardPage() {
 					id="por-vincular"
 					title="Clientes por vincular"
 					description="Invitá al propietario para que vea el historial desde su celular."
+					actions={
+						provisional.length > 5 ? (
+							<Button asChild variant="ghost" size="sm">
+								<Link to="/taller/vehiculos" search={{ estado: "provisional" }}>
+									Ver todos ({provisional.length})
+									<ArrowRight className="size-3.5" />
+								</Link>
+							</Button>
+						) : undefined
+					}
 					bodyClassName="p-0 sm:p-0"
 				>
 					{loading ? (

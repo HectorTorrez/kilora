@@ -1,8 +1,8 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { FileText, LayoutTemplate, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	type DateRange,
 	DateRangeFilter,
@@ -42,9 +42,46 @@ import {
 } from "@/features/taller/session";
 import { quoteOutcomeLabels } from "@/lib/domain";
 import { date, money, quoteCode, shortDate } from "@/lib/format";
-import { useListPage } from "@/lib/pagination";
+import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { cn } from "@/lib/utils";
+
+type Outcome = components["schemas"]["CounterQuote"]["outcome"];
+const outcomeValues: Outcome[] = [
+	"pendiente",
+	"acepto",
+	"rechazo",
+	"no_respondio",
+];
 
 export const Route = createFileRoute("/taller/cotizaciones/")({
+	validateSearch: (
+		search: Record<string, unknown>,
+	): {
+		q?: string;
+		estado?: string;
+		desde?: string;
+		hasta?: string;
+		pagina?: number;
+	} => {
+		const values = String(search.estado ?? "")
+			.split(",")
+			.filter((v): v is Outcome => outcomeValues.includes(v as Outcome));
+		const day = (v: unknown) =>
+			typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined;
+		const q =
+			typeof search.q === "string" && search.q.trim() ? search.q : undefined;
+		const rawPage = Number(search.pagina);
+		const pagina =
+			Number.isInteger(rawPage) && rawPage > 1 ? rawPage : undefined;
+		return {
+			q,
+			estado: values.length ? values.join(",") : undefined,
+			desde: day(search.desde),
+			hasta: day(search.hasta),
+			pagina,
+		};
+	},
 	loader: async ({ context }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
 		return context.queryClient.ensureQueryData(counterQuotesQuery(workshopID));
@@ -52,7 +89,6 @@ export const Route = createFileRoute("/taller/cotizaciones/")({
 	component: QuotesPage,
 });
 
-type Outcome = components["schemas"]["CounterQuote"]["outcome"];
 type Row = components["schemas"]["CounterQuoteSummary"];
 
 function vehicleName(row: Row) {
@@ -65,15 +101,60 @@ function QuotesPage() {
 	const workshopID = useWorkshopId();
 	const canWrite = useCanWriteWorkshop();
 	const initial = Route.useLoaderData();
+	const { q: urlQ, estado, desde, hasta, pagina } = Route.useSearch();
+	const navigate = useNavigate({ from: "/taller/cotizaciones/" });
 	const { me } = useTallerContext();
-	const [q, setQ] = useState("");
-	const [outcomes, setOutcomes] = useState<Outcome[]>([]);
-	const [range, setRange] = useState<DateRange>({});
-	const { page, offset, setPage } = useListPage(
-		JSON.stringify([workshopID, q.trim(), outcomes, range]),
-	);
+	const [query, setQuery] = useState(urlQ ?? "");
+	const debouncedQuery = useDebouncedValue(query, 250);
+	const q = debouncedQuery.trim();
+	const outcomes = (estado ? estado.split(",") : []) as Outcome[];
+	const range: DateRange = { from: desde, to: hasta };
+	const page = pagina ?? 1;
+	const offset = (page - 1) * LIST_PAGE_SIZE;
+
+	useEffect(() => {
+		setQuery(urlQ ?? "");
+	}, [urlQ]);
+
+	useEffect(() => {
+		const nextQ = debouncedQuery.trim() || undefined;
+		if (nextQ === urlQ) return;
+		void navigate({
+			search: (prev) => ({ ...prev, q: nextQ, pagina: undefined }),
+			replace: true,
+		});
+	}, [debouncedQuery, urlQ, navigate]);
+
+	const setPage = (nextPage: number) =>
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				pagina: nextPage > 1 ? nextPage : undefined,
+			}),
+			replace: true,
+		});
+	const setOutcomes = (values: Outcome[]) =>
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				estado: values.length ? values.join(",") : undefined,
+				pagina: undefined,
+			}),
+			replace: true,
+		});
+	const setRange = (next: DateRange) =>
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				desde: next.from,
+				hasta: next.to,
+				pagina: undefined,
+			}),
+			replace: true,
+		});
+
 	const { data, isLoading, error, isFetching } = useQuery({
-		...counterQuotesQuery(workshopID, q.trim(), outcomes, offset, range),
+		...counterQuotesQuery(workshopID, q, outcomes, offset, range),
 		initialData:
 			!q &&
 			!outcomes.length &&
@@ -93,12 +174,14 @@ function QuotesPage() {
 		created: (r) => r.created_at,
 	});
 	const filtering =
-		q.trim() !== "" || outcomes.length > 0 || !!range.from || !!range.to;
+		q !== "" || outcomes.length > 0 || !!range.from || !!range.to;
 	const clearFilters = () => {
-		setQ("");
-		setOutcomes([]);
-		setRange({});
+		setQuery("");
+		void navigate({ search: {}, replace: true });
 	};
+	const totalCounts = data
+		? outcomeValues.reduce((sum, s) => sum + (data.counts[s] ?? 0), 0)
+		: undefined;
 	return (
 		<PageBody>
 			<PageHeader
@@ -125,13 +208,64 @@ function QuotesPage() {
 				}
 			/>
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
+				<div
+					role="tablist"
+					aria-label="Filtrar cotizaciones por estado"
+					className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
+				>
+					<button
+						type="button"
+						role="tab"
+						aria-selected={outcomes.length === 0}
+						onClick={() => setOutcomes([])}
+						className={cn(
+							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+							outcomes.length === 0
+								? "border-seal bg-seal-soft font-semibold text-seal"
+								: "bg-card text-ink-2 hover:bg-secondary",
+						)}
+					>
+						Todas
+						{totalCounts !== undefined && (
+							<span className="font-mono text-[11px] opacity-80 tabular-nums">
+								{totalCounts}
+							</span>
+						)}
+					</button>
+					{outcomeValues.map((value) => {
+						const active = outcomes.length === 1 && outcomes[0] === value;
+						return (
+							<button
+								key={value}
+								type="button"
+								role="tab"
+								aria-selected={active}
+								onClick={() => setOutcomes(active ? [] : [value])}
+								className={cn(
+									"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+									active
+										? "border-seal bg-seal-soft font-semibold text-seal"
+										: "bg-card text-ink-2 hover:bg-secondary",
+								)}
+							>
+								<span
+									className={cn("size-2 rounded-full", outcomeDot(value))}
+								/>
+								{quoteOutcomeLabels[value]}
+								<span className="font-mono text-[11px] opacity-80 tabular-nums">
+									{data?.counts[value] ?? 0}
+								</span>
+							</button>
+						);
+					})}
+				</div>
 				<ListToolbar>
 					<SearchInput
 						containerClassName="min-w-[220px] flex-1 sm:max-w-sm"
 						aria-label="Buscar cotizaciones"
 						placeholder="Buscar por número, cliente, placa o teléfono"
-						value={q}
-						onChange={(event) => setQ(event.target.value)}
+						value={query}
+						onChange={(event) => setQuery(event.target.value)}
 					/>
 					<FacetFilter
 						label="Estado"

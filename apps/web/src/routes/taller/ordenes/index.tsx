@@ -2,7 +2,7 @@ import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ClipboardList, Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	type DateRange,
 	DateRangeFilter,
@@ -38,7 +38,9 @@ import {
 	useWorkshopId,
 } from "@/features/taller/session";
 import { date, shortDate, statusLabel } from "@/lib/format";
-import { useListPage } from "@/lib/pagination";
+import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { cn } from "@/lib/utils";
 
 type Status = components["schemas"]["WorkOrderStatus"];
 const statusValues: Status[] = [
@@ -53,16 +55,29 @@ export const Route = createFileRoute("/taller/ordenes/")({
 	// ?estado=recibido,diagnostico: uno o varios estados separados por coma.
 	validateSearch: (
 		search: Record<string, unknown>,
-	): { estado?: string; desde?: string; hasta?: string } => {
+	): {
+		q?: string;
+		estado?: string;
+		desde?: string;
+		hasta?: string;
+		pagina?: number;
+	} => {
 		const values = String(search.estado ?? "")
 			.split(",")
 			.filter((v): v is Status => statusValues.includes(v as Status));
 		const day = (v: unknown) =>
 			typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined;
+		const q =
+			typeof search.q === "string" && search.q.trim() ? search.q : undefined;
+		const rawPage = Number(search.pagina);
+		const pagina =
+			Number.isInteger(rawPage) && rawPage > 1 ? rawPage : undefined;
 		return {
+			q,
 			estado: values.length ? values.join(",") : undefined,
 			desde: day(search.desde),
 			hasta: day(search.hasta),
+			pagina,
 		};
 	},
 	loader: async ({ context }) => {
@@ -75,19 +90,42 @@ export const Route = createFileRoute("/taller/ordenes/")({
 function OrdersPage() {
 	const workshopID = useWorkshopId();
 	const initial = Route.useLoaderData();
-	const { estado, desde, hasta } = Route.useSearch();
+	const { q: urlQ, estado, desde, hasta, pagina } = Route.useSearch();
 	const range = { from: desde, to: hasta };
 	const statuses = (estado ? estado.split(",") : []) as Status[];
+	const page = pagina ?? 1;
+	const offset = (page - 1) * LIST_PAGE_SIZE;
 	const navigate = useNavigate({ from: "/taller/ordenes/" });
 	const { me } = useTallerContext();
 	const canWrite = useCanWriteWorkshop();
 	const branches = me.memberships.filter((m) => m.workshop_id === workshopID);
 	const { id: branch, setId: setBranch } = useActiveBranch();
-	const [query, setQuery] = useState("");
-	const q = query.trim().toLowerCase();
-	const { page, offset, setPage } = useListPage(
-		JSON.stringify([workshopID, q, estado, branch, desde, hasta]),
-	);
+	const [query, setQuery] = useState(urlQ ?? "");
+	const debouncedQuery = useDebouncedValue(query, 250);
+	const q = debouncedQuery.trim().toLowerCase();
+
+	useEffect(() => {
+		setQuery(urlQ ?? "");
+	}, [urlQ]);
+
+	useEffect(() => {
+		const nextQ = debouncedQuery.trim() || undefined;
+		if (nextQ === urlQ) return;
+		void navigate({
+			search: (prev) => ({ ...prev, q: nextQ, pagina: undefined }),
+			replace: true,
+		});
+	}, [debouncedQuery, urlQ, navigate]);
+
+	const setPage = (nextPage: number) =>
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				pagina: nextPage > 1 ? nextPage : undefined,
+			}),
+			replace: true,
+		});
+
 	const { data, isLoading, error, isFetching } = useQuery({
 		...ordersPageQuery(
 			workshopID,
@@ -120,12 +158,18 @@ function OrdersPage() {
 			search: (prev) => ({
 				...prev,
 				estado: values.length ? values.join(",") : undefined,
+				pagina: undefined,
 			}),
 			replace: true,
 		});
 	const setRange = (next: DateRange) =>
 		navigate({
-			search: (prev) => ({ ...prev, desde: next.from, hasta: next.to }),
+			search: (prev) => ({
+				...prev,
+				desde: next.from,
+				hasta: next.to,
+				pagina: undefined,
+			}),
 			replace: true,
 		});
 	const filtering = !!q || statuses.length > 0 || !!desde || !!hasta;
@@ -134,6 +178,9 @@ function OrdersPage() {
 		setQuery("");
 		navigate({ search: {}, replace: true });
 	};
+	const totalCounts = data
+		? statusValues.reduce((sum, s) => sum + (data.counts[s] ?? 0), 0)
+		: undefined;
 	return (
 		<PageBody>
 			<PageHeader
@@ -153,6 +200,55 @@ function OrdersPage() {
 			/>
 
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
+				<div
+					role="tablist"
+					aria-label="Filtrar órdenes por estado"
+					className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
+				>
+					<button
+						type="button"
+						role="tab"
+						aria-selected={statuses.length === 0}
+						onClick={() => void setStatuses([])}
+						className={cn(
+							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+							statuses.length === 0
+								? "border-seal bg-seal-soft font-semibold text-seal"
+								: "bg-card text-ink-2 hover:bg-secondary",
+						)}
+					>
+						Todas
+						{totalCounts !== undefined && (
+							<span className="font-mono text-[11px] opacity-80 tabular-nums">
+								{totalCounts}
+							</span>
+						)}
+					</button>
+					{statusValues.map((value) => {
+						const active = statuses.length === 1 && statuses[0] === value;
+						return (
+							<button
+								key={value}
+								type="button"
+								role="tab"
+								aria-selected={active}
+								onClick={() => void setStatuses(active ? [] : [value])}
+								className={cn(
+									"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+									active
+										? "border-seal bg-seal-soft font-semibold text-seal"
+										: "bg-card text-ink-2 hover:bg-secondary",
+								)}
+							>
+								<span className={cn("size-2 rounded-full", orderDot(value))} />
+								{statusLabel(value)}
+								<span className="font-mono text-[11px] opacity-80 tabular-nums">
+									{data?.counts[value] ?? 0}
+								</span>
+							</button>
+						);
+					})}
+				</div>
 				<ListToolbar>
 					<SearchInput
 						containerClassName="min-w-[220px] flex-1 sm:max-w-sm"

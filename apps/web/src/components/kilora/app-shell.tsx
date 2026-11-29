@@ -9,14 +9,22 @@ import {
 	ClipboardList,
 	FileText,
 	LayoutDashboard,
+	LayoutTemplate,
 	LogOut,
 	MapPin,
 	Menu,
+	Monitor,
+	Moon,
+	PanelLeftClose,
+	PanelLeftOpen,
 	Plus,
+	Search,
 	ShieldCheck,
+	Sun,
 	UserRound,
 	Users,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { type ReactNode, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -38,6 +46,7 @@ import {
 	requiredText,
 	workshopName,
 } from "@/components/kilora/form-schemas";
+import { TallerCommand } from "@/components/kilora/taller-command";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -55,6 +64,11 @@ import {
 	SheetTitle,
 } from "@/components/ui/sheet";
 import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
 	BranchProvider,
 	useTallerContext,
 	WorkshopProvider,
@@ -67,6 +81,7 @@ type NavItem = {
 		| "/taller"
 		| "/taller/ordenes"
 		| "/taller/cotizaciones"
+		| "/taller/cotizaciones/plantillas"
 		| "/taller/vehiculos"
 		| "/taller/clientes"
 		| "/taller/configuracion"
@@ -74,6 +89,7 @@ type NavItem = {
 	label: string;
 	icon: typeof Car;
 	exact?: boolean;
+	excludePrefix?: string;
 	adminOnly?: boolean;
 };
 
@@ -83,7 +99,17 @@ const sections: { label: string; items: NavItem[] }[] = [
 		items: [
 			{ to: "/taller", label: "Resumen", icon: LayoutDashboard, exact: true },
 			{ to: "/taller/ordenes", label: "Órdenes", icon: ClipboardList },
-			{ to: "/taller/cotizaciones", label: "Cotizaciones", icon: FileText },
+			{
+				to: "/taller/cotizaciones",
+				label: "Cotizaciones",
+				icon: FileText,
+				excludePrefix: "/taller/cotizaciones/plantillas",
+			},
+			{
+				to: "/taller/cotizaciones/plantillas",
+				label: "Plantillas",
+				icon: LayoutTemplate,
+			},
 			{ to: "/taller/vehiculos", label: "Vehículos", icon: Car },
 			{ to: "/taller/clientes", label: "Clientes", icon: Users },
 		],
@@ -112,10 +138,17 @@ function useIsActive() {
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
 	});
-	return (to: string, exact?: boolean) =>
-		exact
+	return (to: string, exact?: boolean, excludePrefix?: string) => {
+		if (
+			excludePrefix &&
+			(pathname === excludePrefix || pathname.startsWith(`${excludePrefix}/`))
+		) {
+			return false;
+		}
+		return exact
 			? pathname === to || pathname === `${to}/`
 			: pathname === to || pathname.startsWith(`${to}/`);
+	};
 }
 
 const initials = (name: string) =>
@@ -133,14 +166,27 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const [selected, setSelected] = useState("");
 	const [mobileOpen, setMobileOpen] = useState(false);
+	const [commandOpen, setCommandOpen] = useState(false);
+	const [collapsed, setCollapsed] = useState(false);
 
 	useEffect(() => {
 		try {
 			setSelected(localStorage.getItem(`kilora-workshop-${me.user.id}`) ?? "");
+			setCollapsed(localStorage.getItem("kilora-sidebar-collapsed") === "1");
 		} catch {
 			setSelected("");
 		}
 	}, [me.user.id]);
+
+	const toggleCollapsed = () => {
+		setCollapsed((prev) => {
+			const next = !prev;
+			try {
+				localStorage.setItem("kilora-sidebar-collapsed", next ? "1" : "0");
+			} catch {}
+			return next;
+		});
+	};
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: close the drawer on navigation.
 	useEffect(() => setMobileOpen(false), [pathname]);
@@ -244,37 +290,45 @@ export function AppShell({ children }: { children: ReactNode }) {
 		}
 	};
 
-	const sidebar = (
-		<SidebarContent
-			workshopName={active?.workshop_name ?? ""}
-			branchName={
-				activeBranch?.name ??
-				(activeOption && activeOption.branches > 1
-					? `Todas las sucursales (${activeOption.branches})`
-					: (active?.branch_name ?? ""))
-			}
-			branches={branches}
-			activeBranch={activeBranchID}
-			onSelectBranch={selectBranch}
-			workshops={workshops}
-			activeWorkshop={active?.workshop_id ?? ""}
-			onSelectWorkshop={selectWorkshop}
-			userName={me.user.full_name}
-			userEmail={me.user.email}
-			role={roleLabel[effectiveRole] ?? effectiveRole}
-			canWrite={canWrite}
-			isAdmin={me.memberships.some(
-				(m) => m.workshop_id === active?.workshop_id && m.role === "admin",
-			)}
-			onSignOut={signOut}
-			signingOut={logout.isPending}
-		/>
+	const isAdmin = me.memberships.some(
+		(m) => m.workshop_id === active?.workshop_id && m.role === "admin",
 	);
+	const sidebarProps = {
+		workshopName: active?.workshop_name ?? "",
+		branchName:
+			activeBranch?.name ??
+			(activeOption && activeOption.branches > 1
+				? `Todas las sucursales (${activeOption.branches})`
+				: (active?.branch_name ?? "")),
+		branches,
+		activeBranch: activeBranchID,
+		onSelectBranch: selectBranch,
+		workshops,
+		activeWorkshop: active?.workshop_id ?? "",
+		onSelectWorkshop: selectWorkshop,
+		userName: me.user.full_name,
+		userEmail: me.user.email,
+		role: roleLabel[effectiveRole] ?? effectiveRole,
+		canWrite,
+		isAdmin,
+		onSignOut: signOut,
+		signingOut: logout.isPending,
+		onOpenSearch: () => setCommandOpen(true),
+	};
 
 	return (
 		<div className="kilora-app flex min-h-dvh bg-background">
-			<aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 border-r bg-card lg:block print:hidden">
-				{sidebar}
+			<aside
+				className={cn(
+					"sticky top-0 hidden h-dvh shrink-0 border-r bg-card transition-[width] duration-200 lg:block print:hidden",
+					collapsed ? "w-[68px]" : "w-[248px]",
+				)}
+			>
+				<SidebarContent
+					{...sidebarProps}
+					collapsed={collapsed}
+					onToggleCollapse={toggleCollapsed}
+				/>
 			</aside>
 
 			<Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -286,12 +340,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 					<SheetDescription className="sr-only">
 						Secciones del panel del taller
 					</SheetDescription>
-					{sidebar}
+					<SidebarContent {...sidebarProps} />
 				</SheetContent>
 			</Sheet>
 
 			<div className="flex min-w-0 flex-1 flex-col">
-				<header className="sticky top-0 z-30 flex h-14 items-center gap-2.5 border-b bg-card/90 px-3 backdrop-blur sm:px-4 lg:hidden print:hidden">
+				<header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur sm:px-4 lg:hidden print:hidden">
 					<Button
 						variant="ghost"
 						size="icon"
@@ -318,6 +372,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 							{active?.workshop_name}
 						</p>
 					</div>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						aria-label="Búsqueda rápida"
+						onClick={() => setCommandOpen(true)}
+					>
+						<Search className="size-4.5" />
+					</Button>
 					{canWrite && (
 						<Button asChild size="sm" className="shrink-0">
 							<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
@@ -339,6 +402,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 					</BranchProvider>
 				</WorkshopProvider>
 				<MobileBottomNav onOpenMenu={() => setMobileOpen(true)} />
+				<TallerCommand
+					open={commandOpen}
+					onOpenChange={setCommandOpen}
+					workshopID={activeWorkshopID}
+					activeBranch={activeBranchID}
+					branches={branches}
+					onSelectBranch={selectBranch}
+					canWrite={canWrite}
+					isAdmin={isAdmin}
+				/>
 				<AssistantChat
 					key={JSON.stringify([me.user.id, activeWorkshopID, activeBranchID])}
 					userID={me.user.id}
@@ -420,6 +493,9 @@ function SidebarContent({
 	isAdmin,
 	onSignOut,
 	signingOut,
+	onOpenSearch,
+	collapsed = false,
+	onToggleCollapse,
 }: {
 	workshopName: string;
 	branchName: string;
@@ -436,21 +512,66 @@ function SidebarContent({
 	isAdmin: boolean;
 	onSignOut: () => void;
 	signingOut: boolean;
+	onOpenSearch: () => void;
+	collapsed?: boolean;
+	onToggleCollapse?: () => void;
 }) {
 	const isActive = useIsActive();
+	const { theme, setTheme } = useTheme();
 	return (
-		<div className="flex h-full flex-col gap-5 px-3 pt-5 pb-3">
+		<div
+			className={cn(
+				"flex h-full flex-col gap-4 pt-5 pb-3",
+				collapsed ? "px-2" : "px-3",
+			)}
+		>
 			{/* En el menú móvil, deja lugar al botón de cerrar de la hoja. */}
-			<div className="flex items-center justify-between px-2 in-data-[slot=sheet-content]:pr-9">
-				<Link
-					to="/taller"
-					className="font-display text-[18px] font-bold tracking-[0.22em]"
-				>
-					KILORA
-				</Link>
-				<span className="rounded bg-seal-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-seal uppercase">
-					Taller
-				</span>
+			<div
+				className={cn(
+					"flex items-center gap-2 in-data-[slot=sheet-content]:pr-9",
+					collapsed ? "justify-center px-0" : "justify-between px-2",
+				)}
+			>
+				{!collapsed && (
+					<div className="flex items-center gap-2">
+						<Link
+							to="/taller"
+							className="font-display text-[18px] font-bold tracking-[0.22em]"
+						>
+							KILORA
+						</Link>
+						<span className="rounded bg-seal-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-seal uppercase">
+							Taller
+						</span>
+					</div>
+				)}
+				{onToggleCollapse && (
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								className="size-8 shrink-0 text-ink-3 hover:text-foreground"
+								aria-label={
+									collapsed
+										? "Expandir barra lateral"
+										: "Colapsar barra lateral"
+								}
+								onClick={onToggleCollapse}
+							>
+								{collapsed ? (
+									<PanelLeftOpen className="size-4" />
+								) : (
+									<PanelLeftClose className="size-4" />
+								)}
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent side="right">
+							{collapsed ? "Expandir menú" : "Colapsar menú"}
+						</TooltipContent>
+					</Tooltip>
+				)}
 			</div>
 
 			<WorkshopSwitcher
@@ -462,16 +583,65 @@ function SidebarContent({
 				workshops={workshops}
 				active={activeWorkshop}
 				onSelect={onSelectWorkshop}
+				collapsed={collapsed}
 			/>
 
-			{canWrite && (
-				<Button asChild className="w-full justify-start">
-					<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
-						<Plus className="size-4" />
-						Nueva orden
-					</Link>
-				</Button>
-			)}
+			<div className="flex flex-col gap-2">
+				{collapsed ? (
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								type="button"
+								variant="outline"
+								size="icon"
+								className="mx-auto size-9 text-ink-3"
+								aria-label="Búsqueda rápida (⌘K)"
+								onClick={onOpenSearch}
+							>
+								<Search className="size-4" />
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent side="right">Buscar… (⌘K)</TooltipContent>
+					</Tooltip>
+				) : (
+					<button
+						type="button"
+						onClick={onOpenSearch}
+						className="pressable flex h-9 w-full items-center gap-2 rounded-md border bg-background/60 px-2.5 text-left text-[13px] text-ink-3 hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					>
+						<Search className="size-3.5 shrink-0" aria-hidden="true" />
+						<span className="flex-1 truncate">Buscar…</span>
+						<kbd className="rounded border bg-card px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
+							⌘K
+						</kbd>
+					</button>
+				)}
+
+				{canWrite &&
+					(collapsed ? (
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button asChild size="icon" className="mx-auto size-9">
+									<Link
+										to="/taller/ordenes/nueva"
+										search={{ vehiculo: undefined }}
+										aria-label="Nueva orden"
+									>
+										<Plus className="size-4" />
+									</Link>
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent side="right">Nueva orden</TooltipContent>
+						</Tooltip>
+					) : (
+						<Button asChild className="w-full justify-start">
+							<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
+								<Plus className="size-4" />
+								Nueva orden
+							</Link>
+						</Button>
+					))}
+			</div>
 
 			<nav
 				className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain"
@@ -479,33 +649,54 @@ function SidebarContent({
 			>
 				{sections.map((section) => (
 					<div key={section.label}>
-						<p className="px-2.5 pb-1.5 font-mono text-[10.5px] tracking-widest text-ink-3 uppercase">
-							{section.label}
-						</p>
+						{!collapsed && (
+							<p className="px-2.5 pb-1.5 font-mono text-[10.5px] tracking-widest text-ink-3 uppercase">
+								{section.label}
+							</p>
+						)}
 						<ul className="flex flex-col gap-0.5">
 							{section.items
 								.filter((item) => !item.adminOnly || isAdmin)
 								.map((item) => {
-									const on = isActive(item.to, item.exact);
+									const on = isActive(item.to, item.exact, item.excludePrefix);
 									const Icon = item.icon;
+									const link = (
+										<Link
+											to={item.to}
+											aria-current={on ? "page" : undefined}
+											aria-label={collapsed ? item.label : undefined}
+											className={cn(
+												"pressable relative flex h-9 items-center rounded-md text-[13.5px] font-medium text-ink-2",
+												collapsed ? "justify-center px-0" : "gap-2.5 px-2.5",
+												"hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+												on &&
+													"bg-seal-soft font-semibold text-seal hover:bg-seal-soft hover:text-seal",
+											)}
+										>
+											{on && (
+												<span
+													className={cn(
+														"absolute top-2 bottom-2 w-[3px] rounded-r bg-seal",
+														collapsed ? "-left-2" : "-left-3",
+													)}
+												/>
+											)}
+											<Icon className="size-4 shrink-0" aria-hidden="true" />
+											{!collapsed && item.label}
+										</Link>
+									);
 									return (
 										<li key={item.to}>
-											<Link
-												to={item.to}
-												aria-current={on ? "page" : undefined}
-												className={cn(
-													"pressable relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium text-ink-2",
-													"hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-													on &&
-														"bg-seal-soft font-semibold text-seal hover:bg-seal-soft hover:text-seal",
-												)}
-											>
-												{on && (
-													<span className="absolute top-2 bottom-2 -left-3 w-[3px] rounded-r bg-seal" />
-												)}
-												<Icon className="size-4" aria-hidden="true" />
-												{item.label}
-											</Link>
+											{collapsed ? (
+												<Tooltip>
+													<TooltipTrigger asChild>{link}</TooltipTrigger>
+													<TooltipContent side="right">
+														{item.label}
+													</TooltipContent>
+												</Tooltip>
+											) : (
+												link
+											)}
 										</li>
 									);
 								})}
@@ -518,20 +709,28 @@ function SidebarContent({
 				<DropdownMenuTrigger asChild>
 					<button
 						type="button"
-						className="pressable flex w-full items-center gap-2.5 shrink-0 rounded-md border-t border-border p-2 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary"
+						aria-label={collapsed ? `${userName} (${role})` : undefined}
+						className={cn(
+							"pressable flex w-full shrink-0 items-center rounded-md border-t border-border p-2 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary",
+							collapsed ? "justify-center" : "gap-2.5",
+						)}
 					>
 						<span className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-semibold text-background">
 							{initials(userName)}
 						</span>
-						<span className="min-w-0 flex-1 leading-tight">
-							<span className="block truncate text-[13px] font-semibold">
-								{userName}
-							</span>
-							<span className="block truncate text-[11.5px] text-ink-3">
-								{role}
-							</span>
-						</span>
-						<ChevronsUpDown className="size-4 text-ink-3" />
+						{!collapsed && (
+							<>
+								<span className="min-w-0 flex-1 leading-tight">
+									<span className="block truncate text-[13px] font-semibold">
+										{userName}
+									</span>
+									<span className="block truncate text-[11.5px] text-ink-3">
+										{role}
+									</span>
+								</span>
+								<ChevronsUpDown className="size-4 text-ink-3" />
+							</>
+						)}
 					</button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent side="top" align="start" className="w-56">
@@ -539,6 +738,38 @@ function SidebarContent({
 						<p className="text-sm font-semibold">{userName}</p>
 						<p className="truncate text-xs text-ink-3">{userEmail}</p>
 					</DropdownMenuLabel>
+					<DropdownMenuSeparator />
+					<DropdownMenuLabel className="text-xs font-medium text-ink-3">
+						Apariencia
+					</DropdownMenuLabel>
+					<div className="grid grid-cols-3 gap-1 px-2 pb-1.5">
+						{(
+							[
+								["light", "Claro", Sun],
+								["dark", "Oscuro", Moon],
+								["system", "Auto", Monitor],
+							] as const
+						).map(([value, label, Icon]) => {
+							const activeTheme = (theme ?? "light") === value;
+							return (
+								<button
+									key={value}
+									type="button"
+									aria-pressed={activeTheme}
+									onClick={() => setTheme(value)}
+									className={cn(
+										"flex flex-col items-center gap-1 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
+										activeTheme
+											? "border-seal bg-seal-soft text-seal"
+											: "border-transparent bg-secondary/60 text-ink-2 hover:bg-secondary",
+									)}
+								>
+									<Icon className="size-3.5" aria-hidden="true" />
+									{label}
+								</button>
+							);
+						})}
+					</div>
 					<DropdownMenuSeparator />
 					<DropdownMenuItem asChild>
 						<Link to="/mis-vehiculos/cuenta">
@@ -584,6 +815,7 @@ function WorkshopSwitcher({
 	workshops,
 	active,
 	onSelect,
+	collapsed = false,
 }: {
 	name: string;
 	branch: string;
@@ -593,6 +825,7 @@ function WorkshopSwitcher({
 	workshops: WorkshopOption[];
 	active: string;
 	onSelect: (id: string) => void;
+	collapsed?: boolean;
 }) {
 	const [creating, setCreating] = useState(false);
 	return (
@@ -602,20 +835,28 @@ function WorkshopSwitcher({
 					<button
 						type="button"
 						aria-label={`Taller actual: ${name}, ${branch}. Cambiar de taller o sucursal`}
-						className="pressable flex w-full items-center gap-2.5 rounded-lg border bg-background/60 p-2 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-ring data-[state=open]:bg-secondary"
+						title={collapsed ? `${name} · ${branch}` : undefined}
+						className={cn(
+							"pressable flex w-full items-center rounded-lg border bg-background/60 p-2 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-ring data-[state=open]:bg-secondary",
+							collapsed ? "justify-center p-1.5" : "gap-2.5",
+						)}
 					>
 						<span className="grid size-8 shrink-0 place-items-center rounded-md bg-seal text-[11px] font-bold text-white">
 							{initials(name)}
 						</span>
-						<span className="min-w-0 flex-1 leading-tight">
-							<span className="block truncate text-[13px] font-semibold">
-								{name}
-							</span>
-							<span className="block truncate text-[11.5px] text-ink-3">
-								{branch}
-							</span>
-						</span>
-						<ChevronsUpDown className="size-4 shrink-0 text-ink-3" />
+						{!collapsed && (
+							<>
+								<span className="min-w-0 flex-1 leading-tight">
+									<span className="block truncate text-[13px] font-semibold">
+										{name}
+									</span>
+									<span className="block truncate text-[11.5px] text-ink-3">
+										{branch}
+									</span>
+								</span>
+								<ChevronsUpDown className="size-4 shrink-0 text-ink-3" />
+							</>
+						)}
 					</button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="start" className="w-64">

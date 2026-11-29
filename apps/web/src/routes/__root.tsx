@@ -7,6 +7,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { ThemeProvider } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -84,15 +85,22 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 	const { queryClient } = Route.useRouteContext();
 
 	return (
-		<html lang="es-SV">
+		<html lang="es-SV" suppressHydrationWarning>
 			<head>
 				<HeadContent />
 			</head>
 			<body className="antialiased" suppressHydrationWarning>
-				<QueryClientProvider client={queryClient}>
-					<TooltipProvider>{children}</TooltipProvider>
-					<Toaster richColors position="top-center" />
-				</QueryClientProvider>
+				<ThemeProvider
+					attribute="class"
+					defaultTheme="light"
+					enableSystem
+					disableTransitionOnChange
+				>
+					<QueryClientProvider client={queryClient}>
+						<TooltipProvider>{children}</TooltipProvider>
+						<Toaster richColors position="top-center" />
+					</QueryClientProvider>
+				</ThemeProvider>
 				<TanStackDevtools
 					config={{ position: "bottom-right" }}
 					plugins={[

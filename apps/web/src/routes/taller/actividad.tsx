@@ -14,14 +14,19 @@ import {
 	Users,
 	Wrench,
 } from "lucide-react";
+import { useState } from "react";
+import { ClearFilters, FacetFilter } from "@/components/kilora/facet-filter";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { QueryContent } from "@/components/kilora/query-content";
 import {
 	EmptyState,
+	ListToolbar,
 	PageBody,
 	PageHeader,
 } from "@/components/kilora/workshop-ui";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SearchInput } from "@/components/ui/search-input";
 import { useWorkshopId } from "@/features/taller/session";
 import { auditPageQuery } from "@/features/taller/team";
 import { date, TIME_ZONE } from "@/lib/format";
@@ -82,6 +87,21 @@ const icons: Record<string, typeof Car> = {
 	part: Wrench,
 };
 
+const entityLabels: Record<string, string> = {
+	work_order: "Órdenes",
+	quote: "Cotizaciones",
+	quote_template: "Plantillas",
+	vehicle: "Vehículos",
+	customer: "Clientes",
+	history_record: "Historial",
+	recommendation: "Recomendaciones",
+	invitation: "Invitaciones",
+	membership: "Equipo",
+	workshop: "Taller",
+	job: "Trabajos",
+	part: "Piezas",
+};
+
 const dayKey = (value: string) =>
 	new Intl.DateTimeFormat("es-SV", {
 		weekday: "long",
@@ -100,9 +120,26 @@ const time = (value: string) =>
 function ActivityPage() {
 	const workshopID = useWorkshopId();
 	const { page, offset, setPage } = useListPage(workshopID);
+	const [query, setQuery] = useState("");
+	const [entities, setEntities] = useState<string[]>([]);
 	const { data, isLoading, error, isFetching } = useQuery(
 		auditPageQuery(workshopID, offset),
 	);
+	const items = data?.items ?? [];
+	const q = query.trim().toLowerCase();
+	const filtered = items.filter((ev) => {
+		if (entities.length > 0 && !entities.includes(ev.entity)) return false;
+		if (!q) return true;
+		const actor = (ev.actor_name ?? "Sistema").toLowerCase();
+		const action = (actions[ev.action] ?? ev.action).toLowerCase();
+		return actor.includes(q) || action.includes(q);
+	});
+	const availableEntities = [...new Set(items.map((ev) => ev.entity))];
+	const filtering = !!q || entities.length > 0;
+	const clearFilters = () => {
+		setQuery("");
+		setEntities([]);
+	};
 	return (
 		<PageBody>
 			<PageHeader
@@ -111,6 +148,30 @@ function ActivityPage() {
 				description="Todo lo que hizo tu equipo, con autor y hora. Es un registro permanente: no se puede editar ni borrar."
 			/>
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
+				{items.length > 0 && (
+					<ListToolbar>
+						<SearchInput
+							containerClassName="min-w-[220px] flex-1 sm:max-w-sm"
+							aria-label="Filtrar eventos de esta página"
+							placeholder="Filtrar por persona o acción"
+							value={query}
+							onChange={(e) => setQuery(e.target.value)}
+						/>
+						{availableEntities.length > 1 && (
+							<FacetFilter
+								label="Sección"
+								selected={entities}
+								onChange={setEntities}
+								options={availableEntities.map((entity) => ({
+									value: entity,
+									label: entityLabels[entity] ?? entity,
+									count: items.filter((ev) => ev.entity === entity).length,
+								}))}
+							/>
+						)}
+						<ClearFilters show={filtering} onClear={clearFilters} />
+					</ListToolbar>
+				)}
 				<QueryContent
 					pending={isLoading}
 					error={
@@ -119,16 +180,31 @@ function ActivityPage() {
 							: error
 					}
 					errorClassName="m-4"
-					empty={!data?.items.length}
+					empty={!filtered.length}
 					emptyState={
 						<EmptyState
 							icon={ShieldCheck}
-							title="Sin actividad registrada"
-							description="Cada cambio sensible del taller aparecerá acá."
+							title={
+								filtering
+									? "Ningún evento coincide en esta página"
+									: "Sin actividad registrada"
+							}
+							description={
+								filtering
+									? "Probá con otro texto o quitá los filtros."
+									: "Cada cambio sensible del taller aparecerá acá."
+							}
+							action={
+								filtering ? (
+									<Button variant="outline" onClick={clearFilters}>
+										Quitar filtros
+									</Button>
+								) : undefined
+							}
 						/>
 					}
 				>
-					<AuditEvents events={data?.items ?? []} />
+					<AuditEvents events={filtered} />
 				</QueryContent>
 				<ListPagination
 					page={page}
@@ -138,6 +214,16 @@ function ActivityPage() {
 				/>
 			</Card>
 		</PageBody>
+	);
+}
+
+function isLinkable(ev: Event) {
+	return (
+		!!ev.entity_id &&
+		(ev.entity === "work_order" ||
+			ev.entity === "vehicle" ||
+			ev.entity === "quote" ||
+			ev.entity === "customer")
 	);
 }
 
@@ -179,8 +265,7 @@ function AuditEvents({ events }: { events: Event[] }) {
 									>
 										{time(ev.created_at)}
 									</time>
-									{ev.entity_id &&
-									(ev.entity === "work_order" || ev.entity === "vehicle") ? (
+									{isLinkable(ev) ? (
 										<ChevronRight
 											className="size-4 shrink-0 text-ink-3"
 											aria-hidden="true"
@@ -205,6 +290,22 @@ function AuditEvents({ events }: { events: Event[] }) {
 										<Link
 											to="/taller/vehiculos/$vehicleId"
 											params={{ vehicleId: ev.entity_id }}
+											className={`${row} hover:bg-secondary/60`}
+										>
+											{content}
+										</Link>
+									) : ev.entity === "quote" && ev.entity_id ? (
+										<Link
+											to="/taller/cotizaciones/$quoteId"
+											params={{ quoteId: ev.entity_id }}
+											className={`${row} hover:bg-secondary/60`}
+										>
+											{content}
+										</Link>
+									) : ev.entity === "customer" && ev.entity_id ? (
+										<Link
+											to="/taller/clientes/$customerId"
+											params={{ customerId: ev.entity_id }}
 											className={`${row} hover:bg-secondary/60`}
 										>
 											{content}
