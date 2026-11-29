@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Plus, Users } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CustomerForm } from "@/components/kilora/customer-form";
 import { ClearFilters } from "@/components/kilora/facet-filter";
 import { FormDialog } from "@/components/kilora/form-dialog";
@@ -30,22 +30,57 @@ import {
 import { customersPageQuery } from "@/features/taller/customers";
 import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { phone, shortDate } from "@/lib/format";
-import { useListPage } from "@/lib/pagination";
+import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 export const Route = createFileRoute("/taller/clientes/")({
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { q?: string; pagina?: number } => {
+		const q =
+			typeof search.q === "string" && search.q.trim() ? search.q : undefined;
+		const rawPage = Number(search.pagina);
+		const pagina =
+			Number.isInteger(rawPage) && rawPage > 1 ? rawPage : undefined;
+		return { q, pagina };
+	},
 	component: CustomersPage,
 });
 
 function CustomersPage() {
 	const workshopID = useWorkshopId();
 	const canWrite = useCanWriteWorkshop();
-	const navigate = useNavigate();
-	const [query, setQuery] = useState("");
+	const navigate = useNavigate({ from: "/taller/clientes/" });
+	const { q: urlQ, pagina } = Route.useSearch();
+	const [query, setQuery] = useState(urlQ ?? "");
+	const debouncedQuery = useDebouncedValue(query, 250);
 	const [open, setOpen] = useState(false);
-	const q = query.trim().toLowerCase().replace(/[\s-]/g, "");
-	const { page, offset, setPage } = useListPage(
-		JSON.stringify([workshopID, q]),
-	);
+	const q = debouncedQuery.trim().toLowerCase().replace(/[\s-]/g, "");
+	const page = pagina ?? 1;
+	const offset = (page - 1) * LIST_PAGE_SIZE;
+
+	useEffect(() => {
+		setQuery(urlQ ?? "");
+	}, [urlQ]);
+
+	useEffect(() => {
+		const nextQ = debouncedQuery.trim() || undefined;
+		if (nextQ === urlQ) return;
+		void navigate({
+			search: (prev) => ({ ...prev, q: nextQ, pagina: undefined }),
+			replace: true,
+		});
+	}, [debouncedQuery, urlQ, navigate]);
+
+	const setPage = (nextPage: number) =>
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				pagina: nextPage > 1 ? nextPage : undefined,
+			}),
+			replace: true,
+		});
+
 	const { data, isLoading, error, isFetching } = useQuery({
 		...customersPageQuery(workshopID, q, offset),
 		enabled: !!workshopID,
@@ -58,6 +93,10 @@ function CustomersPage() {
 	});
 	const openCustomer = (customerId: string) =>
 		navigate({ to: "/taller/clientes/$customerId", params: { customerId } });
+	const clearSearch = () => {
+		setQuery("");
+		void navigate({ search: {}, replace: true });
+	};
 
 	return (
 		<PageBody>
@@ -84,7 +123,7 @@ function CustomersPage() {
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
 					/>
-					<ClearFilters show={!!q} onClear={() => setQuery("")} />
+					<ClearFilters show={!!q} onClear={clearSearch} />
 				</ListToolbar>
 				<QueryContent
 					pending={isLoading}
@@ -109,7 +148,7 @@ function CustomersPage() {
 							}
 							action={
 								q ? (
-									<Button variant="outline" onClick={() => setQuery("")}>
+									<Button variant="outline" onClick={clearSearch}>
 										Quitar búsqueda
 									</Button>
 								) : canWrite ? (

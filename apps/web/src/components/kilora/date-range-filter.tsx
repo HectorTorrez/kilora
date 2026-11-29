@@ -95,7 +95,7 @@ export function DateRangeFilter({
 	const [draft, setDraft] = useState<PickerRange | undefined>();
 	const [twoMonths, setTwoMonths] = useState(false);
 	useEffect(() => {
-		const mq = window.matchMedia("(min-width: 640px)");
+		const mq = window.matchMedia("(min-width: 768px)");
 		const sync = () => setTwoMonths(mq.matches);
 		sync();
 		mq.addEventListener("change", sync);
@@ -142,10 +142,11 @@ export function DateRangeFilter({
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
-				className="w-auto max-w-[calc(100vw-1rem)] p-0"
+				collisionPadding={8}
+				className="max-h-(--radix-popover-content-available-height) w-[min(calc(100vw-1rem),20rem)] max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto p-0 md:w-auto"
 			>
-				<div className="flex flex-col sm:flex-row">
-					<ul className="flex gap-1 overflow-x-auto border-b p-2 sm:flex-col sm:border-r sm:border-b-0">
+				<div className="flex flex-col md:flex-row">
+					<ul className="flex flex-wrap gap-1.5 border-b p-2.5 md:flex-col md:flex-nowrap md:gap-1 md:border-r md:border-b-0 md:p-2">
 						{options.map((preset) => {
 							const on =
 								value.from === preset.range.from &&
@@ -157,8 +158,9 @@ export function DateRangeFilter({
 										aria-pressed={on}
 										onClick={() => apply(preset.range)}
 										className={cn(
-											"w-full rounded-sm px-2.5 py-1.5 text-left text-sm whitespace-nowrap hover:bg-accent",
-											on && "bg-seal-soft font-medium text-seal",
+											"rounded-md bg-secondary/70 px-2 py-1 text-left text-xs whitespace-nowrap transition-colors hover:bg-accent md:w-full md:rounded-sm md:bg-transparent md:px-2.5 md:py-1.5 md:text-sm",
+											on &&
+												"bg-seal-soft font-medium text-seal md:bg-seal-soft",
 										)}
 									>
 										{preset.label}
@@ -169,6 +171,7 @@ export function DateRangeFilter({
 					</ul>
 					<div className="min-w-0">
 						<Calendar
+							key={twoMonths ? "two" : "one"}
 							mode="range"
 							locale={es}
 							numberOfMonths={twoMonths ? 2 : 1}
@@ -180,13 +183,14 @@ export function DateRangeFilter({
 							disabled={{ after: today }}
 							endMonth={today}
 							selected={selected}
+							className="w-full md:w-fit"
 							onSelect={(range) => {
 								setDraft(range);
 								if (range?.from && range.to && draft?.from)
 									apply({ from: toISO(range.from), to: toISO(range.to) });
 							}}
 						/>
-						<div className="flex items-center justify-between gap-3 border-t px-3 py-2">
+						<div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2">
 							<p className="text-xs text-ink-3">
 								{draft?.from && !draft.to
 									? "Elegí la fecha final"
@@ -197,7 +201,7 @@ export function DateRangeFilter({
 											})
 										: "Elegí la fecha inicial y la final"}
 							</p>
-							<div className="flex gap-2">
+							<div className="flex shrink-0 gap-2">
 								{draft?.from && (
 									<Button
 										size="sm"

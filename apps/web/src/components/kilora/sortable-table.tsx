@@ -91,10 +91,10 @@ export function SortableHead<K extends string>({
 					onClick={() => onSort(sortKey)}
 					title={
 						dir === "asc"
-							? "Orden ascendente. Clic para descendente"
+							? "Orden ascendente en esta página. Clic para descendente"
 							: dir === "desc"
-								? "Orden descendente. Clic para quitar el orden"
-								: "Ordenar"
+								? "Orden descendente en esta página. Clic para quitar el orden"
+								: "Ordenar esta página"
 					}
 					className={cn(
 						"-mx-1.5 inline-flex items-center gap-1 rounded px-1.5 py-1 font-medium hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",

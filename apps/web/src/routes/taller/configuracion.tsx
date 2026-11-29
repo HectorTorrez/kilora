@@ -162,13 +162,30 @@ function SettingsPage() {
 									</p>
 								</div>
 							) : (
-								<div className="rounded-md border border-dashed p-3 text-[13px] text-ink-2">
-									<p className="font-semibold">Sin verificar</p>
-									<p className="mt-0.5 text-xs text-ink-3">
-										La verificación es manual: se confirma{" "}
-										{nitLabel(data?.workshop.nit)} y nombre comercial con una
-										llamada. El sello aparece en el historial de tus servicios.
-									</p>
+								<div className="space-y-3 rounded-md border border-dashed p-3 text-[13px] text-ink-2">
+									<div>
+										<p className="font-semibold">Sin verificar</p>
+										<p className="mt-0.5 text-xs text-ink-3">
+											La verificación es manual: se confirma{" "}
+											{nitLabel(data?.workshop.nit)} y nombre comercial con una
+											llamada. El sello aparece en el historial de tus
+											servicios.
+										</p>
+									</div>
+									{isAdmin && (
+										<Button asChild size="sm" variant="outline">
+											<a
+												href={`mailto:hola@kilora.app?subject=${encodeURIComponent(
+													`Verificación de taller: ${data?.workshop.name ?? ""}`,
+												)}&body=${encodeURIComponent(
+													`Hola equipo de Kilora,\n\nQuiero solicitar la verificación de mi taller:\n- Nombre: ${data?.workshop.name ?? ""}\n- ${nitLabel(data?.workshop.nit)}: ${data?.workshop.nit || "Por confirmar"}\n`,
+												)}`}
+											>
+												<BadgeCheck className="size-3.5" />
+												Solicitar verificación
+											</a>
+										</Button>
+									)}
 								</div>
 							)}
 						</div>
