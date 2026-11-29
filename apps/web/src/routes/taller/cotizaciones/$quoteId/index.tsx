@@ -5,6 +5,7 @@ import {
 	ArrowRight,
 	Check,
 	MessageCircle,
+	MoreHorizontal,
 	Pencil,
 	Printer,
 } from "lucide-react";
@@ -41,6 +42,12 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
 	Table,
@@ -55,7 +62,11 @@ import {
 	counterQuoteQuery,
 	rememberQuoteShare,
 } from "@/features/taller/quotes";
-import { useTallerContext, useWorkshopId } from "@/features/taller/session";
+import {
+	useCanWriteWorkshop,
+	useTallerContext,
+	useWorkshopId,
+} from "@/features/taller/session";
 import { api, unwrap } from "@/lib/api";
 import { date, day, money, phone, quoteCode } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
@@ -97,6 +108,7 @@ function QuoteDetailPage() {
 	const [confirm, setConfirm] = useState(false);
 	const [url, setUrl] = useState("");
 	const [shareError, setShareError] = useState<string | null>(null);
+	const canWrite = useCanWriteWorkshop(data?.branch_id);
 	if (isLoading) {
 		return (
 			<PageBody>
@@ -121,7 +133,7 @@ function QuoteDetailPage() {
 	}
 	const quote = data;
 	const converted = Boolean(quote.converted_order_id);
-	const editable = quote.outcome === "pendiente" && !converted;
+	const editable = canWrite && quote.outcome === "pendiente" && !converted;
 	const back = <BackLink to="/taller/cotizaciones">Cotizaciones</BackLink>;
 
 	if (editing && editable) {
@@ -176,15 +188,35 @@ function QuoteDetailPage() {
 				}
 				actions={
 					<>
-						<Button asChild variant="outline">
-							<Link
-								to="/taller/cotizaciones/$quoteId/imprimir"
-								params={{ quoteId: quote.id }}
-							>
-								<Printer className="size-4" />
-								Imprimir
-							</Link>
-						</Button>
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button
+									type="button"
+									variant="outline"
+									size="icon"
+									aria-label="Más acciones"
+								>
+									<MoreHorizontal className="size-4" />
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								<DropdownMenuItem asChild>
+									<Link
+										to="/taller/cotizaciones/$quoteId/imprimir"
+										params={{ quoteId: quote.id }}
+									>
+										<Printer />
+										Imprimir cotización
+									</Link>
+								</DropdownMenuItem>
+								{editable ? (
+									<DropdownMenuItem onSelect={() => setEditing(true)}>
+										<Pencil />
+										Editar cotización
+									</DropdownMenuItem>
+								) : null}
+							</DropdownMenuContent>
+						</DropdownMenu>
 						<Button
 							type="button"
 							variant="outline"
@@ -210,17 +242,7 @@ function QuoteDetailPage() {
 								setUrl(link);
 							}}
 						/>
-						{editable ? (
-							<Button
-								type="button"
-								variant="outline"
-								onClick={() => setEditing(true)}
-							>
-								<Pencil className="size-4" />
-								Editar
-							</Button>
-						) : null}
-						{quote.outcome !== "rechazo" && !converted ? (
+						{canWrite && quote.outcome !== "rechazo" && !converted ? (
 							<Button type="button" onClick={() => setConfirm(true)}>
 								<ArrowRight className="size-4" />
 								Convertir en orden
@@ -271,7 +293,7 @@ function QuoteDetailPage() {
 									sortKey="description"
 									sort={items.sort}
 									onSort={items.toggle}
-									className="pl-3 sm:pl-4 sm:pl-5"
+									className="pl-3 sm:pl-5"
 								>
 									Descripción
 								</SortableHead>
@@ -305,7 +327,7 @@ function QuoteDetailPage() {
 									sortKey="subtotal"
 									sort={items.sort}
 									onSort={items.toggle}
-									className="pr-3 sm:pr-4 text-right sm:pr-5"
+									className="pr-3 text-right sm:pr-5"
 									align="right"
 								>
 									Subtotal
@@ -316,10 +338,10 @@ function QuoteDetailPage() {
 							{items.rows.map((item, index) => (
 								<TableRow
 									// biome-ignore lint/suspicious/noArrayIndexKey: Los ítems no tienen id.
-									key={`${item.description}{item.brand && <span className="ml-1 text-ink-3">· {item.brand}</span>}-${index}`}
+									key={`${item.description}-${item.brand ?? ""}-${index}`}
 									className="hover:bg-transparent"
 								>
-									<TableCell className="pl-3 sm:pl-4 text-[13px] font-medium whitespace-normal sm:pl-5">
+									<TableCell className="pl-3 text-[13px] font-medium whitespace-normal sm:pl-5">
 										{item.description}
 										{item.brand && (
 											<span className="ml-1 text-ink-3">· {item.brand}</span>
@@ -334,7 +356,7 @@ function QuoteDetailPage() {
 									<TableCell className="text-right font-mono text-[13px] tabular-nums">
 										{money(item.unit_price)}
 									</TableCell>
-									<TableCell className="pr-3 sm:pr-4 text-right font-mono text-[13px] tabular-nums sm:pr-5">
+									<TableCell className="pr-3 text-right font-mono text-[13px] tabular-nums sm:pr-5">
 										{money(
 											formatCents(
 												lineCents(

@@ -57,7 +57,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { orderActions, orderQuery } from "@/features/taller/orders";
-import { useWorkshopId } from "@/features/taller/session";
+import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { vehicleQuery } from "@/features/taller/vehicles";
 import { categoryLabels } from "@/lib/domain";
 import { date, km as formatKm, money, phone, statusLabel } from "@/lib/format";
@@ -135,7 +135,9 @@ function OrderDetail({
 	const [cancelOpen, setCancelOpen] = useState(false);
 	const [editOpen, setEditOpen] = useState(false);
 	const nextStatus = next[order.status];
+	const canWrite = useCanWriteWorkshop(order.branch_id);
 	const closed = order.status === "listo" || order.status === "cancelado";
+	const locked = closed || !canWrite;
 	const step = flow.indexOf(order.status);
 
 	return (
@@ -176,7 +178,7 @@ function OrderDetail({
 								Hoja del mecánico
 							</Link>
 						</Button>
-						{!closed && (
+						{!locked && (
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
 									<Button
@@ -202,7 +204,7 @@ function OrderDetail({
 								</DropdownMenuContent>
 							</DropdownMenu>
 						)}
-						{nextStatus && (
+						{canWrite && nextStatus && (
 							<Button
 								loading={status.isPending}
 								disabled={status.isPending}
@@ -282,7 +284,7 @@ function OrderDetail({
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
 				<div className="min-w-0 space-y-6">
 					<OrderTrackingCard workshopID={workshopID} order={order} />
-					<JobsCard workshopID={workshopID} order={order} locked={closed} />
+					<JobsCard workshopID={workshopID} order={order} locked={locked} />
 					<OrderQuoteCard
 						workshopID={workshopID}
 						order={order}
@@ -299,7 +301,7 @@ function OrderDetail({
 					<SectionCard
 						title="Datos de la orden"
 						actions={
-							!closed && (
+							!locked && (
 								<Button
 									variant="ghost"
 									size="sm"
@@ -499,22 +501,25 @@ function JobsCard({
 								)}
 							</div>
 							{j.parts.length > 0 && (
-								<ul className="mt-3 space-y-1.5 border-l-2 pl-3">
+								<ul className="mt-3 space-y-2 border-l-2 pl-3 sm:space-y-1.5">
 									{j.parts.map((p) => (
 										<li
 											key={p.id}
-											className="flex items-center gap-3 text-[13px]"
+											className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] sm:flex-nowrap"
 										>
-											<span className="min-w-0 flex-1 truncate">
+											<span className="min-w-0 basis-full font-medium sm:basis-auto sm:flex-1 sm:truncate sm:font-normal">
 												{p.name}
 												{p.brand && (
-													<span className="text-ink-3"> · {p.brand}</span>
+													<span className="font-normal text-ink-3">
+														{" "}
+														· {p.brand}
+													</span>
 												)}
 											</span>
 											<span className="font-mono text-xs text-ink-3 tabular-nums">
 												{Number(p.quantity)} × {money(p.unit_price || 0)}
 											</span>
-											<span className="w-20 text-right font-mono text-[13px] tabular-nums">
+											<span className="ml-auto text-right font-mono text-[13px] tabular-nums sm:ml-0 sm:w-20">
 												{money(
 													formatCents(lineCents(p.quantity, p.unit_price)),
 												)}
@@ -523,7 +528,7 @@ function JobsCard({
 												<Button
 													variant="ghost"
 													size="icon"
-													className="size-8 text-ink-3 hover:text-destructive"
+													className="size-8 shrink-0 text-ink-3 hover:text-destructive"
 													aria-label={`Quitar pieza ${p.name}`}
 													title="Quitar pieza"
 													loading={deletePart.isPending}

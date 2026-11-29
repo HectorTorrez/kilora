@@ -10,7 +10,7 @@ import {
 } from "date-fns";
 import { es } from "date-fns/locale";
 import { CalendarDays, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DateRange as PickerRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -93,6 +93,14 @@ export function DateRangeFilter({
 }) {
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState<PickerRange | undefined>();
+	const [twoMonths, setTwoMonths] = useState(false);
+	useEffect(() => {
+		const mq = window.matchMedia("(min-width: 640px)");
+		const sync = () => setTwoMonths(mq.matches);
+		sync();
+		mq.addEventListener("change", sync);
+		return () => mq.removeEventListener("change", sync);
+	}, []);
 	const active = !!(value.from || value.to);
 	const options = presets();
 	const today = toDate(todayISO()) ?? new Date();
@@ -132,7 +140,10 @@ export function DateRangeFilter({
 					)}
 				</Button>
 			</PopoverTrigger>
-			<PopoverContent align="start" className="w-auto p-0">
+			<PopoverContent
+				align="start"
+				className="w-auto max-w-[calc(100vw-1rem)] p-0"
+			>
 				<div className="flex flex-col sm:flex-row">
 					<ul className="flex gap-1 overflow-x-auto border-b p-2 sm:flex-col sm:border-r sm:border-b-0">
 						{options.map((preset) => {
@@ -156,12 +167,16 @@ export function DateRangeFilter({
 							);
 						})}
 					</ul>
-					<div>
+					<div className="min-w-0">
 						<Calendar
 							mode="range"
 							locale={es}
-							numberOfMonths={2}
-							defaultMonth={subMonths(selected?.from ?? today, 1)}
+							numberOfMonths={twoMonths ? 2 : 1}
+							defaultMonth={
+								twoMonths
+									? subMonths(selected?.from ?? today, 1)
+									: (selected?.from ?? today)
+							}
 							disabled={{ after: today }}
 							endMonth={today}
 							selected={selected}

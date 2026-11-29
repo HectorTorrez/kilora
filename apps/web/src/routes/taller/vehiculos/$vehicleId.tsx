@@ -19,7 +19,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ordersQuery } from "@/features/taller/orders";
-import { useWorkshopId } from "@/features/taller/session";
+import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { historyQuery, vehicleQuery } from "@/features/taller/vehicles";
 import { date, day, km, shortDate } from "@/lib/format";
 import { lastByCategory } from "@/lib/history";
@@ -31,6 +31,7 @@ export const Route = createFileRoute("/taller/vehiculos/$vehicleId")({
 function VehiclePage() {
 	const { vehicleId } = Route.useParams();
 	const workshopID = useWorkshopId();
+	const canWrite = useCanWriteWorkshop();
 	const vehicle = useQuery({
 		...vehicleQuery(workshopID, vehicleId),
 		enabled: !!workshopID,
@@ -123,14 +124,14 @@ function VehiclePage() {
 									Ver orden abierta #{openOrder.number}
 								</Link>
 							</Button>
-						) : (
+						) : canWrite ? (
 							<Button asChild>
 								<Link to="/taller/ordenes/nueva" search={{ vehiculo: v.id }}>
 									<Plus className="size-4" />
 									Nueva orden
 								</Link>
 							</Button>
-						)}
+						) : null}
 					</>
 				}
 			/>

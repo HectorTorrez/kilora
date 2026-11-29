@@ -28,7 +28,7 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import { customersPageQuery } from "@/features/taller/customers";
-import { useWorkshopId } from "@/features/taller/session";
+import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { phone, shortDate } from "@/lib/format";
 import { useListPage } from "@/lib/pagination";
 
@@ -38,6 +38,7 @@ export const Route = createFileRoute("/taller/clientes/")({
 
 function CustomersPage() {
 	const workshopID = useWorkshopId();
+	const canWrite = useCanWriteWorkshop();
 	const navigate = useNavigate();
 	const [query, setQuery] = useState("");
 	const [open, setOpen] = useState(false);
@@ -65,10 +66,12 @@ function CustomersPage() {
 				title="Clientes"
 				description="Las personas que traen vehículos al taller. Cada vehículo queda a nombre de un cliente."
 				actions={
-					<Button onClick={() => setOpen(true)}>
-						<Plus className="size-4" />
-						Registrar cliente
-					</Button>
+					canWrite ? (
+						<Button onClick={() => setOpen(true)}>
+							<Plus className="size-4" />
+							Registrar cliente
+						</Button>
+					) : undefined
 				}
 			/>
 
@@ -109,98 +112,136 @@ function CustomersPage() {
 									<Button variant="outline" onClick={() => setQuery("")}>
 										Quitar búsqueda
 									</Button>
-								) : (
+								) : canWrite ? (
 									<Button onClick={() => setOpen(true)}>
 										Registrar cliente
 									</Button>
-								)
+								) : undefined
 							}
 						/>
 					}
 				>
-					<Table>
-						<TableHeader>
-							<TableRow className="bg-secondary/40 hover:bg-secondary/40">
-								<SortableHead
-									sortKey="name"
-									sort={sort}
-									onSort={toggle}
-									className="pl-3 sm:pl-4"
+					<ul className="divide-y md:hidden" aria-label="Clientes">
+						{rows.map((c) => (
+							<li key={c.id}>
+								<Link
+									to="/taller/clientes/$customerId"
+									params={{ customerId: c.id }}
+									className="pressable block space-y-1.5 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
 								>
-									Cliente
-								</SortableHead>
-								<SortableHead
-									sortKey="phone"
-									sort={sort}
-									onSort={toggle}
-									className="hidden sm:table-cell"
-								>
-									Teléfono
-								</SortableHead>
-								<SortableHead
-									sortKey="vehicles"
-									sort={sort}
-									onSort={toggle}
-									className="text-right"
-									align="right"
-								>
-									Vehículos
-								</SortableHead>
-								<SortableHead
-									sortKey="created"
-									sort={sort}
-									onSort={toggle}
-									className="hidden pr-3 sm:pr-4 text-right lg:table-cell"
-									align="right"
-								>
-									Cliente desde
-								</SortableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map((c) => (
-								<TableRow
-									key={c.id}
-									className="cursor-pointer"
-									onClick={() => openCustomer(c.id)}
-								>
-									<TableCell className="pl-3 sm:pl-4">
-										<Link
-											to="/taller/clientes/$customerId"
-											params={{ customerId: c.id }}
-											onClick={(e) => e.stopPropagation()}
-											className="rounded text-[13px] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-										>
+									<div className="flex items-center justify-between gap-2">
+										<p className="min-w-0 truncate text-[14px] font-semibold">
 											{c.full_name}
-										</Link>
-										<p className="flex items-center gap-1.5 text-xs text-ink-3">
-											<span className="truncate">{c.email}</span>
-											{c.has_account && (
-												<Badge
-													variant="secondary"
-													className="h-4 px-1.5 text-[10px]"
-												>
-													Con cuenta
-												</Badge>
-											)}
 										</p>
-										<p className="font-mono text-xs text-ink-3 sm:hidden">
-											{phone(c.phone)}
-										</p>
-									</TableCell>
-									<TableCell className="hidden font-mono text-[12.5px] sm:table-cell">
-										{c.phone ? phone(c.phone) : <Missing>Sin teléfono</Missing>}
-									</TableCell>
-									<TableCell className="text-right font-mono text-[12.5px] tabular-nums">
-										{c.vehicle_count ?? 0}
-									</TableCell>
-									<TableCell className="hidden pr-3 sm:pr-4 text-right text-[12.5px] text-ink-3 lg:table-cell">
-										{shortDate(c.created_at)}
-									</TableCell>
+										<span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-ink-2 tabular-nums">
+											{c.vehicle_count ?? 0}{" "}
+											{(c.vehicle_count ?? 0) === 1 ? "vehículo" : "vehículos"}
+										</span>
+									</div>
+									<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
+										<span className="font-mono">
+											{c.phone ? phone(c.phone) : "Sin teléfono"}
+										</span>
+										{c.email && (
+											<>
+												<span aria-hidden="true">·</span>
+												<span className="truncate">{c.email}</span>
+											</>
+										)}
+										{c.has_account && (
+											<Badge
+												variant="secondary"
+												className="h-4 px-1.5 text-[10px]"
+											>
+												Con cuenta
+											</Badge>
+										)}
+									</div>
+								</Link>
+							</li>
+						))}
+					</ul>
+					<div className="hidden md:block">
+						<Table>
+							<TableHeader>
+								<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+									<SortableHead
+										sortKey="name"
+										sort={sort}
+										onSort={toggle}
+										className="pl-4"
+									>
+										Cliente
+									</SortableHead>
+									<SortableHead sortKey="phone" sort={sort} onSort={toggle}>
+										Teléfono
+									</SortableHead>
+									<SortableHead
+										sortKey="vehicles"
+										sort={sort}
+										onSort={toggle}
+										className="text-right"
+										align="right"
+									>
+										Vehículos
+									</SortableHead>
+									<SortableHead
+										sortKey="created"
+										sort={sort}
+										onSort={toggle}
+										className="hidden pr-4 text-right lg:table-cell"
+										align="right"
+									>
+										Cliente desde
+									</SortableHead>
 								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+							</TableHeader>
+							<TableBody>
+								{rows.map((c) => (
+									<TableRow
+										key={c.id}
+										className="cursor-pointer"
+										onClick={() => openCustomer(c.id)}
+									>
+										<TableCell className="pl-4">
+											<Link
+												to="/taller/clientes/$customerId"
+												params={{ customerId: c.id }}
+												onClick={(e) => e.stopPropagation()}
+												className="rounded text-[13px] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+											>
+												{c.full_name}
+											</Link>
+											<p className="flex items-center gap-1.5 text-xs text-ink-3">
+												<span className="truncate">{c.email}</span>
+												{c.has_account && (
+													<Badge
+														variant="secondary"
+														className="h-4 px-1.5 text-[10px]"
+													>
+														Con cuenta
+													</Badge>
+												)}
+											</p>
+										</TableCell>
+										<TableCell className="font-mono text-[12.5px]">
+											{c.phone ? (
+												phone(c.phone)
+											) : (
+												<Missing>Sin teléfono</Missing>
+											)}
+										</TableCell>
+										<TableCell className="text-right font-mono text-[12.5px] tabular-nums">
+											{c.vehicle_count ?? 0}
+										</TableCell>
+										<TableCell className="hidden pr-4 text-right text-[12.5px] text-ink-3 lg:table-cell">
+											{shortDate(c.created_at)}
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</div>
 				</QueryContent>
 				<ListPagination
 					page={page}

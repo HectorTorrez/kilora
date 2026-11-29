@@ -187,6 +187,22 @@ export function AppShell({ children }: { children: ReactNode }) {
 			? storedBranch
 			: "";
 	const activeBranch = branches.find((b) => b.id === activeBranchID);
+	const effectiveRole =
+		(activeBranchID
+			? me.memberships.find(
+					(m) =>
+						m.workshop_id === activeWorkshopID &&
+						m.branch_id === activeBranchID,
+				)?.role
+			: activeOption?.role) ??
+		active?.role ??
+		"";
+	const canWrite = me.memberships.some(
+		(m) =>
+			m.workshop_id === activeWorkshopID &&
+			(!activeBranchID || m.branch_id === activeBranchID) &&
+			(m.role === "admin" || m.role === "recepcion"),
+	);
 
 	const selectBranch = (id: string) => {
 		if (id === activeBranchID) return;
@@ -245,7 +261,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 			onSelectWorkshop={selectWorkshop}
 			userName={me.user.full_name}
 			userEmail={me.user.email}
-			role={roleLabel[active?.role ?? ""] ?? active?.role ?? ""}
+			role={roleLabel[effectiveRole] ?? effectiveRole}
+			canWrite={canWrite}
 			isAdmin={me.memberships.some(
 				(m) => m.workshop_id === active?.workshop_id && m.role === "admin",
 			)}
@@ -274,7 +291,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 			</Sheet>
 
 			<div className="flex min-w-0 flex-1 flex-col">
-				<header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-card/90 px-4 backdrop-blur lg:hidden print:hidden">
+				<header className="sticky top-0 z-30 flex h-14 items-center gap-2.5 border-b bg-card/90 px-3 backdrop-blur sm:px-4 lg:hidden print:hidden">
 					<Button
 						variant="ghost"
 						size="icon"
@@ -283,22 +300,32 @@ export function AppShell({ children }: { children: ReactNode }) {
 					>
 						<Menu className="size-5" />
 					</Button>
-					<Link
-						to="/taller"
-						className="font-display text-[15px] font-bold tracking-[0.2em]"
-					>
-						KILORA
-					</Link>
-					<span className="truncate text-xs text-ink-3">
-						{active?.workshop_name}
-					</span>
-					<div className="flex-1" />
-					<Button asChild size="sm">
-						<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
-							<Plus className="size-4" />
-							<span className="sr-only sm:not-sr-only">Nueva orden</span>
-						</Link>
-					</Button>
+					<div className="min-w-0 flex-1 leading-tight">
+						<div className="flex items-center gap-2">
+							<Link
+								to="/taller"
+								className="font-display text-[15px] font-bold tracking-[0.2em]"
+							>
+								KILORA
+							</Link>
+							{activeBranch && (
+								<span className="truncate rounded bg-seal-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-seal">
+									{activeBranch.name}
+								</span>
+							)}
+						</div>
+						<p className="truncate text-[11.5px] text-ink-3">
+							{active?.workshop_name}
+						</p>
+					</div>
+					{canWrite && (
+						<Button asChild size="sm" className="shrink-0">
+							<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
+								<Plus className="size-4" />
+								<span className="sr-only sm:not-sr-only">Nueva orden</span>
+							</Link>
+						</Button>
+					)}
 				</header>
 				<WorkshopProvider
 					key={active?.workshop_id}
@@ -311,6 +338,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 						{children}
 					</BranchProvider>
 				</WorkshopProvider>
+				<MobileBottomNav onOpenMenu={() => setMobileOpen(true)} />
 				<AssistantChat
 					key={JSON.stringify([me.user.id, activeWorkshopID, activeBranchID])}
 					userID={me.user.id}
@@ -321,6 +349,58 @@ export function AppShell({ children }: { children: ReactNode }) {
 				/>
 			</div>
 		</div>
+	);
+}
+
+const mobileNavItems: NavItem[] = [
+	{ to: "/taller", label: "Resumen", icon: LayoutDashboard, exact: true },
+	{ to: "/taller/ordenes", label: "Órdenes", icon: ClipboardList },
+	{ to: "/taller/cotizaciones", label: "Cotizaciones", icon: FileText },
+	{ to: "/taller/vehiculos", label: "Vehículos", icon: Car },
+];
+
+function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
+	const isActive = useIsActive();
+	return (
+		<nav
+			aria-label="Navegación rápida del taller"
+			className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur lg:hidden print:hidden"
+		>
+			<ul className="grid h-16 grid-cols-5">
+				{mobileNavItems.map((item) => {
+					const on = isActive(item.to, item.exact);
+					const Icon = item.icon;
+					return (
+						<li key={item.to}>
+							<Link
+								to={item.to}
+								aria-current={on ? "page" : undefined}
+								className={cn(
+									"relative flex h-full flex-col items-center justify-center gap-1 px-1 text-[10.5px] font-medium text-ink-3 transition-colors",
+									on && "font-semibold text-seal",
+								)}
+							>
+								{on && (
+									<span className="absolute top-0 right-3 left-3 h-0.5 rounded-b bg-seal" />
+								)}
+								<Icon className="size-5" aria-hidden="true" />
+								<span className="max-w-full truncate">{item.label}</span>
+							</Link>
+						</li>
+					);
+				})}
+				<li>
+					<button
+						type="button"
+						onClick={onOpenMenu}
+						className="flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-[10.5px] font-medium text-ink-3 transition-colors hover:text-foreground"
+					>
+						<Menu className="size-5" aria-hidden="true" />
+						<span>Más</span>
+					</button>
+				</li>
+			</ul>
+		</nav>
 	);
 }
 
@@ -336,6 +416,7 @@ function SidebarContent({
 	userName,
 	userEmail,
 	role,
+	canWrite,
 	isAdmin,
 	onSignOut,
 	signingOut,
@@ -351,6 +432,7 @@ function SidebarContent({
 	userName: string;
 	userEmail: string;
 	role: string;
+	canWrite: boolean;
 	isAdmin: boolean;
 	onSignOut: () => void;
 	signingOut: boolean;
@@ -382,12 +464,14 @@ function SidebarContent({
 				onSelect={onSelectWorkshop}
 			/>
 
-			<Button asChild className="w-full justify-start">
-				<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
-					<Plus className="size-4" />
-					Nueva orden
-				</Link>
-			</Button>
+			{canWrite && (
+				<Button asChild className="w-full justify-start">
+					<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
+						<Plus className="size-4" />
+						Nueva orden
+					</Link>
+				</Button>
+			)}
 
 			<nav
 				className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain"

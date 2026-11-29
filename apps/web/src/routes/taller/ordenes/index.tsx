@@ -33,6 +33,7 @@ import {
 import { ordersPageQuery } from "@/features/taller/orders";
 import {
 	useActiveBranch,
+	useCanWriteWorkshop,
 	useTallerContext,
 	useWorkshopId,
 } from "@/features/taller/session";
@@ -79,6 +80,7 @@ function OrdersPage() {
 	const statuses = (estado ? estado.split(",") : []) as Status[];
 	const navigate = useNavigate({ from: "/taller/ordenes/" });
 	const { me } = useTallerContext();
+	const canWrite = useCanWriteWorkshop();
 	const branches = me.memberships.filter((m) => m.workshop_id === workshopID);
 	const { id: branch, setId: setBranch } = useActiveBranch();
 	const [query, setQuery] = useState("");
@@ -139,12 +141,14 @@ function OrdersPage() {
 				title="Órdenes de trabajo"
 				description="Seguimiento de cada vehículo desde que entra hasta que se publica en su historial."
 				actions={
-					<Button asChild>
-						<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
-							<Plus className="size-4" />
-							Nueva orden
-						</Link>
-					</Button>
+					canWrite ? (
+						<Button asChild>
+							<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
+								<Plus className="size-4" />
+								Nueva orden
+							</Link>
+						</Button>
+					) : undefined
 				}
 			/>
 
@@ -156,6 +160,17 @@ function OrdersPage() {
 						placeholder="Buscar por placa, motivo o número"
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
+					/>
+					<FacetFilter
+						label="Estado"
+						selected={statuses}
+						onChange={setStatuses}
+						options={statusValues.map((value) => ({
+							value,
+							label: statusLabel(value),
+							dot: orderDot(value),
+							count: data?.counts[value] ?? 0,
+						}))}
 					/>
 					<DateRangeFilter label="Recibida" value={range} onChange={setRange} />
 					{branches.length > 1 && (
@@ -198,100 +213,126 @@ function OrdersPage() {
 						/>
 					}
 				>
-					<Table>
-						<TableHeader>
-							<TableRow className="bg-secondary/40 hover:bg-secondary/40">
-								<SortableHead
-									sortKey="number"
-									sort={sort}
-									onSort={toggle}
-									className="pl-3 sm:w-20 sm:pl-4"
+					<ul className="divide-y md:hidden" aria-label="Órdenes de trabajo">
+						{rows.map((o) => (
+							<li key={o.id}>
+								<Link
+									to="/taller/ordenes/$orderId"
+									params={{ orderId: o.id }}
+									className="pressable block space-y-2 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
 								>
-									Orden
-								</SortableHead>
-								<SortableHead sortKey="vehicle" sort={sort} onSort={toggle}>
-									Vehículo
-								</SortableHead>
-								<SortableHead
-									sortKey="reason"
-									sort={sort}
-									onSort={toggle}
-									className="hidden md:table-cell"
-								>
-									Motivo
-								</SortableHead>
-								<SortableHead
-									sortKey="received"
-									sort={sort}
-									onSort={toggle}
-									className="hidden text-right sm:table-cell"
-									align="right"
-								>
-									Recibida
-								</SortableHead>
-								<SortableHead
-									sortKey="status"
-									sort={sort}
-									onSort={toggle}
-									className="pr-3 sm:pr-4"
-									filter={
-										<FacetFilter
-											compact
-											label="Estado"
-											selected={statuses}
-											onChange={setStatuses}
-											options={statusValues.map((value) => ({
-												value,
-												label: statusLabel(value),
-												dot: orderDot(value),
-												count: data?.counts[value] ?? 0,
-											}))}
-										/>
-									}
-								>
-									Estado
-								</SortableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map((o) => (
-								<TableRow key={o.id} className="relative cursor-pointer">
-									<TableCell className="pl-3 sm:pl-4">
-										<Link
-											className="font-mono text-[13px] font-semibold text-seal after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-											to="/taller/ordenes/$orderId"
-											params={{ orderId: o.id }}
-										>
-											#{o.number}
-										</Link>
-									</TableCell>
-									<TableCell>
-										<div className="flex items-center gap-2.5">
-											<Plate value={o.plate} />
-											<span className="hidden text-[13px] text-ink-2 lg:inline">
-												{o.make} {o.model}
+									<div className="flex items-center justify-between gap-2">
+										<div className="flex min-w-0 items-center gap-2">
+											<span className="font-mono text-[13px] font-semibold text-seal">
+												#{o.number}
 											</span>
+											<Plate value={o.plate} />
 										</div>
-										<p className="mt-1 max-w-[180px] truncate text-xs text-ink-3 md:hidden">
-											{o.reason}
-										</p>
-									</TableCell>
-									<TableCell className="hidden max-w-[280px] truncate text-[13px] md:table-cell">
-										{o.reason}
-									</TableCell>
-									<TableCell
-										className="hidden text-right text-[12.5px] text-ink-3 sm:table-cell"
-										title={date(o.received_at)}
-									>
-										{shortDate(o.received_at)}
-									</TableCell>
-									<TableCell className="pr-3 sm:pr-4">
 										<OrderStatusBadge status={o.status} />
-									</TableCell>
+									</div>
+									<p className="line-clamp-2 text-[13.5px] font-medium">
+										{o.reason}
+									</p>
+									<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
+										<span className="truncate">
+											{o.make} {o.model}
+										</span>
+										<span className="shrink-0 tabular-nums">
+											{shortDate(o.received_at)}
+										</span>
+									</div>
+								</Link>
+							</li>
+						))}
+					</ul>
+					<div className="hidden md:block">
+						<Table>
+							<TableHeader>
+								<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+									<SortableHead
+										sortKey="number"
+										sort={sort}
+										onSort={toggle}
+										className="w-20 pl-4"
+									>
+										Orden
+									</SortableHead>
+									<SortableHead sortKey="vehicle" sort={sort} onSort={toggle}>
+										Vehículo
+									</SortableHead>
+									<SortableHead sortKey="reason" sort={sort} onSort={toggle}>
+										Motivo
+									</SortableHead>
+									<SortableHead
+										sortKey="received"
+										sort={sort}
+										onSort={toggle}
+										className="text-right"
+										align="right"
+									>
+										Recibida
+									</SortableHead>
+									<SortableHead
+										sortKey="status"
+										sort={sort}
+										onSort={toggle}
+										className="pr-4"
+										filter={
+											<FacetFilter
+												compact
+												label="Estado"
+												selected={statuses}
+												onChange={setStatuses}
+												options={statusValues.map((value) => ({
+													value,
+													label: statusLabel(value),
+													dot: orderDot(value),
+													count: data?.counts[value] ?? 0,
+												}))}
+											/>
+										}
+									>
+										Estado
+									</SortableHead>
 								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+							</TableHeader>
+							<TableBody>
+								{rows.map((o) => (
+									<TableRow key={o.id} className="relative cursor-pointer">
+										<TableCell className="pl-4">
+											<Link
+												className="font-mono text-[13px] font-semibold text-seal after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+												to="/taller/ordenes/$orderId"
+												params={{ orderId: o.id }}
+											>
+												#{o.number}
+											</Link>
+										</TableCell>
+										<TableCell>
+											<div className="flex items-center gap-2.5">
+												<Plate value={o.plate} />
+												<span className="text-[13px] text-ink-2">
+													{o.make} {o.model}
+												</span>
+											</div>
+										</TableCell>
+										<TableCell className="max-w-[280px] truncate text-[13px]">
+											{o.reason}
+										</TableCell>
+										<TableCell
+											className="text-right text-[12.5px] text-ink-3"
+											title={date(o.received_at)}
+										>
+											{shortDate(o.received_at)}
+										</TableCell>
+										<TableCell className="pr-4">
+											<OrderStatusBadge status={o.status} />
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</div>
 				</QueryContent>
 				<ListPagination
 					page={page}

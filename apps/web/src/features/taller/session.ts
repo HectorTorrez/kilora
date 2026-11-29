@@ -21,3 +21,17 @@ export type ActiveBranch = {
 const BranchContext = createContext<ActiveBranch>({ id: "", setId: () => {} });
 export const BranchProvider = BranchContext.Provider;
 export const useActiveBranch = () => useContext(BranchContext);
+
+/** Indica si el usuario puede crear/editar en el taller o en una sucursal dada. */
+export function useCanWriteWorkshop(branchID?: string) {
+	const { me } = useTallerContext();
+	const workshopID = useWorkshopId();
+	const activeBranch = useActiveBranch().id;
+	const targetBranch = branchID ?? activeBranch;
+	return me.memberships.some(
+		(m) =>
+			m.workshop_id === workshopID &&
+			(!targetBranch || m.branch_id === targetBranch) &&
+			(m.role === "admin" || m.role === "recepcion"),
+	);
+}

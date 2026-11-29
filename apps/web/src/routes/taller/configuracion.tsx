@@ -389,12 +389,12 @@ function TeamCard({
 											{isAdmin && !self && (
 												<button
 													type="button"
-													className="grid size-5 place-items-center rounded-full text-ink-3 hover:bg-destructive/10 hover:text-destructive"
+													className="grid size-7 place-items-center rounded-full text-ink-3 hover:bg-destructive/10 hover:text-destructive sm:size-6"
 													aria-label={`Quitar a ${ms.full_name} de ${ms.branch_name}`}
 													title={`Quitar de ${ms.branch_name}`}
 													onClick={() => setRemoving(ms)}
 												>
-													<X className="size-3" />
+													<X className="size-3.5" />
 												</button>
 											)}
 										</li>

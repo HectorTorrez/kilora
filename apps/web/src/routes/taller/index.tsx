@@ -11,6 +11,7 @@ import {
 	Mail,
 	Plus,
 } from "lucide-react";
+import { useState } from "react";
 import { UrgencyBadge } from "@/components/kilora/recommendations";
 import {
 	EmptyState,
@@ -27,7 +28,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ordersQuery } from "@/features/taller/orders";
 import { counterQuotesQuery } from "@/features/taller/quotes";
 import { recommendationsQuery } from "@/features/taller/recommendations";
-import { useTallerContext, useWorkshopId } from "@/features/taller/session";
+import {
+	useActiveBranch,
+	useCanWriteWorkshop,
+	useTallerContext,
+	useWorkshopId,
+} from "@/features/taller/session";
 import { vehiclesQuery } from "@/features/taller/vehicles";
 import { shortDate, statusLabel, TIME_ZONE } from "@/lib/format";
 import { dueText, urgency } from "@/lib/recommendations";
@@ -61,9 +67,13 @@ const greeting = () => {
 
 function DashboardPage() {
 	const workshopID = useWorkshopId();
+	const activeBranch = useActiveBranch().id;
+	const canWrite = useCanWriteWorkshop();
 	const { me } = useTallerContext();
+	const [mobileStatus, setMobileStatus] =
+		useState<S["WorkOrderStatus"]>("recibido");
 	const orders = useQuery({
-		...ordersQuery(workshopID),
+		...ordersQuery(workshopID, undefined, activeBranch || undefined),
 		enabled: !!workshopID,
 	});
 	const vehicles = useQuery({
@@ -107,20 +117,25 @@ function DashboardPage() {
 				title={`${greeting()}, ${firstName}`}
 				description="Así está el taller hoy."
 				actions={
-					<>
-						<Button asChild variant="outline">
-							<Link to="/taller/cotizaciones/nueva">
-								<FileText className="size-4" />
-								Nueva cotización
-							</Link>
-						</Button>
-						<Button asChild>
-							<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
-								<Plus className="size-4" />
-								Nueva orden
-							</Link>
-						</Button>
-					</>
+					canWrite ? (
+						<>
+							<Button asChild variant="outline">
+								<Link to="/taller/cotizaciones/nueva">
+									<FileText className="size-4" />
+									Nueva cotización
+								</Link>
+							</Button>
+							<Button asChild>
+								<Link
+									to="/taller/ordenes/nueva"
+									search={{ vehiculo: undefined }}
+								>
+									<Plus className="size-4" />
+									Nueva orden
+								</Link>
+							</Button>
+						</>
+					) : undefined
 				}
 			/>
 
@@ -222,83 +237,126 @@ function DashboardPage() {
 						title="Todavía no hay órdenes"
 						description="Registrá la primera orden y aparecerá acá según su estado."
 						action={
-							<Button asChild>
-								<Link
-									to="/taller/ordenes/nueva"
-									search={{ vehiculo: undefined }}
-								>
-									Nueva orden
-								</Link>
-							</Button>
+							canWrite ? (
+								<Button asChild>
+									<Link
+										to="/taller/ordenes/nueva"
+										search={{ vehiculo: undefined }}
+									>
+										Nueva orden
+									</Link>
+								</Button>
+							) : undefined
 						}
 					/>
 				) : (
-					<div className="grid divide-y md:grid-cols-4 md:divide-x md:divide-y-0">
-						{board.map((status) => {
-							const items = list.filter((o) => o.status === status);
-							return (
-								<div key={status} className="flex min-w-0 flex-col">
-									<div className="flex items-center gap-2 px-4 pt-4 pb-2">
+					<>
+						<div
+							role="tablist"
+							aria-label="Estados de órdenes"
+							className="flex gap-1.5 overflow-x-auto border-b bg-muted/20 px-3 py-2.5 md:hidden"
+						>
+							{board.map((status) => {
+								const count = list.filter((o) => o.status === status).length;
+								const active = mobileStatus === status;
+								return (
+									<button
+										key={status}
+										type="button"
+										role="tab"
+										aria-selected={active}
+										onClick={() => setMobileStatus(status)}
+										className={cn(
+											"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+											active
+												? "border-seal bg-seal-soft font-semibold text-seal"
+												: "bg-card text-ink-2 hover:bg-secondary",
+										)}
+									>
 										<span
 											className={cn("size-2 rounded-full", orderDot(status))}
 										/>
-										<p className="text-[12.5px] font-semibold">
-											{statusLabel(status)}
-										</p>
-										<span className="ml-auto rounded-full bg-secondary px-1.5 font-mono text-[11px] text-ink-2 tabular-nums">
-											{items.length}
+										{statusLabel(status)}
+										<span className="font-mono text-[11px] opacity-80 tabular-nums">
+											{count}
 										</span>
+									</button>
+								);
+							})}
+						</div>
+						<div className="grid divide-y md:grid-cols-4 md:divide-x md:divide-y-0">
+							{board.map((status) => {
+								const items = list.filter((o) => o.status === status);
+								return (
+									<div
+										key={status}
+										className={cn(
+											"min-w-0 flex-col",
+											mobileStatus === status ? "flex" : "hidden md:flex",
+										)}
+									>
+										<div className="hidden items-center gap-2 px-4 pt-4 pb-2 md:flex">
+											<span
+												className={cn("size-2 rounded-full", orderDot(status))}
+											/>
+											<p className="text-[12.5px] font-semibold">
+												{statusLabel(status)}
+											</p>
+											<span className="ml-auto rounded-full bg-secondary px-1.5 font-mono text-[11px] text-ink-2 tabular-nums">
+												{items.length}
+											</span>
+										</div>
+										<ul className="flex flex-col gap-2 px-3 py-3 md:pt-0 md:pb-4">
+											{items.slice(0, 4).map((o) => (
+												<li key={o.id}>
+													<Link
+														to="/taller/ordenes/$orderId"
+														params={{ orderId: o.id }}
+														className="pressable block rounded-md border bg-background/50 p-3 hover:border-seal/40 hover:bg-seal-soft/40"
+													>
+														<div className="flex items-center justify-between gap-2">
+															<Plate value={o.plate} />
+															<span className="font-mono text-[11px] text-ink-3">
+																#{o.number}
+															</span>
+														</div>
+														<p className="mt-2 truncate text-[13px] font-medium">
+															{o.reason}
+														</p>
+														<p className="mt-0.5 truncate text-xs text-ink-3">
+															{o.make} {o.model} · {shortDate(o.received_at)}
+														</p>
+													</Link>
+												</li>
+											))}
+											{items.length === 0 && (
+												<li className="rounded-md border border-dashed px-3 py-5 text-center text-xs text-ink-3">
+													Sin órdenes
+												</li>
+											)}
+											{items.length > 4 && (
+												<li>
+													<Link
+														to="/taller/ordenes"
+														search={{ estado: status }}
+														className="block px-1 py-1 text-xs font-semibold text-seal hover:underline"
+													>
+														+{items.length - 4} más
+													</Link>
+												</li>
+											)}
+										</ul>
 									</div>
-									<ul className="flex flex-col gap-2 px-3 pb-4">
-										{items.slice(0, 4).map((o) => (
-											<li key={o.id}>
-												<Link
-													to="/taller/ordenes/$orderId"
-													params={{ orderId: o.id }}
-													className="pressable block rounded-md border bg-background/50 p-3 hover:border-seal/40 hover:bg-seal-soft/40"
-												>
-													<div className="flex items-center justify-between gap-2">
-														<Plate value={o.plate} />
-														<span className="font-mono text-[11px] text-ink-3">
-															#{o.number}
-														</span>
-													</div>
-													<p className="mt-2 truncate text-[13px] font-medium">
-														{o.reason}
-													</p>
-													<p className="mt-0.5 truncate text-xs text-ink-3">
-														{o.make} {o.model} · {shortDate(o.received_at)}
-													</p>
-												</Link>
-											</li>
-										))}
-										{items.length === 0 && (
-											<li className="rounded-md border border-dashed px-3 py-5 text-center text-xs text-ink-3">
-												Sin órdenes
-											</li>
-										)}
-										{items.length > 4 && (
-											<li>
-												<Link
-													to="/taller/ordenes"
-													search={{ estado: status }}
-													className="block px-1 text-xs font-semibold text-seal hover:underline"
-												>
-													+{items.length - 4} más
-												</Link>
-											</li>
-										)}
-									</ul>
-								</div>
-							);
-						})}
-					</div>
+								);
+							})}
+						</div>
+					</>
 				)}
 			</SectionCard>
 
 			<div className="grid items-start gap-6 lg:grid-cols-2">
 				<SectionCard
-					className="scroll-mt-6"
+					className="scroll-mt-20 lg:scroll-mt-6"
 					id="recomendaciones"
 					title="Recomendaciones por atender"
 					description="Trabajos sugeridos a tus clientes, las vencidas primero."
@@ -345,7 +403,7 @@ function DashboardPage() {
 					)}
 				</SectionCard>
 				<SectionCard
-					className="scroll-mt-6"
+					className="scroll-mt-20 lg:scroll-mt-6"
 					id="por-vincular"
 					title="Clientes por vincular"
 					description="Invitá al propietario para que vea el historial desde su celular."

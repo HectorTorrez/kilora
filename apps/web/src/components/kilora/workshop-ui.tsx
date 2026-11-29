@@ -94,7 +94,7 @@ export function PageBody({
 	return (
 		<main
 			className={cn(
-				"mx-auto w-full max-w-7xl min-w-0 space-y-6 px-4 py-6 sm:px-6 lg:space-y-8 lg:px-8 lg:py-8",
+				"mx-auto w-full max-w-7xl min-w-0 space-y-6 px-4 pt-6 pb-32 sm:px-6 lg:space-y-8 lg:px-8 lg:py-8",
 				className,
 			)}
 		>
