@@ -153,7 +153,7 @@ function AuditEvents({ events }: { events: Event[] }) {
 		<>
 			{groups.map(([label, items]) => (
 				<section key={label}>
-					<h2 className="sticky top-0 border-b bg-secondary/60 px-4 py-1.5 text-[11.5px] font-semibold text-ink-2 first-letter:uppercase backdrop-blur sm:px-5">
+					<h2 className="sticky top-14 z-10 border-b bg-secondary/85 px-4 py-1.5 text-[11.5px] font-semibold text-ink-2 first-letter:uppercase backdrop-blur sm:px-5 lg:top-0">
 						{label}
 					</h2>
 					<ul className="divide-y">

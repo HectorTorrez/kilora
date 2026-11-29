@@ -377,6 +377,31 @@ function NewOrderPage() {
 					</SectionCard>
 				</aside>
 			</div>
+
+			<div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 border-t bg-card/95 px-4 py-2.5 backdrop-blur lg:hidden print:hidden">
+				<div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+					<div className="min-w-0">
+						<p className="truncate text-xs font-medium">
+							{chosen
+								? `${chosen.plate || "Sin placa"} · ${chosen.make} ${chosen.model}`
+								: "Elegí un vehículo"}
+						</p>
+						<p className="truncate text-[11px] text-ink-3">
+							{reason || "Ingresá el motivo"}
+						</p>
+					</div>
+					<Button
+						type="submit"
+						form="new-order"
+						size="sm"
+						className="shrink-0"
+						loading={create.isPending}
+						disabled={!chosen || !reason || create.isPending}
+					>
+						{create.isPending ? "Registrando…" : "Registrar orden"}
+					</Button>
+				</div>
+			</div>
 		</PageBody>
 	);
 }

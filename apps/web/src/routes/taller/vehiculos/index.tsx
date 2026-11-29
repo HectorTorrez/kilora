@@ -33,7 +33,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import { useWorkshopId } from "@/features/taller/session";
+import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { vehiclesPageQuery } from "@/features/taller/vehicles";
 import { km, phone, shortDate } from "@/lib/format";
 import { useListPage } from "@/lib/pagination";
@@ -51,6 +51,7 @@ const statusOptions: { value: VStatus; label: string; dot: string }[] = [
 
 function VehiclesPage() {
 	const workshopID = useWorkshopId();
+	const canWrite = useCanWriteWorkshop();
 	const navigate = useNavigate();
 	const [query, setQuery] = useState("");
 	const [statuses, setStatuses] = useState<VStatus[]>([]);
@@ -86,10 +87,12 @@ function VehiclesPage() {
 				title="Vehículos"
 				description="Todos los vehículos que atendió el taller. Los provisionales pasan a vinculados cuando el propietario acepta la invitación."
 				actions={
-					<Button onClick={() => setOpen(true)}>
-						<Plus className="size-4" />
-						Registrar vehículo
-					</Button>
+					canWrite ? (
+						<Button onClick={() => setOpen(true)}>
+							<Plus className="size-4" />
+							Registrar vehículo
+						</Button>
+					) : undefined
 				}
 			/>
 
@@ -101,6 +104,15 @@ function VehiclesPage() {
 						placeholder="Buscar por placa, marca, cliente o teléfono"
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
+					/>
+					<FacetFilter
+						label="Estado"
+						selected={statuses}
+						onChange={setStatuses}
+						options={statusOptions.map((o) => ({
+							...o,
+							count: data?.counts[o.value] ?? 0,
+						}))}
 					/>
 					<DateRangeFilter
 						label="Última actividad"
@@ -139,143 +151,175 @@ function VehiclesPage() {
 									<Button variant="outline" onClick={clearFilters}>
 										Quitar filtros
 									</Button>
-								) : (
+								) : canWrite ? (
 									<Button onClick={() => setOpen(true)}>
 										Registrar vehículo
 									</Button>
-								)
+								) : undefined
 							}
 						/>
 					}
 				>
-					<Table>
-						<TableHeader>
-							<TableRow className="bg-secondary/40 hover:bg-secondary/40">
-								<SortableHead
-									sortKey="plate"
-									sort={sort}
-									onSort={toggle}
-									className="pl-3 sm:pl-4"
+					<ul className="divide-y md:hidden" aria-label="Vehículos">
+						{rows.map((v) => (
+							<li key={v.id}>
+								<Link
+									to="/taller/vehiculos/$vehicleId"
+									params={{ vehicleId: v.id }}
+									className="pressable block space-y-2 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
 								>
-									Placa
-								</SortableHead>
-								<SortableHead sortKey="vehicle" sort={sort} onSort={toggle}>
-									Vehículo
-								</SortableHead>
-								<SortableHead
-									sortKey="customer"
-									sort={sort}
-									onSort={toggle}
-									className="hidden md:table-cell"
-								>
-									Cliente
-								</SortableHead>
-								<SortableHead
-									sortKey="km"
-									sort={sort}
-									onSort={toggle}
-									className="hidden text-right sm:table-cell"
-									align="right"
-								>
-									Kilometraje
-								</SortableHead>
-								<SortableHead
-									sortKey="activity"
-									sort={sort}
-									onSort={toggle}
-									className="hidden text-right lg:table-cell"
-									align="right"
-								>
-									Última actividad
-								</SortableHead>
-								<SortableHead
-									sortKey="status"
-									sort={sort}
-									onSort={toggle}
-									className="pr-3 sm:pr-4"
-									filter={
-										<FacetFilter
-											compact
-											label="Estado"
-											selected={statuses}
-											onChange={setStatuses}
-											options={statusOptions.map((o) => ({
-												...o,
-												count: data?.counts[o.value] ?? 0,
-											}))}
-										/>
-									}
-								>
-									Estado
-								</SortableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map((v) => (
-								<TableRow
-									key={v.id}
-									className="cursor-pointer"
-									onClick={() =>
-										navigate({
-											to: "/taller/vehiculos/$vehicleId",
-											params: { vehicleId: v.id },
-										})
-									}
-								>
-									<TableCell className="pl-3 sm:pl-4">
-										<Link
-											to="/taller/vehiculos/$vehicleId"
-											params={{ vehicleId: v.id }}
-											onClick={(e) => e.stopPropagation()}
-											className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-										>
-											<Plate value={v.plate} />
-										</Link>
-									</TableCell>
-									<TableCell>
-										<p className="text-[13px] font-medium">
-											{v.make} {v.model}
-										</p>
-										{v.year ? (
-											<p className="text-xs text-ink-3">{v.year}</p>
-										) : null}
-									</TableCell>
-									<TableCell className="hidden md:table-cell">
-										<p className="text-[13px]">
-											{v.customer ? (
-												<Link
-													to="/taller/clientes/$customerId"
-													params={{ customerId: v.customer.id }}
-													onClick={(e) => e.stopPropagation()}
-													className="hover:underline"
-												>
-													{v.customer.full_name}
-												</Link>
-											) : (
-												<Missing>Sin cliente</Missing>
-											)}
-										</p>
-										<p className="font-mono text-xs text-ink-3">
-											{phone(v.customer?.phone)}
-										</p>
-									</TableCell>
-									<TableCell className="hidden text-right font-mono text-[12.5px] tabular-nums sm:table-cell">
-										{v.last_odometer_km != null ? (
-											km(v.last_odometer_km)
-										) : (
-											<Missing />
-										)}
-									</TableCell>
-									<TableCell className="hidden text-right text-[12.5px] text-ink-3 lg:table-cell">
-										{shortDate(v.last_activity_at)}
-									</TableCell>
-									<TableCell className="pr-3 sm:pr-4">
+									<div className="flex items-center justify-between gap-2">
+										<Plate value={v.plate} />
 										<VehicleStatusBadge status={v.status} />
-									</TableCell>
+									</div>
+									<p className="truncate text-[14px] font-semibold">
+										{v.make} {v.model}
+										{v.year ? (
+											<span className="ml-1.5 font-normal text-ink-3">
+												{v.year}
+											</span>
+										) : null}
+									</p>
+									<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-3">
+										<span className="truncate">
+											{v.customer?.full_name || "Sin cliente"}
+										</span>
+										<span className="shrink-0 font-mono tabular-nums">
+											{v.last_odometer_km != null
+												? `${km(v.last_odometer_km)} · `
+												: ""}
+											{shortDate(v.last_activity_at)}
+										</span>
+									</div>
+								</Link>
+							</li>
+						))}
+					</ul>
+					<div className="hidden md:block">
+						<Table>
+							<TableHeader>
+								<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+									<SortableHead
+										sortKey="plate"
+										sort={sort}
+										onSort={toggle}
+										className="pl-4"
+									>
+										Placa
+									</SortableHead>
+									<SortableHead sortKey="vehicle" sort={sort} onSort={toggle}>
+										Vehículo
+									</SortableHead>
+									<SortableHead sortKey="customer" sort={sort} onSort={toggle}>
+										Cliente
+									</SortableHead>
+									<SortableHead
+										sortKey="km"
+										sort={sort}
+										onSort={toggle}
+										className="text-right"
+										align="right"
+									>
+										Kilometraje
+									</SortableHead>
+									<SortableHead
+										sortKey="activity"
+										sort={sort}
+										onSort={toggle}
+										className="hidden text-right lg:table-cell"
+										align="right"
+									>
+										Última actividad
+									</SortableHead>
+									<SortableHead
+										sortKey="status"
+										sort={sort}
+										onSort={toggle}
+										className="pr-4"
+										filter={
+											<FacetFilter
+												compact
+												label="Estado"
+												selected={statuses}
+												onChange={setStatuses}
+												options={statusOptions.map((o) => ({
+													...o,
+													count: data?.counts[o.value] ?? 0,
+												}))}
+											/>
+										}
+									>
+										Estado
+									</SortableHead>
 								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+							</TableHeader>
+							<TableBody>
+								{rows.map((v) => (
+									<TableRow
+										key={v.id}
+										className="cursor-pointer"
+										onClick={() =>
+											navigate({
+												to: "/taller/vehiculos/$vehicleId",
+												params: { vehicleId: v.id },
+											})
+										}
+									>
+										<TableCell className="pl-4">
+											<Link
+												to="/taller/vehiculos/$vehicleId"
+												params={{ vehicleId: v.id }}
+												onClick={(e) => e.stopPropagation()}
+												className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+											>
+												<Plate value={v.plate} />
+											</Link>
+										</TableCell>
+										<TableCell>
+											<p className="text-[13px] font-medium">
+												{v.make} {v.model}
+											</p>
+											{v.year ? (
+												<p className="text-xs text-ink-3">{v.year}</p>
+											) : null}
+										</TableCell>
+										<TableCell>
+											<p className="text-[13px]">
+												{v.customer ? (
+													<Link
+														to="/taller/clientes/$customerId"
+														params={{ customerId: v.customer.id }}
+														onClick={(e) => e.stopPropagation()}
+														className="hover:underline"
+													>
+														{v.customer.full_name}
+													</Link>
+												) : (
+													<Missing>Sin cliente</Missing>
+												)}
+											</p>
+											<p className="font-mono text-xs text-ink-3">
+												{phone(v.customer?.phone)}
+											</p>
+										</TableCell>
+										<TableCell className="text-right font-mono text-[12.5px] tabular-nums">
+											{v.last_odometer_km != null ? (
+												km(v.last_odometer_km)
+											) : (
+												<Missing />
+											)}
+										</TableCell>
+										<TableCell className="hidden text-right text-[12.5px] text-ink-3 lg:table-cell">
+											{shortDate(v.last_activity_at)}
+										</TableCell>
+										<TableCell className="pr-4">
+											<VehicleStatusBadge status={v.status} />
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</div>
 				</QueryContent>
 				<ListPagination
 					page={page}

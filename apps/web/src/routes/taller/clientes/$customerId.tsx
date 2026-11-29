@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { customerQuery } from "@/features/taller/customers";
-import { useWorkshopId } from "@/features/taller/session";
+import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { date, km, phone, shortDate } from "@/lib/format";
 
 export const Route = createFileRoute("/taller/clientes/$customerId")({
@@ -30,6 +30,7 @@ export const Route = createFileRoute("/taller/clientes/$customerId")({
 function CustomerPage() {
 	const { customerId } = Route.useParams();
 	const workshopID = useWorkshopId();
+	const canWrite = useCanWriteWorkshop();
 	const navigate = useNavigate();
 	const [editing, setEditing] = useState(false);
 	const [adding, setAdding] = useState(false);
@@ -87,20 +88,27 @@ function CustomerPage() {
 								</a>
 							</Button>
 						)}
-						<Button variant="outline" onClick={() => setEditing(true)}>
-							<Pencil className="size-4" />
-							Editar
-						</Button>
-						<Button asChild variant="outline">
-							<Link to="/taller/cotizaciones/nueva" search={{ cliente: c.id }}>
-								<FileText className="size-4" />
-								Crear cotización
-							</Link>
-						</Button>
-						<Button onClick={() => setAdding(true)}>
-							<Plus className="size-4" />
-							Registrar vehículo
-						</Button>
+						{canWrite && (
+							<>
+								<Button variant="outline" onClick={() => setEditing(true)}>
+									<Pencil className="size-4" />
+									Editar
+								</Button>
+								<Button asChild variant="outline">
+									<Link
+										to="/taller/cotizaciones/nueva"
+										search={{ cliente: c.id }}
+									>
+										<FileText className="size-4" />
+										Crear cotización
+									</Link>
+								</Button>
+								<Button onClick={() => setAdding(true)}>
+									<Plus className="size-4" />
+									Registrar vehículo
+								</Button>
+							</>
+						)}
 					</>
 				}
 			/>

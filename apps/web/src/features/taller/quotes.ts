@@ -14,7 +14,15 @@ export const counterQuotesQuery = (
 	range: DateRange = {},
 ) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "counter-quotes", q, outcomes, offset],
+		queryKey: [
+			"workshop",
+			workshopID,
+			"counter-quotes",
+			q,
+			outcomes,
+			offset,
+			range,
+		],
 		queryFn: async () =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/quotes", {
