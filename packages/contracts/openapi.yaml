@@ -3416,6 +3416,64 @@
             "session": []
           }
         ]
+      },
+      "delete": {
+        "summary": "Eliminar el vehículo o quitarlo de la cuenta si un taller tiene registros",
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "removal": {
+                      "$ref": "#/components/schemas/OwnerVehicleRemoval"
+                    }
+                  },
+                  "required": [
+                    "removal"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "Actualizar los datos del vehículo",
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVehicle"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerVehicleInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
       }
     },
     "/api/v1/me/vehicles/{vehicleID}/odometer": {
@@ -9972,6 +10030,12 @@
                 "type": "null"
               }
             ]
+          },
+          "spending": {
+            "$ref": "#/components/schemas/OwnerSpending"
+          },
+          "removal": {
+            "$ref": "#/components/schemas/OwnerVehicleRemoval"
           }
         },
         "required": [
@@ -9983,6 +10047,36 @@
           "status",
           "last_odometer_km",
           "body_type"
+        ]
+      },
+      "OwnerVehicleRemoval": {
+        "type": "string",
+        "enum": [
+          "delete",
+          "unlink"
+        ]
+      },
+      "OwnerSpending": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "year_total": {
+            "type": "string"
+          },
+          "all_total": {
+            "type": "string"
+          },
+          "priced_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "year_total",
+          "all_total",
+          "priced_count"
         ]
       },
       "ManualItem": {

@@ -41,6 +41,8 @@ import { PartHistory } from "@/components/kilora/history-parts";
 import { OwnerHistory } from "@/components/kilora/owner-history";
 import { OwnerLastServices } from "@/components/kilora/owner-last-services";
 import { OwnerMaintenanceCard } from "@/components/kilora/owner-maintenance";
+import { OwnerVehicleDialog } from "@/components/kilora/owner-vehicle-dialog";
+import { OwnerVehicleRemoval } from "@/components/kilora/owner-vehicle-removal";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -69,14 +71,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { isNotFound } from "@/lib/api";
-import {
-	date,
-	day,
-	km as formatKm,
-	money,
-	plural,
-	todayISO,
-} from "@/lib/format";
+import { date, day, km as formatKm, money, plural } from "@/lib/format";
 import {
 	ownerActions,
 	ownerHistoryQuery,
@@ -186,6 +181,7 @@ function Page() {
 	const [kmOpen, setKmOpen] = useState(false);
 	const [shareOpen, setShareOpen] = useState(false);
 	const [reportOpen, setReportOpen] = useState(false);
+	const [vehicleOpen, setVehicleOpen] = useState(false);
 	const [mobileTab, setMobileTab] = useState<
 		"history" | "maintenance" | "details"
 	>("history");
@@ -230,6 +226,17 @@ function Page() {
 			["owner", "vehicles"],
 		],
 	});
+	const updateVehicle = useOwnerMutation(
+		(body: Parameters<typeof ownerActions.update>[1]) =>
+			ownerActions.update(id, body),
+		{
+			invalidateKeys: [
+				["owner", "vehicle", id],
+				["owner", "history", id],
+				["owner", "vehicles"],
+			],
+		},
+	);
 	const bodyType = useOwnerMutation(
 		(type: Parameters<typeof ownerActions.bodyType>[1]) =>
 			ownerActions.bodyType(id, type),
@@ -253,33 +260,7 @@ function Page() {
 		},
 	);
 
-	const spending = useMemo(() => {
-		const records = historySummary?.records ?? [];
-		const currentYear = todayISO().slice(0, 4);
-		let yearTotal = 0;
-		let allTotal = 0;
-		let pricedCount = 0;
-		for (const record of records) {
-			if (record.total == null || record.total === "") continue;
-			const amount = Number(record.total);
-			if (!Number.isFinite(amount) || amount <= 0) continue;
-			pricedCount += 1;
-			allTotal += amount;
-			if (record.performed_on.slice(0, 4) === currentYear) {
-				yearTotal += amount;
-			}
-		}
-		if (pricedCount === 0) return null;
-		return {
-			currentYear,
-			yearTotal,
-			allTotal,
-			pricedCount,
-			partial: (historySummary?.unfiltered_total ?? 0) > records.length,
-			loadedCount: records.length,
-		};
-	}, [historySummary]);
-
+	const spending = v?.spending;
 	const urgentMaintenance = useMemo(() => {
 		const items = maintenance?.items ?? [];
 		let count = 0;
@@ -335,9 +316,22 @@ function Page() {
 								{plural(totalHistory, "registro", "registros")}
 							</span>
 						</div>
-						<h1 className="mt-2 font-display text-2xl leading-tight font-bold sm:text-3xl">
-							{v.make} {v.model} {v.year}
-						</h1>
+						<div className="mt-2 flex items-start gap-2">
+							<h1 className="min-w-0 font-display text-2xl leading-tight font-bold sm:text-3xl">
+								{v.make} {v.model} {v.year}
+							</h1>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								aria-label="Editar datos del vehículo"
+								title="Editar datos del vehículo"
+								className="size-10 shrink-0 touch-manipulation text-background/80 hover:bg-background/15 hover:text-background sm:size-9"
+								onClick={() => setVehicleOpen(true)}
+							>
+								<Pencil aria-hidden />
+							</Button>
+						</div>
 						<button
 							type="button"
 							onClick={() => setKmOpen(true)}
@@ -457,6 +451,28 @@ function Page() {
 				</Suspense>
 			)}
 
+			{vehicleOpen && (
+				<OwnerVehicleDialog
+					open={vehicleOpen}
+					onOpenChange={setVehicleOpen}
+					title="Editar vehículo"
+					description="Corregí la marca, el modelo, el año, la placa o el tipo. El historial no cambia."
+					submitLabel="Guardar cambios"
+					pending={updateVehicle.isPending}
+					vehicle={{
+						make: v.make,
+						model: v.model,
+						year: v.year,
+						plate: v.plate,
+						bodyType: v.body_type,
+					}}
+					onSave={async (body) => {
+						await updateVehicle.mutateAsync(body);
+						toast.success("Datos del vehículo actualizados");
+						setVehicleOpen(false);
+					}}
+				/>
+			)}
 			{manualOpen && (
 				<Suspense fallback={null}>
 					<OwnerServiceDialog
@@ -621,7 +637,7 @@ function Page() {
 							mobileTab === "history" ? "block" : "hidden md:block",
 						)}
 					>
-						{spending && (
+						{spending && spending.priced_count > 0 && (
 							<Card className="gap-3 p-4 shadow-none sm:p-5">
 								<div className="flex flex-wrap items-center justify-between gap-2">
 									<h2 className="flex items-center gap-2 text-sm font-bold">
@@ -630,22 +646,19 @@ function Page() {
 									</h2>
 									<span className="text-xs text-ink-3 tabular-nums">
 										{plural(
-											spending.pricedCount,
+											spending.priced_count,
 											"servicio con monto",
 											"servicios con monto",
 										)}
-										{spending.partial
-											? ` (últimos ${spending.loadedCount})`
-											: ""}
 									</span>
 								</div>
 								<dl className="grid grid-cols-2 gap-3">
 									<div className="rounded-lg bg-muted/60 px-3 py-2.5">
 										<dt className="text-[11px] font-medium text-ink-3">
-											Año {spending.currentYear}
+											Año {spending.year}
 										</dt>
 										<dd className="mt-0.5 font-display text-lg font-bold tabular-nums sm:text-xl">
-											{money(spending.yearTotal)}
+											{money(spending.year_total)}
 										</dd>
 									</div>
 									<div className="rounded-lg bg-muted/60 px-3 py-2.5">
@@ -653,7 +666,7 @@ function Page() {
 											Total histórico
 										</dt>
 										<dd className="mt-0.5 font-display text-lg font-bold tabular-nums sm:text-xl">
-											{money(spending.allTotal)}
+											{money(spending.all_total)}
 										</dd>
 									</div>
 								</dl>
@@ -783,6 +796,15 @@ function Page() {
 								</nav>
 							)}
 						</Card>
+						{v.removal && (
+							<OwnerVehicleRemoval
+								vehicleID={id}
+								removal={v.removal}
+								name={[v.make, v.model, v.year, v.plate]
+									.filter(Boolean)
+									.join(" · ")}
+							/>
+						)}
 					</div>
 				</aside>
 			</div>

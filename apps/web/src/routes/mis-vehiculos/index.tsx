@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -13,45 +12,15 @@ import {
 	Wrench,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
-import {
-	applyFormError,
-	FormActions,
-	RequiredLegend,
-	RootError,
-	SelectField,
-	SubmitButton,
-	TextField,
-} from "@/components/kilora/form-fields";
-import {
-	optionalYearField,
-	plateField,
-	vehicleText,
-} from "@/components/kilora/form-schemas";
-import {
-	VehicleMakeField,
-	VehicleModelField,
-	VehicleYearField,
-} from "@/components/kilora/vehicle-fields";
+import { OwnerVehicleDialog } from "@/components/kilora/owner-vehicle-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
-import { Form } from "@/components/ui/form";
 import { SearchInput } from "@/components/ui/search-input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { bodyTypeLabels } from "@/lib/domain";
 import { day, km, plural } from "@/lib/format";
 import {
 	ownerActions,
@@ -60,13 +29,6 @@ import {
 } from "@/lib/owner";
 import { cn } from "@/lib/utils";
 import { OWNER_ADD_VEHICLE_EVENT, Route as OwnerRoute } from "../mis-vehiculos";
-
-const isFinePointer = () =>
-	typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
-
-const bodyTypeOptions = Object.entries(bodyTypeLabels).map(
-	([value, label]) => ({ value, label }),
-);
 
 type OwnerVehicle = components["schemas"]["OwnerVehicle"];
 
@@ -97,46 +59,16 @@ function Page() {
 		return () =>
 			window.removeEventListener(OWNER_ADD_VEHICLE_EVENT, onAddVehicle);
 	}, []);
-	const form = useForm({
-		mode: "onChange",
-		resolver: zodResolver(
-			z.object({
-				make: vehicleText,
-				model: vehicleText,
-				year: optionalYearField(),
-				plate: plateField,
-				bodyType: z.string(),
-			}),
-		),
-		defaultValues: { make: "", model: "", year: "", plate: "", bodyType: "" },
-	});
-	const onDialogChange = (next: boolean) => {
-		setOpen(next);
-		if (!next) form.reset();
-	};
-	const submit = form.handleSubmit(async (values) => {
-		form.clearErrors("root");
-		try {
-			const vehicle = await create.mutateAsync({
-				plate: values.plate.toUpperCase(),
-				make: values.make,
-				model: values.model,
-				...(values.year ? { year: Number(values.year) } : {}),
-				...(values.bodyType
-					? { body_type: values.bodyType as keyof typeof bodyTypeLabels }
-					: {}),
+	const save = async (body: components["schemas"]["OwnerVehicleInput"]) => {
+		const vehicle = await create.mutateAsync(body);
+		toast.success("Vehículo guardado");
+		setOpen(false);
+		if (vehicle.id)
+			await navigate({
+				to: "/mis-vehiculos/$vehicleId",
+				params: { vehicleId: vehicle.id },
 			});
-			toast.success("Vehículo guardado");
-			onDialogChange(false);
-			if (vehicle.id)
-				await navigate({
-					to: "/mis-vehiculos/$vehicleId",
-					params: { vehicleId: vehicle.id },
-				});
-		} catch (error) {
-			applyFormError(form, error, { toast: true });
-		}
-	});
+	};
 
 	const filtered = useMemo(() => {
 		const term = query.trim().toLowerCase();
@@ -172,7 +104,7 @@ function Page() {
 					<Button
 						type="button"
 						className="h-10 shrink-0 touch-manipulation md:hidden"
-						onClick={() => onDialogChange(true)}
+						onClick={() => setOpen(true)}
 					>
 						<Plus />
 						<span className="sm:hidden">Nuevo</span>
@@ -193,7 +125,7 @@ function Page() {
 					<Button
 						type="button"
 						className="hidden h-10 shrink-0 touch-manipulation md:inline-flex"
-						onClick={() => onDialogChange(true)}
+						onClick={() => setOpen(true)}
 					>
 						<Plus />
 						Registrar vehículo
@@ -201,65 +133,17 @@ function Page() {
 				</div>
 			</div>
 
-			<Dialog open={open} onOpenChange={onDialogChange}>
-				<DialogContent className="max-h-[min(40rem,calc(100dvh-2rem))] overflow-y-auto sm:max-w-xl">
-					<DialogHeader className="pr-8">
-						<DialogTitle className="font-display text-xl">
-							Registrar vehículo
-						</DialogTitle>
-						<DialogDescription>
-							Guardá los datos básicos; podés completar el resto después.
-						</DialogDescription>
-					</DialogHeader>
-					<Form {...form}>
-						<form
-							onSubmit={submit}
-							className="grid gap-5 sm:grid-cols-2"
-							noValidate
-						>
-							<RequiredLegend className="sm:col-span-2" />
-							<VehicleMakeField
-								bodyTypeFieldName="bodyType"
-								autoFocus={isFinePointer()}
-								required
-							/>
-							<VehicleModelField bodyTypeFieldName="bodyType" required />
-							<VehicleYearField optional />
-							<TextField
-								name="plate"
-								label="Placa"
-								optional
-								uppercase
-								placeholder="P123456"
-							/>
-							<SelectField
-								name="bodyType"
-								label="Tipo de vehículo"
-								options={bodyTypeOptions}
-								placeholder="Elegí el tipo"
-								optional
-								className="sm:col-span-2"
-							/>
-							<RootError />
-							<DialogFooter className="sm:col-span-2">
-								<FormActions className="w-full">
-									<Button
-										type="button"
-										variant="outline"
-										className="w-full sm:w-auto"
-										onClick={() => onDialogChange(false)}
-									>
-										Cancelar
-									</Button>
-									<SubmitButton pending={create.isPending}>
-										Guardar
-									</SubmitButton>
-								</FormActions>
-							</DialogFooter>
-						</form>
-					</Form>
-				</DialogContent>
-			</Dialog>
+			{open && (
+				<OwnerVehicleDialog
+					open={open}
+					onOpenChange={setOpen}
+					title="Registrar vehículo"
+					description="Guardá los datos básicos; podés completar el resto después."
+					submitLabel="Guardar"
+					pending={create.isPending}
+					onSave={save}
+				/>
+			)}
 
 			{error && (
 				<Alert variant="destructive">
@@ -283,7 +167,7 @@ function Page() {
 							recibo o con tus palabras. Tu taller no necesita usar Kilora.
 						</p>
 					</div>
-					<Button type="button" onClick={() => onDialogChange(true)}>
+					<Button type="button" onClick={() => setOpen(true)}>
 						Registrar mi primer vehículo
 					</Button>
 				</Card>

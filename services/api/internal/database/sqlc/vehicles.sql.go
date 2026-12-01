@@ -12,6 +12,15 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const allowOwnerVehicleDeletion = `-- name: AllowOwnerVehicleDeletion :exec
+SELECT set_config('kilora.deleting_owner_vehicle', $1::uuid::text, true)
+`
+
+func (q *Queries) AllowOwnerVehicleDeletion(ctx context.Context, vehicleID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, allowOwnerVehicleDeletion, vehicleID)
+	return err
+}
+
 const countVehiclesByStatus = `-- name: CountVehiclesByStatus :many
 SELECT v.status, count(*) AS total
 FROM vehicle v JOIN vehicle_link l ON l.vehicle_id = v.id
@@ -106,6 +115,67 @@ func (q *Queries) CreateVehicle(ctx context.Context, arg CreateVehicleParams) (V
 		&i.BodyType,
 	)
 	return i, err
+}
+
+const deleteOwnerEnteredReceipts = `-- name: DeleteOwnerEnteredReceipts :exec
+DELETE FROM history_receipt hr USING history_record h WHERE hr.history_record_id = h.id AND h.vehicle_id = $1 AND h.source = 'propietario'
+`
+
+func (q *Queries) DeleteOwnerEnteredReceipts(ctx context.Context, vehicleID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteOwnerEnteredReceipts, vehicleID)
+	return err
+}
+
+const deleteOwnerVehicle = `-- name: DeleteOwnerVehicle :exec
+DELETE FROM vehicle WHERE id = $1 AND owner_user_id = $2
+`
+
+type DeleteOwnerVehicleParams struct {
+	ID          uuid.UUID  `json:"id"`
+	OwnerUserID *uuid.UUID `json:"owner_user_id"`
+}
+
+func (q *Queries) DeleteOwnerVehicle(ctx context.Context, arg DeleteOwnerVehicleParams) error {
+	_, err := q.db.Exec(ctx, deleteOwnerVehicle, arg.ID, arg.OwnerUserID)
+	return err
+}
+
+const deleteOwnerVehicleCorrections = `-- name: DeleteOwnerVehicleCorrections :exec
+DELETE FROM correction c USING history_record h WHERE c.history_record_id = h.id AND h.vehicle_id = $1
+`
+
+func (q *Queries) DeleteOwnerVehicleCorrections(ctx context.Context, vehicleID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteOwnerVehicleCorrections, vehicleID)
+	return err
+}
+
+const deleteOwnerVehicleHistory = `-- name: DeleteOwnerVehicleHistory :exec
+DELETE FROM history_record WHERE vehicle_id = $1
+`
+
+func (q *Queries) DeleteOwnerVehicleHistory(ctx context.Context, vehicleID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteOwnerVehicleHistory, vehicleID)
+	return err
+}
+
+const deleteOwnerVehicleReadings = `-- name: DeleteOwnerVehicleReadings :exec
+DELETE FROM odometer_reading WHERE vehicle_id = $1
+`
+
+func (q *Queries) DeleteOwnerVehicleReadings(ctx context.Context, vehicleID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteOwnerVehicleReadings, vehicleID)
+	return err
+}
+
+const deleteOwnerVehicleShares = `-- name: DeleteOwnerVehicleShares :exec
+WITH reports AS (DELETE FROM vehicle_report WHERE vehicle_report.vehicle_id = $1),
+shares AS (DELETE FROM vehicle_mechanic_share WHERE vehicle_mechanic_share.vehicle_id = $1)
+DELETE FROM owner_vehicle_maintenance WHERE owner_vehicle_maintenance.vehicle_id = $1
+`
+
+func (q *Queries) DeleteOwnerVehicleShares(ctx context.Context, vehicleID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteOwnerVehicleShares, vehicleID)
+	return err
 }
 
 const getVehicle = `-- name: GetVehicle :one
@@ -448,6 +518,64 @@ func (q *Queries) ListVehiclesPage(ctx context.Context, arg ListVehiclesPagePara
 	return items, nil
 }
 
+const lockVehicleForOwner = `-- name: LockVehicleForOwner :one
+SELECT id, owner_user_id, created_by_workshop_id, status, plate, make, model, year, vin, last_activity_at, archived_at, created_at, updated_at, body_type FROM vehicle WHERE id = $1 AND owner_user_id = $2 FOR UPDATE
+`
+
+type LockVehicleForOwnerParams struct {
+	ID          uuid.UUID  `json:"id"`
+	OwnerUserID *uuid.UUID `json:"owner_user_id"`
+}
+
+func (q *Queries) LockVehicleForOwner(ctx context.Context, arg LockVehicleForOwnerParams) (Vehicle, error) {
+	row := q.db.QueryRow(ctx, lockVehicleForOwner, arg.ID, arg.OwnerUserID)
+	var i Vehicle
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.CreatedByWorkshopID,
+		&i.Status,
+		&i.Plate,
+		&i.Make,
+		&i.Model,
+		&i.Year,
+		&i.Vin,
+		&i.LastActivityAt,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.BodyType,
+	)
+	return i, err
+}
+
+const ownerVehicleHasWorkshopData = `-- name: OwnerVehicleHasWorkshopData :one
+SELECT (
+  v.created_by_workshop_id IS NOT NULL
+  OR EXISTS (SELECT 1 FROM vehicle_link l WHERE l.vehicle_id = v.id)
+  OR EXISTS (SELECT 1 FROM work_order wo WHERE wo.vehicle_id = v.id)
+  OR EXISTS (SELECT 1 FROM history_record h WHERE h.vehicle_id = v.id AND (h.source <> 'propietario' OR h.workshop_id IS NOT NULL))
+  OR EXISTS (SELECT 1 FROM odometer_reading o WHERE o.vehicle_id = v.id AND (o.source <> 'propietario' OR o.work_order_id IS NOT NULL))
+  OR EXISTS (SELECT 1 FROM quote q WHERE q.vehicle_id = v.id)
+  OR EXISTS (SELECT 1 FROM invitation i WHERE i.vehicle_id = v.id)
+  OR EXISTS (SELECT 1 FROM recommendation r WHERE r.vehicle_id = v.id)
+)::bool AS has_workshop_data
+FROM vehicle v
+WHERE v.id = $1 AND v.owner_user_id = $2
+`
+
+type OwnerVehicleHasWorkshopDataParams struct {
+	ID          uuid.UUID  `json:"id"`
+	OwnerUserID *uuid.UUID `json:"owner_user_id"`
+}
+
+func (q *Queries) OwnerVehicleHasWorkshopData(ctx context.Context, arg OwnerVehicleHasWorkshopDataParams) (bool, error) {
+	row := q.db.QueryRow(ctx, ownerVehicleHasWorkshopData, arg.ID, arg.OwnerUserID)
+	var has_workshop_data bool
+	err := row.Scan(&has_workshop_data)
+	return has_workshop_data, err
+}
+
 const setOwnerVehicleBodyType = `-- name: SetOwnerVehicleBodyType :one
 UPDATE vehicle SET body_type = $1, updated_at = now() WHERE id = $2 AND owner_user_id = $3 RETURNING id, owner_user_id, created_by_workshop_id, status, plate, make, model, year, vin, last_activity_at, archived_at, created_at, updated_at, body_type
 `
@@ -495,4 +623,62 @@ func (q *Queries) TouchVehicleActivity(ctx context.Context, arg TouchVehicleActi
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const unlinkOwnerVehicle = `-- name: UnlinkOwnerVehicle :exec
+UPDATE vehicle SET owner_user_id = NULL, status = CASE WHEN status = 'vinculado' THEN 'provisional'::vehicle_status ELSE status END WHERE id = $1 AND owner_user_id = $2
+`
+
+type UnlinkOwnerVehicleParams struct {
+	ID          uuid.UUID  `json:"id"`
+	OwnerUserID *uuid.UUID `json:"owner_user_id"`
+}
+
+func (q *Queries) UnlinkOwnerVehicle(ctx context.Context, arg UnlinkOwnerVehicleParams) error {
+	_, err := q.db.Exec(ctx, unlinkOwnerVehicle, arg.ID, arg.OwnerUserID)
+	return err
+}
+
+const updateOwnerVehicle = `-- name: UpdateOwnerVehicle :one
+UPDATE vehicle SET plate = $1, make = $2, model = $3, year = $4, body_type = $5, updated_at = now() WHERE id = $6 AND owner_user_id = $7 RETURNING id, owner_user_id, created_by_workshop_id, status, plate, make, model, year, vin, last_activity_at, archived_at, created_at, updated_at, body_type
+`
+
+type UpdateOwnerVehicleParams struct {
+	Plate       *string    `json:"plate"`
+	Make        string     `json:"make"`
+	Model       string     `json:"model"`
+	Year        *int32     `json:"year"`
+	BodyType    *BodyType  `json:"body_type"`
+	ID          uuid.UUID  `json:"id"`
+	OwnerUserID *uuid.UUID `json:"owner_user_id"`
+}
+
+func (q *Queries) UpdateOwnerVehicle(ctx context.Context, arg UpdateOwnerVehicleParams) (Vehicle, error) {
+	row := q.db.QueryRow(ctx, updateOwnerVehicle,
+		arg.Plate,
+		arg.Make,
+		arg.Model,
+		arg.Year,
+		arg.BodyType,
+		arg.ID,
+		arg.OwnerUserID,
+	)
+	var i Vehicle
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerUserID,
+		&i.CreatedByWorkshopID,
+		&i.Status,
+		&i.Plate,
+		&i.Make,
+		&i.Model,
+		&i.Year,
+		&i.Vin,
+		&i.LastActivityAt,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.BodyType,
+	)
+	return i, err
 }

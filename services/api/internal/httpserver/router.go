@@ -99,6 +99,8 @@ func NewRouter(d Deps) http.Handler {
 			r.Get("/me/vehicles", s.handle(s.listOwnerVehicles))
 			r.Post("/me/vehicles", s.handle(s.createOwnerVehicle))
 			r.Get("/me/vehicles/{vehicleID}", s.handle(s.getOwnerVehicle))
+			r.Put("/me/vehicles/{vehicleID}", s.handle(s.updateOwnerVehicle))
+			r.Delete("/me/vehicles/{vehicleID}", s.handle(s.deleteOwnerVehicle))
 			r.Post("/me/vehicles/{vehicleID}/history", s.handle(s.manualHistory))
 			r.Post("/me/vehicles/{vehicleID}/corrections", s.handle(s.ownerCorrection))
 			r.Post("/me/vehicles/{vehicleID}/odometer", s.handle(s.addOdometer))

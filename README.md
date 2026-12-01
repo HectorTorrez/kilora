@@ -38,6 +38,8 @@ Kilora turns completed services into a lasting vehicle history. Owners can under
 - **Review possible duplicates.** Get a warning for an identical receipt or matching service date, workshop, and total before saving another entry.
 - **Fill in the gaps.** Add services manually and record new odometer readings.
 - **Keep a traceable record.** Corrections are added as dated entries, preserving the original history.
+- **See what you have spent.** The yearly and all-time totals cover the complete history, using corrected dates.
+- **Edit or remove a vehicle.** Fix its make, model, year, plate, or type. A vehicle no workshop has touched can be deleted with everything the owner entered; otherwise it is removed from the owner's account, its private receipts and shared links are deleted, and the workshop keeps its records.
 - **Share a resale report.** Create a read-only link valid for 30 days, with service dates, workshops, and mileage, and print it to PDF. Amounts and notes stay out of the report.
 
 ## Shared history, with clear boundaries
