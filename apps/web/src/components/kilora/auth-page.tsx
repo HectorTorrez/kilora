@@ -2,9 +2,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, CircleCheck, type LucideIcon, Mail } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+	AlertCircle,
+	ChevronDown,
+	CircleCheck,
+	Loader2,
+	type LucideIcon,
+	Mail,
+	RefreshCw,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -67,7 +76,7 @@ const details: Record<Mode, [string, string, string]> = {
 	reenviar: [
 		"Verificación de correo",
 		"Solicitá un nuevo enlace",
-		"Ingresá tu correo y te enviaremos un enlace para activar tu cuenta.",
+		"Ingresá tu correo y te enviaremos un enlace para activar tu cuenta y entrar automáticamente.",
 	],
 	login: [
 		"Acceso a Kilora",
@@ -95,9 +104,9 @@ const details: Record<Mode, [string, string, string]> = {
 		"Usá una contraseña de al menos 8 caracteres.",
 	],
 	verificar: [
-		"Tu cuenta",
-		"Verificá tu correo",
-		"Confirmá tu dirección de correo para completar tu cuenta.",
+		"Verificación automática",
+		"Confirmando tu correo",
+		"Estamos activando tu cuenta para llevarte directo a Kilora.",
 	],
 };
 const pendingLabel: Record<Mode, string> = {
@@ -110,7 +119,7 @@ const pendingLabel: Record<Mode, string> = {
 	verificar: "Verificando…",
 };
 const submitLabel: Record<Mode, string> = {
-	reenviar: "Reenviar verificación",
+	reenviar: "Enviar nuevo enlace",
 	login: "Entrar",
 	registro: "Crear cuenta",
 	onboarding: "Crear taller",
@@ -130,9 +139,43 @@ export function safeRedirect(redirectTo?: string) {
 }
 
 const AUTH_REDIRECT_KEY = "kilora-auth-redirect";
+const AUTH_REDIRECT_TTL_MS = 24 * 60 * 60 * 1000;
+const RESEND_COOLDOWN_SECONDS = 30;
+
+// Deduplica la verificación automática por token (p. ej. StrictMode en desarrollo
+// o recargas rápidas) para no consumir un token de un solo uso dos veces.
+const verificationRequests = new Map<string, Promise<void>>();
+
+function runVerifyOnce(token: string, run: () => Promise<void>) {
+	const existing = verificationRequests.get(token);
+	if (existing) return existing;
+	const promise = run().catch((error) => {
+		verificationRequests.delete(token);
+		throw error;
+	});
+	verificationRequests.set(token, promise);
+	return promise;
+}
 
 function readStoredRedirect(): string | undefined {
 	if (typeof window === "undefined") return undefined;
+	try {
+		const raw = localStorage.getItem(AUTH_REDIRECT_KEY);
+		if (raw) {
+			const parsed = JSON.parse(raw) as {
+				target?: unknown;
+				expiresAt?: unknown;
+			};
+			if (
+				typeof parsed.target === "string" &&
+				typeof parsed.expiresAt === "number" &&
+				parsed.expiresAt > Date.now()
+			) {
+				return safeRedirect(parsed.target);
+			}
+			localStorage.removeItem(AUTH_REDIRECT_KEY);
+		}
+	} catch {}
 	try {
 		return safeRedirect(sessionStorage.getItem(AUTH_REDIRECT_KEY) ?? undefined);
 	} catch {
@@ -145,12 +188,24 @@ function storeRedirect(target?: string) {
 	const safe = safeRedirect(target);
 	if (!safe) return;
 	try {
+		localStorage.setItem(
+			AUTH_REDIRECT_KEY,
+			JSON.stringify({
+				target: safe,
+				expiresAt: Date.now() + AUTH_REDIRECT_TTL_MS,
+			}),
+		);
+	} catch {}
+	try {
 		sessionStorage.setItem(AUTH_REDIRECT_KEY, safe);
 	} catch {}
 }
 
 function clearStoredRedirect() {
 	if (typeof window === "undefined") return;
+	try {
+		localStorage.removeItem(AUTH_REDIRECT_KEY);
+	} catch {}
 	try {
 		sessionStorage.removeItem(AUTH_REDIRECT_KEY);
 	} catch {}
@@ -166,16 +221,10 @@ function successContent(mode: Mode): {
 	body: string;
 	icon: LucideIcon;
 } | null {
-	if (mode === "registro")
-		return {
-			title: "Revisá tu correo",
-			body: "Te enviamos un enlace para confirmar tu correo. Vence en 24 horas. Verificá tu dirección antes de iniciar sesión y revisá también la carpeta de spam.",
-			icon: Mail,
-		};
 	if (mode === "reenviar")
 		return {
 			title: "Revisá tu correo",
-			body: "Si la cuenta está pendiente de verificación, recibirás un enlace. Revisá también la carpeta de spam. Si no llega, podés intentarlo de nuevo en 15 minutos.",
+			body: "Si la cuenta está pendiente de verificación, te enviamos un nuevo enlace. Al hacer clic entrarás automáticamente. Revisá también la carpeta de spam.",
 			icon: Mail,
 		};
 	if (mode === "olvide")
@@ -187,13 +236,7 @@ function successContent(mode: Mode): {
 	if (mode === "restablecer")
 		return {
 			title: "Contraseña actualizada",
-			body: "Tu contraseña fue actualizada. Ingresá de nuevo.",
-			icon: CircleCheck,
-		};
-	if (mode === "verificar")
-		return {
-			title: "Correo verificado",
-			body: "Tu correo fue verificado. Ya podés iniciar sesión en Kilora.",
+			body: "Tu contraseña fue actualizada. Ingresá de nuevo con tu contraseña nueva.",
 			icon: CircleCheck,
 		};
 	return null;
@@ -202,11 +245,13 @@ function successContent(mode: Mode): {
 export function AuthPage({
 	mode,
 	token = "",
+	initialEmail,
 	redirectTo,
 	demo,
 }: {
 	mode: Mode;
 	token?: string;
+	initialEmail?: string;
 	redirectTo?: string;
 	demo?: components["schemas"]["DemoInfo"];
 }) {
@@ -215,6 +260,14 @@ export function AuthPage({
 		undefined,
 	);
 	const [showResendHelp, setShowResendHelp] = useState(false);
+	const [registeredEmail, setRegisteredEmail] = useState("");
+	const [resendCooldown, setResendCooldown] = useState(0);
+	const [resendFeedback, setResendFeedback] = useState("");
+	const [verifyStatus, setVerifyStatus] = useState<
+		"idle" | "pending" | "success" | "error"
+	>(mode === "verificar" && token ? "pending" : "idle");
+	const [verifyError, setVerifyError] = useState("");
+
 	useEffect(() => {
 		if (urlRedirect) {
 			storeRedirect(urlRedirect);
@@ -223,6 +276,15 @@ export function AuthPage({
 			setStoredRedirect(readStoredRedirect());
 		}
 	}, [urlRedirect]);
+
+	useEffect(() => {
+		if (resendCooldown <= 0) return;
+		const timer = window.setInterval(() => {
+			setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+		}, 1000);
+		return () => window.clearInterval(timer);
+	}, [resendCooldown]);
+
 	const safeTarget = urlRedirect ?? storedRedirect;
 	const workshopIntent =
 		mode === "onboarding" ||
@@ -311,14 +373,14 @@ export function AuthPage({
 		),
 		defaultValues: {
 			full_name: "",
-			email: "",
+			email: initialEmail ?? "",
 			password: "",
 			name: "",
 			nit: "",
 			branch_name: "",
 		},
 	});
-	async function enterApp() {
+	const enterApp = useCallback(async () => {
 		const me = await qc.fetchQuery(meQuery());
 		const target = safeRedirect(redirectTo) ?? readStoredRedirect();
 		clearStoredRedirect();
@@ -328,9 +390,49 @@ export function AuthPage({
 					? "/taller"
 					: target) || (me?.memberships.length ? "/taller" : "/mis-vehiculos"),
 		});
+	}, [navigate, qc, redirectTo]);
+
+	const verifyMutateAsync = verify.mutateAsync;
+	useEffect(() => {
+		if (mode !== "verificar" || !token) return;
+		let cancelled = false;
+		setVerifyStatus("pending");
+		setVerifyError("");
+		runVerifyOnce(token, () => verifyMutateAsync({ token }))
+			.then(async () => {
+				if (cancelled) return;
+				setVerifyStatus("success");
+				toast.success("¡Correo verificado! Bienvenido a Kilora");
+				await enterApp();
+			})
+			.catch((error) => {
+				if (cancelled) return;
+				setVerifyStatus("error");
+				setVerifyError(errorMessage(error));
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [mode, token, verifyMutateAsync, enterApp]);
+
+	async function handleInlineResend(email: string) {
+		const clean = email.trim();
+		if (!emailField.safeParse(clean).success || resendCooldown > 0) return;
+		setResendFeedback("");
+		try {
+			await resend.mutateAsync({ email: clean });
+			setResendCooldown(RESEND_COOLDOWN_SECONDS);
+			const msg = `Te enviamos un nuevo enlace a ${clean}.`;
+			setResendFeedback(msg);
+			toast.success("Enlace de verificación reenviado");
+		} catch (error) {
+			toast.error(errorMessage(error));
+		}
 	}
+
 	const submit = form.handleSubmit(async (v) => {
 		form.clearErrors("root");
+		setResendFeedback("");
 		try {
 			if (mode === "login") {
 				await login.mutateAsync({ email: v.email, password: v.password });
@@ -343,6 +445,8 @@ export function AuthPage({
 					email: v.email,
 					password: v.password,
 				});
+				setRegisteredEmail(v.email.trim());
+				setResendCooldown(RESEND_COOLDOWN_SECONDS);
 				form.resetField("password");
 			}
 			if (mode === "onboarding") {
@@ -357,7 +461,6 @@ export function AuthPage({
 			if (mode === "olvide") await forgot.mutateAsync({ email: v.email });
 			if (mode === "restablecer")
 				await reset.mutateAsync({ token, password: v.password });
-			if (mode === "verificar") await verify.mutateAsync({ token });
 			if (mode === "reenviar") await resend.mutateAsync({ email: v.email });
 		} catch (error) {
 			if (
@@ -369,13 +472,19 @@ export function AuthPage({
 			applyFormError(form, error);
 		}
 	});
+	const registrationDone = mode === "registro" && register.isSuccess;
 	const done =
-		mutation.isSuccess &&
-		["registro", "olvide", "restablecer", "verificar", "reenviar"].includes(
-			mode,
-		);
+		registrationDone ||
+		(mutation.isSuccess &&
+			["olvide", "restablecer", "reenviar"].includes(mode));
 	const success = successContent(mode);
 	const SuccessIcon = success?.icon;
+	const currentEmail = form.watch("email").trim();
+	const canInlineResendOnLogin =
+		mode === "login" &&
+		showResendHelp &&
+		emailField.safeParse(currentEmail).success;
+
 	return (
 		<main className="grid min-h-dvh lg:grid-cols-2">
 			<section className="hidden flex-col justify-between bg-foreground p-8 text-background lg:flex lg:p-14">
@@ -423,8 +532,146 @@ export function AuthPage({
 					<p className="mt-3 text-sm leading-relaxed text-ink-3">
 						{pageDetails[2]}
 					</p>
-					{done && success && SuccessIcon ? (
-						<output className="mt-8 block rounded-lg border bg-card px-6 py-8 text-center">
+
+					{mode === "verificar" ? (
+						<output className="mt-8 block rounded-xl border bg-card px-6 py-8 text-center">
+							{verifyStatus === "pending" && (
+								<>
+									<div className="mx-auto flex size-12 items-center justify-center rounded-full bg-seal-soft text-seal">
+										<Loader2 className="size-6 animate-spin" aria-hidden />
+									</div>
+									<p className="mt-4 font-display text-xl font-bold">
+										Verificando tu correo…
+									</p>
+									<p className="mt-2 text-sm leading-relaxed text-ink-3">
+										En un momento activamos tu cuenta y te llevamos directo a
+										Kilora.
+									</p>
+								</>
+							)}
+							{verifyStatus === "success" && (
+								<>
+									<div className="mx-auto flex size-12 items-center justify-center rounded-full bg-ok-soft text-ok">
+										<CircleCheck className="size-6" aria-hidden />
+									</div>
+									<p className="mt-4 font-display text-xl font-bold">
+										¡Correo verificado!
+									</p>
+									<p className="mt-2 text-sm leading-relaxed text-ink-3">
+										Tu cuenta ya está activa. Te estamos redirigiendo…
+									</p>
+									<Button
+										type="button"
+										className="mt-6 w-full"
+										onClick={() => void enterApp()}
+									>
+										Entrar ahora
+									</Button>
+								</>
+							)}
+							{verifyStatus === "error" && (
+								<>
+									<div className="mx-auto flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+										<AlertCircle className="size-6" aria-hidden />
+									</div>
+									<p className="mt-4 font-display text-xl font-bold">
+										No pudimos verificar este enlace
+									</p>
+									<p className="mt-2 text-sm leading-relaxed text-ink-3">
+										{verifyError || "El enlace venció o ya fue usado."} Los
+										enlaces vencen en 24 horas y solo se pueden usar una vez.
+									</p>
+									<div className="mt-6 grid gap-2.5">
+										<Button asChild className="w-full">
+											<Link
+												to="/verificar"
+												search={{ token: "", redirect: safeTarget }}
+											>
+												Solicitar un nuevo enlace
+											</Link>
+										</Button>
+										<Button asChild variant="outline" className="w-full">
+											<Link to="/login" search={{ redirect: safeTarget }}>
+												Ya verifiqué mi cuenta · Iniciar sesión
+											</Link>
+										</Button>
+									</div>
+								</>
+							)}
+						</output>
+					) : registrationDone ? (
+						<output className="mt-8 block rounded-xl border bg-card px-6 py-7 text-left">
+							<div className="mx-auto flex size-12 items-center justify-center rounded-full bg-seal-soft text-seal">
+								<Mail className="size-6" aria-hidden />
+							</div>
+							<p className="mt-4 text-center font-display text-xl font-bold">
+								Confirmá tu correo para entrar
+							</p>
+							<p className="mt-2 text-center text-sm leading-relaxed text-ink-2">
+								Te enviamos un enlace de activación a{" "}
+								<span className="font-semibold text-foreground">
+									{registeredEmail}
+								</span>
+								.
+							</p>
+							<div className="mt-5 rounded-lg border border-warn/25 bg-warn-soft/70 px-4 py-3 text-sm leading-relaxed text-foreground">
+								<p className="font-semibold">
+									Necesitás verificar tu correo antes de ingresar.
+								</p>
+								<p className="mt-1 text-xs leading-relaxed text-ink-2">
+									Mientras no confirmés tu dirección no podrás iniciar sesión.
+									Cuando tocás el botón en el correo, tu cuenta se activa y
+									entrás automáticamente sin volver a escribir tu contraseña.
+								</p>
+							</div>
+							<p className="mt-4 text-center text-xs leading-relaxed text-ink-3">
+								¿No ves el correo? Revisá la carpeta de spam o promociones. El
+								enlace vence en 24 horas.
+							</p>
+							<div className="mt-5 grid gap-2.5">
+								<Button
+									type="button"
+									variant="outline"
+									className="w-full"
+									loading={resend.isPending}
+									disabled={resend.isPending || resendCooldown > 0}
+									onClick={() => void handleInlineResend(registeredEmail)}
+								>
+									<RefreshCw className="size-4" aria-hidden />
+									{resendCooldown > 0
+										? `Podés reenviar en ${resendCooldown}s`
+										: "Reenviar correo de verificación"}
+								</Button>
+								{resendFeedback && (
+									<p className="text-center text-xs font-medium text-ok">
+										{resendFeedback}
+									</p>
+								)}
+							</div>
+							<div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t pt-4 text-xs text-ink-3">
+								<Link
+									to="/login"
+									search={{ redirect: safeTarget }}
+									className="font-semibold text-seal hover:underline"
+								>
+									¿Ya lo verificaste? Iniciar sesión
+								</Link>
+								<button
+									type="button"
+									className="hover:text-foreground hover:underline"
+									onClick={() => {
+										register.reset();
+										setRegisteredEmail("");
+										setResendCooldown(0);
+										setResendFeedback("");
+									}}
+								>
+									Usar otro correo
+								</button>
+							</div>
+						</output>
+					) : done && success && SuccessIcon ? (
+						<output className="mt-8 block rounded-xl border bg-card px-6 py-8 text-center">
 							<div className="mx-auto flex size-12 items-center justify-center rounded-full bg-ok-soft text-ok">
 								<SuccessIcon className="size-6" />
 							</div>
@@ -439,17 +686,6 @@ export function AuthPage({
 									Ir a iniciar sesión
 								</Link>
 							</Button>
-							{mode === "registro" && (
-								<p className="mt-4 text-sm">
-									<Link
-										to="/verificar"
-										search={{ token: "", redirect: safeTarget }}
-										className="font-semibold text-seal"
-									>
-										¿No recibiste el correo? Reenviar enlace
-									</Link>
-								</p>
-							)}
 						</output>
 					) : (
 						<Form {...form}>
@@ -515,7 +751,7 @@ export function AuthPage({
 										</Link>
 									</div>
 								)}
-								{["restablecer", "verificar"].includes(mode) && !token && (
+								{mode === "restablecer" && !token && (
 									<Alert
 										variant="destructive"
 										className="text-sm text-destructive"
@@ -526,14 +762,42 @@ export function AuthPage({
 									</Alert>
 								)}
 								<RootError />
+								{canInlineResendOnLogin && (
+									<div className="rounded-lg border bg-card px-4 py-3 text-sm">
+										<p className="text-xs leading-relaxed text-ink-2">
+											¿No encontrás el correo de verificación? Te podemos enviar
+											un nuevo enlace a{" "}
+											<span className="font-medium text-foreground">
+												{currentEmail}
+											</span>
+											.
+										</p>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											className="mt-2.5 w-full"
+											loading={resend.isPending}
+											disabled={resend.isPending || resendCooldown > 0}
+											onClick={() => void handleInlineResend(currentEmail)}
+										>
+											<RefreshCw className="size-3.5" aria-hidden />
+											{resendCooldown > 0
+												? `Podés reenviar en ${resendCooldown}s`
+												: "Reenviar correo de verificación"}
+										</Button>
+										{resendFeedback && (
+											<p className="mt-2 text-xs font-medium text-ok">
+												{resendFeedback}
+											</p>
+										)}
+									</div>
+								)}
 								<SubmitButton
 									pending={mutation.isPending}
 									pendingLabel={pendingLabel[mode]}
 									className="w-full"
-									autoFocus={mode === "verificar"}
-									disabled={
-										["restablecer", "verificar"].includes(mode) && !token
-									}
+									disabled={mode === "restablecer" && !token}
 								>
 									{submitLabel[mode]}
 								</SubmitButton>
@@ -605,13 +869,18 @@ export function AuthPage({
 						</Form>
 					)}
 					{!done &&
-						(mode === "verificar" ||
-							(showResendHelp &&
-								(mode === "login" || mode === "registro"))) && (
+						mode !== "verificar" &&
+						showResendHelp &&
+						!canInlineResendOnLogin &&
+						(mode === "login" || mode === "registro") && (
 							<p className="mt-5 text-center text-sm">
 								<Link
 									to="/verificar"
-									search={{ token: "", redirect: safeTarget }}
+									search={{
+										token: "",
+										email: currentEmail || undefined,
+										redirect: safeTarget,
+									}}
 									className="font-semibold text-seal"
 								>
 									Solicitar un nuevo correo de verificación
@@ -619,6 +888,7 @@ export function AuthPage({
 							</p>
 						)}
 					{!done &&
+						mode !== "verificar" &&
 						!showResendHelp &&
 						(mode === "login" || mode === "registro") && (
 							<p className="mt-5 text-center text-xs text-ink-3">
@@ -631,7 +901,7 @@ export function AuthPage({
 								</button>
 							</p>
 						)}
-					{!done && (
+					{!done && mode !== "verificar" && (
 						<p className="mt-7 text-center text-sm text-ink-3">
 							{mode === "login" ? (
 								<>

@@ -43,6 +43,11 @@ import {
 	quoteItemsSchema,
 	quoteItemValues,
 } from "./quote-items-fields";
+import {
+	VehicleMakeField,
+	VehicleModelField,
+	VehicleYearField,
+} from "./vehicle-fields";
 import { DetailList, SectionCard, StepTitle } from "./workshop-ui";
 
 type Schemas = components["schemas"];
@@ -394,15 +399,17 @@ export function CounterQuoteForm({
 								) : null}
 							</div>
 							<div className="grid gap-5 sm:grid-cols-2">
-								<TextField name="vehicle_make" label="Marca" optional />
-								<TextField name="vehicle_model" label="Modelo" required />
-								<TextField
-									name="vehicle_year"
-									label="Año"
-									inputMode="numeric"
-									maxLength={4}
+								<VehicleMakeField
+									name="vehicle_make"
+									modelFieldName="vehicle_model"
 									optional
 								/>
+								<VehicleModelField
+									name="vehicle_model"
+									makeFieldName="vehicle_make"
+									required
+								/>
+								<VehicleYearField name="vehicle_year" optional />
 								<TextField
 									name="vehicle_plate"
 									label="Placa"

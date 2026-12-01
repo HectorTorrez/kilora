@@ -19,9 +19,9 @@ import { z } from "zod";
 import {
 	applyFormError,
 	FormActions,
-	NumberField,
 	RequiredLegend,
 	RootError,
+	SelectField,
 	SubmitButton,
 	TextField,
 } from "@/components/kilora/form-fields";
@@ -29,8 +29,12 @@ import {
 	optionalYearField,
 	plateField,
 	vehicleText,
-	yearBounds,
 } from "@/components/kilora/form-schemas";
+import {
+	VehicleMakeField,
+	VehicleModelField,
+	VehicleYearField,
+} from "@/components/kilora/vehicle-fields";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,6 +51,7 @@ import { Form } from "@/components/ui/form";
 import { SearchInput } from "@/components/ui/search-input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { bodyTypeLabels } from "@/lib/domain";
 import { day, km, plural } from "@/lib/format";
 import {
 	ownerActions,
@@ -58,6 +63,10 @@ import { OWNER_ADD_VEHICLE_EVENT, Route as OwnerRoute } from "../mis-vehiculos";
 
 const isFinePointer = () =>
 	typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
+
+const bodyTypeOptions = Object.entries(bodyTypeLabels).map(
+	([value, label]) => ({ value, label }),
+);
 
 type OwnerVehicle = components["schemas"]["OwnerVehicle"];
 
@@ -88,7 +97,6 @@ function Page() {
 		return () =>
 			window.removeEventListener(OWNER_ADD_VEHICLE_EVENT, onAddVehicle);
 	}, []);
-	const bounds = yearBounds();
 	const form = useForm({
 		mode: "onChange",
 		resolver: zodResolver(
@@ -97,9 +105,10 @@ function Page() {
 				model: vehicleText,
 				year: optionalYearField(),
 				plate: plateField,
+				bodyType: z.string(),
 			}),
 		),
-		defaultValues: { make: "", model: "", year: "", plate: "" },
+		defaultValues: { make: "", model: "", year: "", plate: "", bodyType: "" },
 	});
 	const onDialogChange = (next: boolean) => {
 		setOpen(next);
@@ -113,6 +122,9 @@ function Page() {
 				make: values.make,
 				model: values.model,
 				...(values.year ? { year: Number(values.year) } : {}),
+				...(values.bodyType
+					? { body_type: values.bodyType as keyof typeof bodyTypeLabels }
+					: {}),
 			});
 			toast.success("Vehículo guardado");
 			onDialogChange(false);
@@ -206,27 +218,27 @@ function Page() {
 							noValidate
 						>
 							<RequiredLegend className="sm:col-span-2" />
-							<TextField
-								name="make"
-								label="Marca"
+							<VehicleMakeField
+								bodyTypeFieldName="bodyType"
 								autoFocus={isFinePointer()}
 								required
 							/>
-							<TextField name="model" label="Modelo" required />
-							<NumberField
-								name="year"
-								label="Año"
-								optional
-								min={bounds.min}
-								max={bounds.max}
-								step={1}
-							/>
+							<VehicleModelField bodyTypeFieldName="bodyType" required />
+							<VehicleYearField optional />
 							<TextField
 								name="plate"
 								label="Placa"
 								optional
 								uppercase
 								placeholder="P123456"
+							/>
+							<SelectField
+								name="bodyType"
+								label="Tipo de vehículo"
+								options={bodyTypeOptions}
+								placeholder="Elegí el tipo"
+								optional
+								className="sm:col-span-2"
 							/>
 							<RootError />
 							<DialogFooter className="sm:col-span-2">

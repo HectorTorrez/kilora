@@ -1,15 +1,18 @@
 # Email verification
 
-Registration creates an unverified account and sends a confirmation email. It does
-not create a session. The web app shows a “Revisá tu correo” confirmation instead
-of entering the app.
+Registration creates an unverified account and sends a confirmation email (HTML
+and plain-text fallback). It does not create a session. The web app shows a
+“Confirmá tu correo para entrar” screen explaining that login is blocked until
+the address is confirmed, with an inline button to resend the link.
 
-The email points to `/verificar?token=...`. The user confirms with the “Verificar
-correo” button, then signs in with their password. Verification links expire after
-24 hours, can only be consumed once, and are stored as hashes in the database.
-Login returns HTTP 403 for a correct password on an unverified account. Existing
-sessions for unverified accounts also lose access. Password reset does not verify
-an email address.
+The email points to `/verificar?token=...`. Opening that link verifies the
+account automatically via `POST /api/v1/auth/verify-email`, creates a session
+cookie in the same transaction, and signs the user in directly without requiring
+a manual confirmation button or re-entering their password. Verification links
+expire after 24 hours, can only be consumed once, and are stored as hashes in
+the database. Login returns HTTP 403 for a correct password on an unverified
+account (with an inline resend action). Existing sessions for unverified
+accounts also lose access. Password reset does not verify an email address.
 
 Users can open `/verificar` without a token to request another email. The login,
 registration and invalid-link screens link to this page. The API endpoint is

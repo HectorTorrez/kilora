@@ -281,7 +281,15 @@
       "post": {
         "responses": {
           "204": {
-            "description": "Respuesta exitosa"
+            "description": "Correo verificado e inicio de sesión automático.",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Emite la cookie de sesión al verificar el correo."
+              }
+            }
           },
           "400": {
             "description": "Error",

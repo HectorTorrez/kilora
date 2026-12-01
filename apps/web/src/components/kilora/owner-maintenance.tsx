@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bell, CalendarClock, Settings2 } from "lucide-react";
+import { Bell, BellOff, CalendarClock, Mail, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -201,67 +201,122 @@ function MaintenanceEmailPreferences({
 			],
 		},
 	);
+	const switchId = `vehicle-email-reminders-${vehicleID}`;
+	const active = emailsAllowed && enabled;
+
 	return (
-		<>
-			{!emailsAllowed && (
-				<Alert>
-					<AlertDescription>
-						Los correos de mantenimiento están desactivados en tu perfil para
-						todos tus vehículos.{" "}
-						<Link to="/mis-vehiculos/cuenta" className="font-medium underline">
-							Cambiar preferencia en Mi cuenta
-						</Link>
-					</AlertDescription>
-				</Alert>
-			)}
-			<div className="flex flex-col gap-3 border-t pt-4">
-				<div className="min-w-0">
-					<p className="flex items-center gap-2 text-sm font-medium">
-						<Bell className="size-4 shrink-0" aria-hidden />
-						Recordatorios por correo
-						{!emailsAllowed
-							? " pausados"
-							: enabled
-								? " activados"
-								: " desactivados"}
-					</p>
-					<p className="mt-1 break-words text-xs leading-relaxed text-ink-2">
-						{!emailsAllowed
-							? "Habilitá los correos en Mi cuenta para recibir tus avisos. "
-							: enabled
-								? `Se envían a ${email}. `
-								: "Activá los avisos para este vehículo. "}
-						Un resumen de revisiones como máximo semanal. Si solo falta
-						actualizar el kilometraje, un aviso como máximo mensual.
-					</p>
+		<div className="border-t pt-4">
+			<div className="rounded-lg border bg-muted/40 p-3.5">
+				<div className="flex items-start justify-between gap-3">
+					<div className="min-w-0">
+						<div className="flex flex-wrap items-center gap-2">
+							{active ? (
+								<Bell className="size-4 shrink-0 text-seal" aria-hidden />
+							) : (
+								<BellOff className="size-4 shrink-0 text-ink-3" aria-hidden />
+							)}
+							<label
+								htmlFor={emailsAllowed ? switchId : undefined}
+								className={cn(
+									"text-sm font-semibold",
+									emailsAllowed && "cursor-pointer",
+								)}
+							>
+								Avisos por correo
+							</label>
+							<Badge
+								variant="secondary"
+								className={cn(
+									active && "border-ok/25 bg-ok-soft text-ok",
+									!emailsAllowed && "border-warn/30 bg-warn-soft text-warn",
+								)}
+							>
+								{!emailsAllowed
+									? "Pausados"
+									: enabled
+										? "Activos"
+										: "Desactivados"}
+							</Badge>
+						</div>
+					</div>
+					{emailsAllowed && (
+						<button
+							id={switchId}
+							type="button"
+							role="switch"
+							aria-checked={enabled}
+							aria-label="Recibir avisos por correo para este vehículo"
+							disabled={reminders.isPending}
+							className={cn(
+								"inline-flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+								enabled ? "border-seal bg-seal" : "border-input bg-muted",
+							)}
+							onClick={() =>
+								reminders.mutate(!enabled, {
+									onSuccess: () =>
+										toast.success(
+											enabled
+												? "Avisos por correo desactivados"
+												: "Avisos por correo activados",
+										),
+									onError: (error) => toast.error(errorMessage(error)),
+								})
+							}
+						>
+							<span
+								aria-hidden
+								className={cn(
+									"size-5.5 rounded-full bg-background shadow-sm transition-transform",
+									enabled && "translate-x-5",
+								)}
+							/>
+						</button>
+					)}
 				</div>
-				<Button
-					type="button"
-					variant="outline"
-					size="sm"
-					className="w-fit"
-					loading={reminders.isPending}
-					disabled={reminders.isPending || !emailsAllowed}
-					onClick={() =>
-						reminders.mutate(!enabled, {
-							onSuccess: () =>
-								toast.success(
-									enabled
-										? "Recordatorios desactivados"
-										: "Recordatorios activados",
-								),
-							onError: (error) => toast.error(errorMessage(error)),
-						})
-					}
-				>
-					{reminders.isPending
-						? "Guardando…"
-						: enabled
-							? "Desactivar correos"
-							: "Activar correos"}
-				</Button>
+
+				{!emailsAllowed ? (
+					<div className="mt-2.5 space-y-2.5">
+						<p className="text-xs leading-relaxed text-ink-2">
+							Tenés pausados los correos de mantenimiento para todos tus
+							vehículos. Activalos en tu cuenta para recibir avisos de este
+							carro.
+						</p>
+						<Button asChild variant="outline" size="sm" className="bg-card">
+							<Link to="/mis-vehiculos/cuenta">Activar en Mi cuenta</Link>
+						</Button>
+					</div>
+				) : (
+					<div className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-2">
+						<p className="break-words">
+							{enabled ? (
+								<>
+									Te avisaremos a{" "}
+									<span className="font-medium text-foreground">{email}</span>{" "}
+									cuando toque un mantenimiento de este vehículo.
+								</>
+							) : (
+								<>
+									Activalo para recibir un correo cuando se acerque una revisión
+									de este vehículo.
+								</>
+							)}
+						</p>
+						<p className="flex items-start gap-1.5 text-[11.5px] text-ink-3">
+							<Mail className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+							<span>
+								Sin spam: máximo un correo por semana si hay servicios próximos,
+								o uno al mes para recordar actualizar el kilometraje.
+							</span>
+						</p>
+						{reminders.isPending && (
+							<output className="block text-[11.5px] font-medium text-seal">
+								Guardando…
+							</output>
+						)}
+					</div>
+				)}
 			</div>
-		</>
+		</div>
 	);
 }
 

@@ -55,7 +55,7 @@ func (s *server) startSession(w http.ResponseWriter, r *http.Request, userID uui
 			return err
 		}
 		if !user.EmailVerifiedAt.Valid {
-			return forbidden("Verificá tu correo antes de iniciar sesión. Si no recibiste el enlace, solicitá uno nuevo")
+			return forbidden("Tu correo todavía no está verificado. Revisá tu correo y tocá el enlace de activación antes de iniciar sesión")
 		}
 		token, err = createSession(r.Context(), q, user.ID, r)
 		return err
@@ -118,7 +118,7 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err = s.sendVerification(ctx, u.Email, verify); err != nil {
+	if err = s.sendVerification(ctx, u.FullName, u.Email, verify); err != nil {
 		s.logger.Error("error enviando correo", "error", err)
 		return httpError{http.StatusServiceUnavailable, "Tu cuenta fue creada, pero no pudimos enviar el correo. Solicitá un nuevo enlace de verificación"}
 	}
@@ -177,9 +177,16 @@ func (s *server) me(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *server) sendVerification(ctx context.Context, email, token string) error {
-	body := "Bienvenido a Kilora. Confirmá tu correo para poder iniciar sesión. El enlace vence en 24 horas y solo puede usarse una vez. Si no creaste esta cuenta, ignorá este mensaje.\n\n" + s.webURL("/verificar?token="+token)
-	return s.mailer.Send(ctx, email, "Confirmá tu correo de Kilora", body)
+func (s *server) sendEmail(ctx context.Context, to, subject, textBody, htmlBody string) error {
+	if mailer, ok := s.mailer.(auth.HTMLMailer); ok {
+		return mailer.SendHTML(ctx, to, subject, textBody, htmlBody)
+	}
+	return s.mailer.Send(ctx, to, subject, textBody)
+}
+
+func (s *server) sendVerification(ctx context.Context, fullName, email, token string) error {
+	subject, textBody, htmlBody := auth.VerificationEmail(fullName, s.webURL("/verificar?token="+token))
+	return s.sendEmail(ctx, email, subject, textBody, htmlBody)
 }
 
 func (s *server) resendVerification(w http.ResponseWriter, r *http.Request) error {
@@ -207,7 +214,7 @@ func (s *server) resendVerification(w http.ResponseWriter, r *http.Request) erro
 				return err
 			})
 			if err == nil {
-				err = s.sendVerification(ctx, email, token)
+				err = s.sendVerification(ctx, user.FullName, email, token)
 			}
 		}
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -229,12 +236,16 @@ func (s *server) verify(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ctx := r.Context()
+	var sessionToken string
 	err := s.tx(ctx, func(q *sqlc.Queries) error {
 		id, err := q.ConsumeAuthToken(ctx, sqlc.ConsumeAuthTokenParams{TokenHash: auth.HashToken(in.Token), Purpose: sqlc.AuthTokenPurposeVerifyEmail})
 		if err != nil {
 			return err
 		}
-		_, err = q.MarkUserEmailVerified(ctx, id)
+		if _, err = q.MarkUserEmailVerified(ctx, id); err != nil {
+			return err
+		}
+		sessionToken, err = createSession(ctx, q, id, r)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -243,6 +254,7 @@ func (s *server) verify(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	s.setCookie(w, sessionToken)
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -280,7 +292,8 @@ func (s *server) forgot(w http.ResponseWriter, r *http.Request) error {
 		return err
 	})
 	if err == nil {
-		err = s.mailer.Send(ctx, email, "Restablece tu contraseña", s.webURL("/restablecer?token="+token))
+		subject, textBody, htmlBody := auth.PasswordResetEmail(user.FullName, s.webURL("/restablecer?token="+token))
+		err = s.sendEmail(ctx, email, subject, textBody, htmlBody)
 	}
 	if err != nil {
 		s.logger.Error("error enviando recuperación", "error", err)

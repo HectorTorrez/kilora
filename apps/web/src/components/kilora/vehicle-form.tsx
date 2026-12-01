@@ -17,19 +17,18 @@ import {
 import {
 	applyFormError,
 	FormActions,
-	NumberField,
 	RequiredLegend,
 	RootError,
 	SelectField,
 	SubmitButton,
 	TextField,
 } from "./form-fields";
+import { optionalYearField, plateField, vehicleText } from "./form-schemas";
 import {
-	optionalYearField,
-	plateField,
-	vehicleText,
-	yearBounds,
-} from "./form-schemas";
+	VehicleMakeField,
+	VehicleModelField,
+	VehicleYearField,
+} from "./vehicle-fields";
 
 const schema = z.object({
 	customer: customerPickerSchema,
@@ -60,7 +59,6 @@ export function VehicleForm({
 		year: number | null;
 	}) => void;
 }) {
-	const bounds = yearBounds();
 	const create = useWorkshopMutation(
 		workshopID,
 		createVehicleAction(workshopID),
@@ -110,16 +108,13 @@ export function VehicleForm({
 					/>
 				</div>
 				<Separator className="sm:col-span-2" />
-				<TextField name="make" label="Marca" autoFocus={!!customer} required />
-				<TextField name="model" label="Modelo" required />
-				<NumberField
-					name="year"
-					label="Año"
-					optional
-					min={bounds.min}
-					max={bounds.max}
-					step={1}
+				<VehicleMakeField
+					bodyTypeFieldName="bodyType"
+					autoFocus={!!customer}
+					required
 				/>
+				<VehicleModelField bodyTypeFieldName="bodyType" required />
+				<VehicleYearField optional />
 				<TextField
 					name="plate"
 					label="Placa"

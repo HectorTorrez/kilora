@@ -17,6 +17,7 @@ import {
 	TextField,
 } from "@/components/kilora/form-fields";
 import { optionalPhone, personName } from "@/components/kilora/form-schemas";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -383,36 +384,40 @@ function EmailPreferences({
 	return (
 		<Card className="shadow-none">
 			<CardHeader>
-				<CardTitle>Correos y notificaciones</CardTitle>
-				<CardDescription>
-					Elegí si Kilora puede enviarte los recordatorios que activés para tus
-					vehículos.
+				<div className="flex flex-wrap items-center justify-between gap-2">
+					<CardTitle>Correos de mantenimiento</CardTitle>
+					<Badge
+						variant="secondary"
+						className={cn(
+							enabled
+								? "border-ok/25 bg-ok-soft text-ok"
+								: "border-warn/30 bg-warn-soft text-warn",
+						)}
+					>
+						{enabled ? "Permitidos" : "Pausados"}
+					</Badge>
+				</div>
+				<CardDescription className="break-words">
+					Control general para todos tus vehículos. Se envían a{" "}
+					<span className="font-medium text-foreground">{email}</span>.
 				</CardDescription>
 			</CardHeader>
-			<CardContent>
-				<div className="flex items-start justify-between gap-4">
-					<div className="min-w-0 space-y-2">
+			<CardContent className="space-y-3">
+				<div className="flex items-start justify-between gap-4 rounded-lg border bg-muted/40 p-3.5">
+					<div className="min-w-0 space-y-1">
 						<label
 							htmlFor="maintenance-emails"
 							className="cursor-pointer text-sm font-medium"
 						>
-							Permitir correos de mantenimiento
+							Recibir avisos de mantenimiento por correo
 						</label>
 						<p
 							id="maintenance-emails-description"
-							className="text-sm text-ink-3"
+							className="text-xs leading-relaxed text-ink-2"
 						>
-							Al desactivarlo, se detienen los correos de mantenimiento de todos
-							tus vehículos. Tus selecciones por vehículo se conservan.
-						</p>
-						<p className="break-words text-xs text-ink-3">
 							{enabled
-								? `Se envían a ${email} cuando activás los avisos en la ficha de un vehículo.`
-								: "No recibirás correos de mantenimiento mientras esta opción esté desactivada."}
-						</p>
-						<p className="text-xs text-ink-3">
-							Los correos para verificar tu cuenta o recuperar tu contraseña
-							seguirán disponibles.
+								? "Solo te enviaremos avisos de los vehículos donde tengas los recordatorios activados."
+								: "No enviaremos correos de mantenimiento de ningún vehículo. Tus ajustes por vehículo se conservan."}
 						</p>
 					</div>
 					<button
@@ -423,7 +428,7 @@ function EmailPreferences({
 						aria-describedby="maintenance-emails-description"
 						disabled={disabled || update.isPending}
 						className={cn(
-							"inline-flex h-8 w-14 shrink-0 items-center rounded-full border p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+							"inline-flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
 							enabled ? "border-seal bg-seal" : "border-input bg-muted",
 						)}
 						onClick={() =>
@@ -432,8 +437,8 @@ function EmailPreferences({
 									await router.invalidate();
 									toast.success(
 										enabled
-											? "Correos de mantenimiento desactivados"
-											: "Correos de mantenimiento permitidos",
+											? "Correos de mantenimiento pausados"
+											: "Correos de mantenimiento activados",
 									);
 								},
 								onError: (error) => toast.error(errorMessage(error)),
@@ -443,17 +448,21 @@ function EmailPreferences({
 						<span
 							aria-hidden
 							className={cn(
-								"size-6 rounded-full bg-background shadow-sm transition-transform",
+								"size-5.5 rounded-full bg-background shadow-sm transition-transform",
 								enabled && "translate-x-5",
 							)}
 						/>
 					</button>
 				</div>
-				<output className="mt-3 block text-xs text-ink-3">
-					{update.isPending
-						? "Guardando preferencia…"
-						: "Los cambios se guardan automáticamente."}
-				</output>
+				<p className="text-xs leading-relaxed text-ink-3">
+					Esto no afecta los correos de seguridad como verificación de cuenta o
+					cambio de contraseña.
+				</p>
+				{update.isPending && (
+					<output className="block text-xs font-medium text-seal">
+						Guardando preferencia…
+					</output>
+				)}
 			</CardContent>
 		</Card>
 	);

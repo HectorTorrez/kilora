@@ -47,11 +47,17 @@ func TestRegistrationRequiresVerification(t *testing.T) {
 	a.req(c, "GET", "/api/v1/auth/me", "", 401)
 	a.req(c, "POST", "/api/v1/auth/verify-email", fmt.Sprintf(`{"token":%q}`, token), 204)
 	a.req(c, "POST", "/api/v1/auth/verify-email", fmt.Sprintf(`{"token":%q}`, token), 400)
-	a.req(c, "GET", "/api/v1/auth/me", "", 401)
-	a.req(c, "POST", "/api/v1/auth/login", credentials, 204)
+	// Verifying email starts a session immediately without requiring an extra login step.
 	me := a.obj(c, "GET", "/api/v1/auth/me", "", 200)
 	if me["user"].(map[string]any)["email_verified_at"] == nil {
 		t.Fatal("missing verification timestamp")
+	}
+	a.req(c, "POST", "/api/v1/auth/logout", "", 204)
+	a.req(c, "GET", "/api/v1/auth/me", "", 401)
+	a.req(c, "POST", "/api/v1/auth/login", credentials, 204)
+	me = a.obj(c, "GET", "/api/v1/auth/me", "", 200)
+	if me["user"].(map[string]any)["email_verified_at"] == nil {
+		t.Fatal("missing verification timestamp after login")
 	}
 }
 
@@ -66,6 +72,7 @@ func TestExpiredVerificationAndResend(t *testing.T) {
 	}
 	a.req(c, "POST", "/api/v1/auth/verify-email", fmt.Sprintf(`{"token":%q}`, expired), 400)
 	a.req(c, "POST", "/api/v1/auth/verify-email", `{"token":"invalid"}`, 400)
+	a.req(c, "GET", "/api/v1/auth/me", "", 401)
 	for i := 0; i < 5; i++ {
 		if i%2 == 0 {
 			email = strings.ToUpper(email)

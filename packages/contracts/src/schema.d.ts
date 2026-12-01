@@ -362,9 +362,11 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Respuesta exitosa */
+                /** @description Correo verificado e inicio de sesión automático. */
                 204: {
                     headers: {
+                        /** @description Emite la cookie de sesión al verificar el correo. */
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content?: never;
