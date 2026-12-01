@@ -107,6 +107,7 @@ function QuoteDetailPage() {
 	const [editing, setEditing] = useState(false);
 	const [confirm, setConfirm] = useState(false);
 	const [url, setUrl] = useState("");
+	const [whatsAppURL, setWhatsAppURL] = useState("");
 	const [shareError, setShareError] = useState<string | null>(null);
 	const canWrite = useCanWriteWorkshop(data?.branch_id);
 	if (isLoading) {
@@ -167,6 +168,7 @@ function QuoteDetailPage() {
 			const result = await share.mutateAsync();
 			rememberQuoteShare(quote.id, result.url);
 			setUrl(result.url);
+			setWhatsAppURL(result.whatsapp_url);
 		} catch (shareFailure) {
 			setShareError(
 				shareFailure instanceof Error
@@ -240,8 +242,9 @@ function QuoteDetailPage() {
 									}
 									share={() => share.mutateAsync()}
 									onShared={(link) => {
-										rememberQuoteShare(quote.id, link);
-										setUrl(link);
+										rememberQuoteShare(quote.id, link.url);
+										setUrl(link.url);
+										setWhatsAppURL(link.whatsapp_url);
 									}}
 								/>
 							</>
@@ -280,6 +283,7 @@ function QuoteDetailPage() {
 					<WhatsAppNotification
 						workshopID={workshopID}
 						url={url}
+						whatsAppURL={whatsAppURL || undefined}
 						kind="quote"
 					/>
 				</div>

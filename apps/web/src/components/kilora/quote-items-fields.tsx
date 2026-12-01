@@ -4,17 +4,19 @@ import { useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { money } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
 import { isPartKey, partCatalog } from "@/lib/part-catalog";
 import { cn } from "@/lib/utils";
 import { AIQuoteDraft, type QuoteDraftItem } from "./ai-quote-draft";
-import { NumberField, SelectField, TextField } from "./form-fields";
+import { NumberField, TextField } from "./form-fields";
 import {
 	moneyField,
 	optionalText,
@@ -30,7 +32,6 @@ export const quoteItemSchema = z.object({
 	brand: optionalText.max(100, "Usá como máximo 100 caracteres"),
 	quantity: quantityField,
 	unit_price: moneyField(true),
-	/** Clave del catálogo o "" si no aplica. */
 	part: z.string(),
 });
 
@@ -63,7 +64,6 @@ export function quoteItemValues(
 	};
 }
 
-/** Ítem listo para la API. */
 export function quoteItemPayload(
 	item: QuoteItemValues,
 ): components["schemas"]["QuoteItem"] {
@@ -77,13 +77,6 @@ export function quoteItemPayload(
 	};
 }
 
-// El editor vive en tarjetas de distinto ancho, así que se adapta a su
-// contenedor: en tarjetas anchas es una tabla; en angostas, cada ítem es
-// una ficha con la descripción arriba.
-const table =
-	"@2xl:grid-cols-[132px_minmax(0,1fr)_190px_76px_110px_90px_36px] @2xl:items-start";
-
-/** Ítem del formulario a partir de un ítem propuesto por la IA. */
 function draftItemValues(
 	item: QuoteDraftItem,
 	unitPrice: string,
@@ -105,10 +98,8 @@ export function QuoteItemsFields({
 	templates = true,
 }: {
 	initialUnitPrice?: string;
-	/** Con taller, ofrece describir el trabajo con IA y usar plantillas. */
 	workshopID?: string;
 	vehicle?: string;
-	/** Ofrece usar y guardar plantillas de cotización. */
 	templates?: boolean;
 }) {
 	const { control, formState, getValues, setValue, trigger } = useFormContext<{
@@ -125,7 +116,6 @@ export function QuoteItemsFields({
 	}
 	const add = () => rows.append(blankQuoteItem(initialUnitPrice));
 	const insert = (next: QuoteItemValues[]) => {
-		// Si solo hay ítems vacíos, los nuevos los reemplazan; si no, se suman.
 		const empty = getValues("items").every(
 			(item) => !item.description.trim() && !item.part && !item.brand.trim(),
 		);
@@ -136,7 +126,6 @@ export function QuoteItemsFields({
 		insert(draft.map((item) => draftItemValues(item, initialUnitPrice)));
 	const validItems = async () =>
 		(await trigger("items")) ? getValues("items") : null;
-	const hiddenLabel = "@2xl:[&>[data-slot=form-label]]:sr-only";
 	const error =
 		formState.errors.items?.root?.message ?? formState.errors.items?.message;
 	return (
@@ -157,110 +146,101 @@ export function QuoteItemsFields({
 					/>
 				</div>
 			) : null}
-			<div
-				className={cn(
-					"hidden gap-2 px-0.5 text-[11.5px] font-medium text-ink-3 @2xl:grid",
-					table,
-				)}
-				aria-hidden="true"
-			>
-				<span>Tipo</span>
-				<span>Descripción</span>
-				<span>Pieza en el vehículo</span>
-				<span>Cantidad</span>
-				<span>Precio unit.</span>
-				<span className="text-right">Subtotal</span>
-				<span />
-			</div>
-			{rows.fields.map((row, index) => (
-				<div
-					key={row.id}
-					className={cn(
-						"relative grid grid-cols-2 gap-3 rounded-md border p-3 @md:grid-cols-[minmax(0,1fr)_84px_120px_88px_40px] @2xl:gap-2 @2xl:rounded-none @2xl:border-0 @2xl:p-0",
-						table,
-					)}
-				>
-					<SelectField
-						name={`items.${index}.kind`}
-						label="Tipo"
-						className={hiddenLabel}
-						options={[
-							{ value: "repuesto", label: "Repuesto" },
-							{ value: "mano_de_obra", label: "Mano de obra" },
-						]}
-					/>
-					<div className="order-first col-span-full min-w-0 space-y-2 pr-10 @md:pr-0 @2xl:order-none @2xl:col-span-1">
-						<TextField
-							name={`items.${index}.description`}
-							label="Descripción"
-							placeholder="Ej. Pastillas de freno delanteras"
-							className={hiddenLabel}
-						/>
-						{watched?.[index]?.kind === "repuesto" && (
-							<TextField
-								name={`items.${index}.brand`}
-								label="Marca"
-								placeholder="Sin registrar"
-								maxLength={100}
-								optional
-							/>
-						)}
-					</div>
-					<PartField
-						name={`items.${index}.part`}
-						label="Pieza en el vehículo"
-						className={cn(hiddenLabel, "col-span-full @2xl:col-span-1")}
-						onPick={(part) => {
-							const path = `items.${index}.description` as const;
-							if (!getValues(path))
-								setValue(path, partCatalog[part].label, {
-									shouldValidate: true,
-								});
-						}}
-					/>
-					<NumberField
-						name={`items.${index}.quantity`}
-						label="Cantidad"
-						min={0.01}
-						step="0.01"
-						className={hiddenLabel}
-					/>
-					<NumberField
-						name={`items.${index}.unit_price`}
-						label="Precio unit."
-						prefix="$"
-						min={0}
-						step="0.01"
-						className={hiddenLabel}
-					/>
-					<div className="self-end text-right">
-						<p className="mb-2 text-sm leading-none font-medium @2xl:hidden">
-							Subtotal
-						</p>
-						<p className="flex h-10 items-center justify-end font-mono text-[13px] tabular-nums">
-							{money(
-								formatCents(
-									lineCents(
-										watched?.[index]?.quantity,
-										watched?.[index]?.unit_price,
-									),
-								),
-							)}
-						</p>
-					</div>
-					<RemoveItemButton
-						index={index}
-						disabled={rows.fields.length === 1}
-						// Un ítem sin datos se quita sin preguntar.
-						confirm={Boolean(
-							watched?.[index]?.description?.trim() ||
-								watched?.[index]?.part ||
-								watched?.[index]?.brand?.trim(),
-						)}
-						onRemove={() => rows.remove(index)}
-					/>
-				</div>
-			))}
+			<ol className="space-y-3">
+				{rows.fields.map((row, index) => {
+					const item = watched?.[index];
+					const isPart = item?.kind !== "mano_de_obra";
+					return (
+						<li
+							key={row.id}
+							className="space-y-3 rounded-lg border bg-card p-3 @lg:p-4"
+						>
+							<div className="flex items-center justify-between gap-2">
+								<div className="flex items-center gap-3">
+									<span className="font-mono text-xs text-ink-3 tabular-nums">
+										{String(index + 1).padStart(2, "0")}
+									</span>
+									<KindToggle name={`items.${index}.kind`} />
+								</div>
+								<RemoveItemButton
+									index={index}
+									disabled={rows.fields.length === 1}
+									confirm={Boolean(
+										item?.description?.trim() ||
+											item?.part ||
+											item?.brand?.trim(),
+									)}
+									onRemove={() => rows.remove(index)}
+								/>
+							</div>
+							<div className="grid gap-3 @xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+								<PartField
+									name={`items.${index}.part`}
+									label="Pieza en el vehículo"
+									onPick={(part) => {
+										const path = `items.${index}.description` as const;
+										if (!getValues(path))
+											setValue(path, partCatalog[part].label, {
+												shouldValidate: true,
+											});
+									}}
+								/>
+								<TextField
+									name={`items.${index}.description`}
+									label="Descripción"
+									placeholder={
+										isPart
+											? "Ej. Pastillas de freno delanteras"
+											: "Ej. Cambio de pastillas"
+									}
+								/>
+							</div>
+							<div
+								className={cn(
+									"grid grid-cols-2 items-start gap-3",
+									isPart
+										? "@xl:grid-cols-[minmax(0,1fr)_96px_150px_120px]"
+										: "@xl:grid-cols-[96px_150px_minmax(0,1fr)]",
+								)}
+							>
+								{isPart && (
+									<TextField
+										name={`items.${index}.brand`}
+										label="Marca"
+										placeholder="Ej. Bosch"
+										maxLength={100}
+										optional
+										className="col-span-2 @xl:col-span-1"
+									/>
+								)}
+								<NumberField
+									name={`items.${index}.quantity`}
+									label="Cantidad"
+									min={0.01}
+									step="0.01"
+								/>
+								<NumberField
+									name={`items.${index}.unit_price`}
+									label={isPart ? "Precio unitario" : "Precio"}
+									prefix="$"
+									min={0}
+									step="0.01"
+								/>
+								<div className="col-span-2 grid content-start gap-2 @xl:col-span-1">
+									<span className="text-sm leading-snug font-medium text-ink-3 @xl:text-right">
+										Subtotal
+									</span>
+									<span className="flex h-10 items-center rounded-md bg-muted/60 px-3 font-mono text-sm font-medium tabular-nums @xl:justify-end @xl:bg-transparent @xl:px-0">
+										{money(
+											formatCents(lineCents(item?.quantity, item?.unit_price)),
+										)}
+									</span>
+								</div>
+							</div>
+						</li>
+					);
+				})}
+			</ol>
 			{error ? <p className="text-sm text-destructive">{error}</p> : null}
 			<div className="flex flex-wrap items-start justify-between gap-4 border-t pt-3">
 				<Button type="button" variant="outline" size="sm" onClick={add}>
@@ -292,7 +272,6 @@ export function QuoteItemsFields({
 	);
 }
 
-/** Botón para quitar un ítem; pide confirmación si el ítem tiene datos. */
 function RemoveItemButton({
 	index,
 	disabled,
@@ -312,8 +291,7 @@ function RemoveItemButton({
 			size="icon"
 			aria-label={`Quitar ítem ${index + 1}`}
 			title="Quitar ítem"
-			// En tarjeta angosta va arriba a la derecha, junto a "Descripción".
-			className="absolute top-1.5 right-1.5 size-10 text-ink-3 hover:text-destructive @md:static @md:self-end @md:justify-self-end"
+			className="size-9 text-ink-3 hover:text-destructive"
 			disabled={disabled}
 			onClick={confirm ? undefined : onRemove}
 		>
@@ -349,5 +327,44 @@ function RemoveItemButton({
 				</div>
 			</PopoverContent>
 		</Popover>
+	);
+}
+
+const kindOptions = [
+	{ value: "repuesto", label: "Repuesto" },
+	{ value: "mano_de_obra", label: "Mano de obra" },
+] as const;
+
+function KindToggle({ name }: { name: string }) {
+	const form = useFormContext();
+	return (
+		<FormField
+			control={form.control}
+			name={name}
+			render={({ field }) => (
+				<FormItem>
+					<FormControl>
+						<ToggleGroup
+							type="single"
+							variant="outline"
+							size="sm"
+							value={field.value}
+							onValueChange={(value) => value && field.onChange(value)}
+							aria-label="Tipo de ítem"
+						>
+							{kindOptions.map((option) => (
+								<ToggleGroupItem
+									key={option.value}
+									value={option.value}
+									className="px-3 text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+								>
+									{option.label}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
+					</FormControl>
+				</FormItem>
+			)}
+		/>
 	);
 }

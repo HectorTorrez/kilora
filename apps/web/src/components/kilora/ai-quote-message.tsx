@@ -12,7 +12,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api";
 
-type Shared = { url: string; whatsapp_url: string };
+export type Shared = { url: string; whatsapp_url: string };
 
 /** Enlace de WhatsApp al mismo número que el del taller, con otro texto. */
 function whatsAppWith(base: string, text: string) {
@@ -34,7 +34,7 @@ export function AIQuoteMessage({
 }: {
 	generate: () => Promise<{ message: string }>;
 	share: () => Promise<Shared>;
-	onShared?: (url: string) => void;
+	onShared?: (shared: Shared) => void;
 	disabled?: boolean;
 	disabledReason?: string;
 }) {
@@ -59,7 +59,7 @@ export function AIQuoteMessage({
 		setError("");
 		try {
 			const shared = await share();
-			onShared?.(shared.url);
+			onShared?.(shared);
 			window.open(
 				whatsAppWith(shared.whatsapp_url, `${text.trim()}\n\n${shared.url}`),
 				"_blank",

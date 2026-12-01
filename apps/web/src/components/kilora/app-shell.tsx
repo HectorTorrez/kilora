@@ -611,7 +611,7 @@ function SidebarContent({
 					>
 						<Search className="size-3.5 shrink-0" aria-hidden="true" />
 						<span className="flex-1 truncate">Buscar…</span>
-						<kbd className="rounded border bg-card px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
+						<kbd className="inline-flex h-5 items-center rounded border bg-card px-1.5 font-sans text-xs leading-none font-medium text-ink-3">
 							⌘K
 						</kbd>
 					</button>

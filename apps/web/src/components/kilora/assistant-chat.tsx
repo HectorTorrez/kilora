@@ -255,7 +255,7 @@ function AssistantMessage({
 					</div>
 				) : (
 					message.content && (
-						<div className="leading-relaxed text-ink-2">
+						<div className="rounded-2xl rounded-tl-md border bg-card px-3.5 py-2.5 leading-relaxed text-ink-2">
 							<RichText text={message.content} />
 							{message.streaming && (
 								<span
@@ -314,6 +314,18 @@ function loadMessages(mode: string): ChatMessage[] {
 	}
 }
 
+function useIsMobileViewport() {
+	const [isMobile, setIsMobile] = useState(false);
+	useEffect(() => {
+		const media = window.matchMedia("(max-width: 767px)");
+		const sync = () => setIsMobile(media.matches);
+		sync();
+		media.addEventListener("change", sync);
+		return () => media.removeEventListener("change", sync);
+	}, []);
+	return isMobile;
+}
+
 export function AssistantChat({
 	mode,
 	userName,
@@ -331,6 +343,7 @@ export function AssistantChat({
 	const assistant = useAssistantRequest();
 	const queryClient = useQueryClient();
 	const handledRequest = useRef<ServiceQuestion | null>(null);
+	const isMobile = useIsMobileViewport();
 	const [open, setOpen] = useState(false);
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [draft, setDraft] = useState("");
@@ -391,24 +404,43 @@ export function AssistantChat({
 		el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
 	}, [draft, open]);
 
-	const fitViewport = useCallback((sheet: HTMLDivElement | null) => {
-		const viewport = window.visualViewport;
-		if (!viewport || !sheet) return;
-		const resize = () => {
-			sheet.style.height = `${viewport.height}px`;
-			sheet.style.top = `${viewport.offsetTop}px`;
-			if (stickRef.current && scrollRef.current) {
-				scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+	const fitViewport = useCallback(
+		(sheet: HTMLDivElement | null) => {
+			if (!sheet) return;
+			const viewport = window.visualViewport;
+			const clear = () => {
+				sheet.style.height = "";
+				sheet.style.top = "";
+				sheet.style.bottom = "";
+			};
+			if (!viewport || !isMobile) {
+				clear();
+				return clear;
 			}
-		};
-		resize();
-		viewport.addEventListener("resize", resize);
-		viewport.addEventListener("scroll", resize);
-		return () => {
-			viewport.removeEventListener("resize", resize);
-			viewport.removeEventListener("scroll", resize);
-		};
-	}, []);
+			const resize = () => {
+				const keyboardOpen = viewport.height < window.innerHeight * 0.78;
+				const height = keyboardOpen
+					? Math.max(260, Math.round(viewport.height - 12))
+					: Math.round(viewport.height * 0.88);
+				const top = Math.round(viewport.offsetTop + (viewport.height - height));
+				sheet.style.height = `${height}px`;
+				sheet.style.top = `${top}px`;
+				sheet.style.bottom = "auto";
+				if (stickRef.current && scrollRef.current) {
+					scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+				}
+			};
+			resize();
+			viewport.addEventListener("resize", resize);
+			viewport.addEventListener("scroll", resize);
+			return () => {
+				viewport.removeEventListener("resize", resize);
+				viewport.removeEventListener("scroll", resize);
+				clear();
+			};
+		},
+		[isMobile],
+	);
 
 	const updateLast = useCallback(
 		(fn: (m: ChatMessage) => ChatMessage) =>
@@ -597,16 +629,17 @@ export function AssistantChat({
 					type="button"
 					onClick={() => setOpen(true)}
 					className={cn(
-						"fixed right-4 z-40 h-12 touch-manipulation select-none gap-2 rounded-full bg-seal px-4 text-white shadow-lg shadow-seal/25 transition-colors hover:bg-seal/90 print:hidden sm:right-6 sm:px-5",
+						"fixed right-4 z-40 h-11 touch-manipulation select-none gap-2 rounded-xl border border-white/15 bg-seal px-3.5 text-white shadow-lg shadow-seal/25 transition-colors hover:bg-seal/90 print:hidden sm:right-6 sm:h-12 sm:px-4",
 						mode === "taller"
 							? hasMobileStickyBar
-								? "bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6"
-								: "bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6"
-							: "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:bottom-6",
+								? "bottom-[calc(9rem+env(safe-area-inset-bottom,0px))] lg:bottom-6"
+								: "bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] lg:bottom-6"
+							: "bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6",
 					)}
 					aria-label="Abrir asistente"
 				>
 					<Sparkles className="size-4" aria-hidden />
+					<span className="font-medium sm:hidden">Chat</span>
 					<span className="hidden font-medium sm:inline">
 						Pregúntale a Kilora
 					</span>
@@ -621,7 +654,7 @@ export function AssistantChat({
 			<Sheet open={open} onOpenChange={setOpen}>
 				<SheetContent
 					ref={fitViewport}
-					side="right"
+					side={isMobile ? "bottom" : "right"}
 					showCloseButton={false}
 					onOpenAutoFocus={(e) => {
 						e.preventDefault();
@@ -631,41 +664,61 @@ export function AssistantChat({
 							inputRef.current?.focus();
 						}
 					}}
-					className="flex h-dvh w-full flex-col gap-0 overflow-hidden border-l-0 p-0 sm:max-w-lg sm:border-l"
+					className={cn(
+						"flex w-full flex-col gap-0 overflow-hidden p-0 data-[state=open]:duration-300",
+						isMobile
+							? "h-[88dvh] max-h-[calc(100dvh-1.5rem)] rounded-t-2xl border-t shadow-2xl"
+							: "h-dvh max-w-lg border-l sm:max-w-lg",
+					)}
 				>
-					<header className="flex shrink-0 items-center gap-2 border-b bg-card px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:gap-3">
-						<AssistantAvatar className="size-9" />
-						<div className="min-w-0 flex-1">
-							<SheetTitle className="text-base">Asistente Kilora</SheetTitle>
-							<SheetDescription className="text-xs">
-								Tu historial y tus dudas, en un solo lugar
-							</SheetDescription>
-						</div>
-						{messages.length > 0 && (
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="size-11 shrink-0 touch-manipulation"
-								aria-label="Nueva conversación"
-								title="Nueva conversación"
-								disabled={saving}
-								onClick={reset}
-							>
-								<RotateCcw className="size-4" />
-							</Button>
+					<header
+						className={cn(
+							"flex shrink-0 flex-col border-b bg-card",
+							isMobile
+								? "pt-2 pb-3"
+								: "pt-[max(0.75rem,env(safe-area-inset-top))] pb-3",
 						)}
-						<SheetClose asChild>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="size-11 shrink-0 touch-manipulation"
-								aria-label="Cerrar"
-							>
-								<X className="size-4" />
-							</Button>
-						</SheetClose>
+					>
+						{isMobile && (
+							<span
+								aria-hidden
+								className="mx-auto mb-2 h-1 w-10 rounded-full bg-border"
+							/>
+						)}
+						<div className="flex items-center gap-2 px-4 sm:gap-3">
+							<AssistantAvatar className="size-9" />
+							<div className="min-w-0 flex-1">
+								<SheetTitle className="text-base">Asistente Kilora</SheetTitle>
+								<SheetDescription className="text-xs">
+									Tu historial y tus dudas, en un solo lugar
+								</SheetDescription>
+							</div>
+							{messages.length > 0 && (
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="size-11 shrink-0 touch-manipulation"
+									aria-label="Nueva conversación"
+									title="Nueva conversación"
+									disabled={saving}
+									onClick={reset}
+								>
+									<RotateCcw className="size-4" />
+								</Button>
+							)}
+							<SheetClose asChild>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="size-11 shrink-0 touch-manipulation"
+									aria-label="Cerrar"
+								>
+									<X className="size-4" />
+								</Button>
+							</SheetClose>
+						</div>
 					</header>
 
 					<div
@@ -701,7 +754,7 @@ export function AssistantChat({
 											<span className="block text-xs font-medium text-seal">
 												{s.title}
 											</span>
-											<span className="mt-0.5 block text-ink-2">
+											<span className="mt-0.5 block text-[13px] leading-snug text-ink-2 sm:text-sm">
 												{s.prompt}
 											</span>
 										</button>

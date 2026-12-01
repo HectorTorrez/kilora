@@ -315,7 +315,7 @@ function Page() {
 		historySummary?.unfiltered_total ??
 		initial.history.unfiltered_total;
 	return (
-		<main className="mx-auto max-w-7xl space-y-4 px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-6 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
+		<main className="mx-auto max-w-7xl space-y-4 px-4 py-4 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-6 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
 			<Link
 				to="/mis-vehiculos"
 				className="inline-flex min-h-10 touch-manipulation items-center gap-1.5 py-1.5 text-sm font-medium text-seal hover:underline sm:min-h-0 sm:py-0"

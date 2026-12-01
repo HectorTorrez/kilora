@@ -282,7 +282,12 @@ function MaintenanceEmailPreferences({
 							carro.
 						</p>
 						<Button asChild variant="outline" size="sm" className="bg-card">
-							<Link to="/mis-vehiculos/cuenta">Activar en Mi cuenta</Link>
+							<Link
+								to="/mis-vehiculos/cuenta"
+								search={{ seccion: "notificaciones" }}
+							>
+								Activar en Mi cuenta
+							</Link>
 						</Button>
 					</div>
 				) : (

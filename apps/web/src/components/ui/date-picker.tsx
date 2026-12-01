@@ -47,7 +47,7 @@ export function DatePicker({
 			<PopoverTrigger asChild>
 				<Button
 					type="button"
-					variant="outline"
+					variant="field"
 					className={cn(
 						"h-10 w-full justify-start px-3 text-left font-normal",
 						!selected && "text-muted-foreground",

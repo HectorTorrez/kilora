@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, MessageCircle, Pencil } from "lucide-react";
+import { ExternalLink, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -176,19 +176,10 @@ function TrackingLinkControls({
 					<WhatsAppNotification
 						workshopID={workshopID}
 						url={visibleLink.url}
+						whatsAppURL={visibleLink.whatsapp_url}
 						kind="tracking"
 					/>
 					<div className="flex flex-wrap gap-2">
-						<Button asChild size="sm">
-							<a
-								href={visibleLink.whatsapp_url}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								<MessageCircle className="size-4" />
-								Abrir WhatsApp
-							</a>
-						</Button>
 						<Button asChild size="sm" variant="outline">
 							<a
 								href={visibleLink.url}

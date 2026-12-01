@@ -122,7 +122,7 @@ export function VehicleMakeField({
 								<FormControl>
 									<Button
 										type="button"
-										variant="outline"
+										variant="field"
 										role="combobox"
 										aria-expanded={open}
 										autoFocus={autoFocus}
@@ -268,7 +268,7 @@ export function VehicleModelField({
 								<FormControl>
 									<Button
 										type="button"
-										variant="outline"
+										variant="field"
 										role="combobox"
 										aria-expanded={open}
 										ref={field.ref}
@@ -401,7 +401,7 @@ export function VehicleYearField({
 								<FormControl>
 									<Button
 										type="button"
-										variant="outline"
+										variant="field"
 										role="combobox"
 										aria-expanded={open}
 										ref={field.ref}

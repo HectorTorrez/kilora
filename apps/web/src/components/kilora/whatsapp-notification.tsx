@@ -14,34 +14,27 @@ const labels = {
 		"No se envió: el enlace venció, se desactivó o cambió el destinatario.",
 };
 
-export function WhatsAppNotification({
-	workshopID,
-	url,
-	kind,
-}: {
+type NotificationProps = {
 	workshopID: string;
 	url: string;
+	whatsAppURL?: string;
 	kind: "quote" | "tracking" | "invitation";
-}) {
-	return (
-		<NotificationControl
-			key={url}
-			workshopID={workshopID}
-			url={url}
-			kind={kind}
-		/>
-	);
+};
+
+function shareLink(url: string) {
+	return `https://wa.me/?${new URLSearchParams({ text: url }).toString()}`;
+}
+
+export function WhatsAppNotification(props: NotificationProps) {
+	return <NotificationControl key={props.url} {...props} />;
 }
 
 function NotificationControl({
 	workshopID,
 	url,
+	whatsAppURL,
 	kind,
-}: {
-	workshopID: string;
-	url: string;
-	kind: "quote" | "tracking" | "invitation";
-}) {
+}: NotificationProps) {
 	const config = useQuery({
 		queryKey: ["workshop", workshopID, "whatsapp-config"],
 		queryFn: async ({ signal }) =>
@@ -81,30 +74,51 @@ function NotificationControl({
 				: false,
 	});
 	const current = status.data ?? send.data;
+	const direct = config.data?.[kind] === true;
+	const manualHref = whatsAppURL || shareLink(url);
 	return (
 		<div className="space-y-2">
-			<Button
-				type="button"
-				size="sm"
-				loading={send.isPending}
-				disabled={!config.data?.[kind] || send.isPending || !!current}
-				onClick={() => send.mutate()}
-			>
-				<MessageCircle className="size-4" />
-				{send.isPending ? "Preparando envío…" : "Enviar por WhatsApp"}
-			</Button>
+			{direct ? (
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+					<Button
+						type="button"
+						size="sm"
+						loading={send.isPending}
+						disabled={send.isPending || !!current}
+						onClick={() => send.mutate()}
+					>
+						<MessageCircle className="size-4" />
+						{send.isPending ? "Preparando envío…" : "Enviar por WhatsApp"}
+					</Button>
+					<a
+						href={manualHref}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="text-xs text-ink-3 underline-offset-2 hover:text-foreground hover:underline"
+					>
+						Abrir en mi WhatsApp
+					</a>
+				</div>
+			) : (
+				<Button asChild size="sm" disabled={config.isPending}>
+					<a href={manualHref} target="_blank" rel="noopener noreferrer">
+						<MessageCircle className="size-4" />
+						Enviar por WhatsApp
+					</a>
+				</Button>
+			)}
 			<output className="block text-xs text-ink-3">
 				{send.isError
 					? errorMessage(send.error)
 					: current
 						? labels[current.status]
-						: config.isError
-							? "No pudimos consultar la disponibilidad de WhatsApp."
-							: config.isPending
-								? "Consultando disponibilidad…"
-								: !config.data?.[kind]
-									? "El envío directo por WhatsApp todavía no está disponible. Podés compartir el enlace manualmente."
-									: "Enviaremos el enlace al teléfono registrado del cliente."}
+						: config.isPending
+							? "Consultando disponibilidad…"
+							: direct
+								? "Enviaremos el enlace al teléfono registrado del cliente."
+								: whatsAppURL
+									? "Se abrirá WhatsApp con el mensaje y el enlace listos para enviar."
+									: "Se abrirá WhatsApp con el enlace listo para que elijas el contacto."}
 			</output>
 			{status.isError && (
 				<p className="text-xs text-destructive">

@@ -149,7 +149,7 @@ function Page() {
 	}, [vehicles, query]);
 
 	return (
-		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-8 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
+		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-8 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
 			<div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
 				<div className="flex items-end justify-between gap-3">
 					<div className="min-w-0 space-y-1 sm:space-y-2">

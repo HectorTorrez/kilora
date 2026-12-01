@@ -20,7 +20,7 @@ import { orderActions } from "@/features/taller/orders";
 import { api, unwrap } from "@/lib/api";
 import { date, money } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
-import { AIQuoteMessage } from "./ai-quote-message";
+import { AIQuoteMessage, type Shared } from "./ai-quote-message";
 import {
 	blankQuoteItem,
 	QuoteItemsFields,
@@ -114,7 +114,7 @@ export function OrderQuoteCard({
 		reset,
 		formState: { isDirty },
 	} = form;
-	const [url, setUrl] = useState("");
+	const [shared, setShared] = useState<Shared | null>(null);
 	const [transferOpen, setTransferOpen] = useState(false);
 	useEffect(() => {
 		if (order.quote && !isDirty)
@@ -265,7 +265,7 @@ export function OrderQuoteCard({
 								onClick={async () => {
 									try {
 										const result = await share.mutateAsync();
-										setUrl(result.url);
+										setShared(result);
 									} catch {}
 								}}
 							>
@@ -284,7 +284,7 @@ export function OrderQuoteCard({
 									)
 								}
 								share={() => share.mutateAsync()}
-								onShared={setUrl}
+								onShared={setShared}
 							/>
 							{hasQuoteItems && (
 								<Button
@@ -314,12 +314,13 @@ export function OrderQuoteCard({
 								</Button>
 							)}
 						</div>
-						{url && (
+						{shared && (
 							<div className="space-y-3">
-								<CopyField value={url} label="Enlace de la cotización" />
+								<CopyField value={shared.url} label="Enlace de la cotización" />
 								<WhatsAppNotification
 									workshopID={workshopID}
-									url={url}
+									url={shared.url}
+									whatsAppURL={shared.whatsapp_url}
 									kind="quote"
 								/>
 							</div>

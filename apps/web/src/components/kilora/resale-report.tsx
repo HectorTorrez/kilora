@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, FileText, MessageCircle, Sparkles } from "lucide-react";
+import { ExternalLink, FileText, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
 import { errorMessage } from "@/lib/api";
 import { date } from "@/lib/format";
 import { ownerActions, ownerReportQuery, useOwnerMutation } from "@/lib/owner";
+import { WhatsAppShare } from "./whatsapp-share";
 import { CopyField } from "./workshop-ui";
 
 type Created = Awaited<ReturnType<typeof ownerActions.createReport>>;
@@ -79,28 +80,16 @@ export function ResaleReport({
 					) : created ? (
 						<div className="grid gap-3">
 							<CopyField value={created.url} label="Enlace del reporte" />
-							<div className="flex flex-wrap gap-2">
-								<Button asChild>
-									<a
-										href={created.whatsapp_url}
-										target="_blank"
-										rel="noopener noreferrer"
-									>
-										<MessageCircle className="size-4" />
-										Compartir por WhatsApp
-									</a>
-								</Button>
-								<Button asChild variant="outline">
-									<a
-										href={created.url}
-										target="_blank"
-										rel="noopener noreferrer"
-									>
-										<ExternalLink className="size-4" />
-										Ver reporte
-									</a>
-								</Button>
-							</div>
+							<WhatsAppShare
+								whatsAppURL={created.whatsapp_url}
+								phoneLabel="WhatsApp del comprador"
+							/>
+							<Button asChild variant="outline" size="sm" className="w-fit">
+								<a href={created.url} target="_blank" rel="noopener noreferrer">
+									<ExternalLink className="size-4" />
+									Ver reporte
+								</a>
+							</Button>
 						</div>
 					) : active ? (
 						<p className="text-sm text-ink-2">

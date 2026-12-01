@@ -1,6 +1,6 @@
 import type { components } from "@kilora/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, MessageCircle, Share2 } from "lucide-react";
+import { ExternalLink, Share2 } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -24,6 +24,7 @@ import {
 	useOwnerMutation,
 } from "@/lib/owner";
 import { ListPagination } from "./list-pagination";
+import { WhatsAppShare } from "./whatsapp-share";
 import { CopyField } from "./workshop-ui";
 
 type Created = components["schemas"]["MechanicShareCreated"];
@@ -399,24 +400,10 @@ function ActiveMechanicLink({
 			{created ? (
 				<>
 					<CopyField value={created.url} label="Enlace para el mecánico" />
-					<div className="flex flex-wrap gap-2">
-						<Button asChild>
-							<a
-								href={created.whatsapp_url}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								<MessageCircle />
-								WhatsApp
-							</a>
-						</Button>
-						<Button asChild variant="outline">
-							<a href={created.url} target="_blank" rel="noopener noreferrer">
-								<ExternalLink />
-								Ver lo compartido
-							</a>
-						</Button>
-					</div>
+					<WhatsAppShare
+						whatsAppURL={created.whatsapp_url}
+						phoneLabel="WhatsApp del mecánico"
+					/>
 				</>
 			) : (
 				<p className="text-xs text-ink-3">
@@ -424,16 +411,27 @@ function ActiveMechanicLink({
 					nuevo.
 				</p>
 			)}
-			<Button
-				type="button"
-				variant="outline"
-				size="sm"
-				disabled={pending}
-				loading={revoking}
-				onClick={onRevoke}
-			>
-				{revoking ? "Desactivando…" : "Desactivar enlace"}
-			</Button>
+			<div className="flex flex-wrap items-center gap-2">
+				{created ? (
+					<Button asChild variant="outline" size="sm">
+						<a href={created.url} target="_blank" rel="noopener noreferrer">
+							<ExternalLink />
+							Ver lo compartido
+						</a>
+					</Button>
+				) : null}
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					className="text-destructive hover:text-destructive"
+					disabled={pending}
+					loading={revoking}
+					onClick={onRevoke}
+				>
+					{revoking ? "Desactivando…" : "Desactivar enlace"}
+				</Button>
+			</div>
 		</div>
 	);
 }

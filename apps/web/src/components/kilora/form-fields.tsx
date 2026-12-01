@@ -306,6 +306,40 @@ function PhoneCountrySelect({
 	);
 }
 
+export function PhoneNumberInput({
+	value,
+	onChange,
+	...props
+}: {
+	value: string;
+	onChange: (value: string) => void;
+} & Omit<
+	React.ComponentProps<typeof PhoneInput>,
+	"value" | "onChange" | "inputComponent" | "countrySelectComponent"
+>) {
+	return (
+		<PhoneInput
+			defaultCountry="SV"
+			labels={es}
+			addInternationalOption={false}
+			countryOptionsOrder={phoneCountryOrder}
+			countrySelectComponent={PhoneCountrySelect}
+			inputComponent={Input}
+			className={cn(
+				"flex h-10 w-full items-stretch overflow-hidden rounded-md border border-input bg-transparent shadow-xs",
+				"focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+				"has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-[3px] has-[[aria-invalid=true]]:ring-destructive/20",
+				"dark:bg-input/30 dark:has-[[aria-invalid=true]]:ring-destructive/40",
+				"[&_input]:h-full [&_input]:flex-1 [&_input]:rounded-none [&_input]:border-0 [&_input]:bg-transparent [&_input]:font-mono [&_input]:shadow-none [&_input]:focus-visible:ring-0 dark:[&_input]:bg-transparent",
+			)}
+			autoComplete="tel"
+			{...props}
+			value={value || undefined}
+			onChange={(next) => onChange(next ?? "")}
+		/>
+	);
+}
+
 export function PhoneField({
 	name,
 	label,
@@ -324,28 +358,14 @@ export function PhoneField({
 			render={({ field }) => (
 				<FieldShell {...{ className, required, label, optional, description }}>
 					<FormControl>
-						<PhoneInput
-							defaultCountry="SV"
-							labels={es}
-							addInternationalOption={false}
-							countryOptionsOrder={phoneCountryOrder}
-							countrySelectComponent={PhoneCountrySelect}
-							inputComponent={Input}
-							className={cn(
-								"flex h-10 w-full items-stretch overflow-hidden rounded-md border border-input bg-transparent shadow-xs",
-								"focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
-								"has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-[3px] has-[[aria-invalid=true]]:ring-destructive/20",
-								"dark:bg-input/30 dark:has-[[aria-invalid=true]]:ring-destructive/40",
-								"[&_input]:h-full [&_input]:flex-1 [&_input]:rounded-none [&_input]:border-0 [&_input]:bg-transparent [&_input]:font-mono [&_input]:shadow-none [&_input]:focus-visible:ring-0 dark:[&_input]:bg-transparent",
-							)}
-							autoComplete="tel"
+						<PhoneNumberInput
 							autoFocus={autoFocus}
 							placeholder={placeholder}
 							name={field.name}
 							ref={field.ref}
 							onBlur={field.onBlur}
-							value={field.value || undefined}
-							onChange={(value) => field.onChange(value ?? "")}
+							value={field.value}
+							onChange={field.onChange}
 						/>
 					</FormControl>
 				</FieldShell>
