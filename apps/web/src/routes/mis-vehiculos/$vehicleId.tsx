@@ -15,7 +15,14 @@ import {
 	Store,
 	Wallet,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -82,6 +89,7 @@ import {
 } from "@/lib/owner";
 import { useListPage } from "@/lib/pagination";
 import type { PartKey } from "@/lib/part-catalog";
+import { type ServiceDialogEntry, trackOwnerEvent } from "@/lib/product-events";
 import { cn } from "@/lib/utils";
 import {
 	consumePendingAddService,
@@ -197,15 +205,27 @@ function Page() {
 	});
 	const { page: readingsPage, setPage: setReadingsPage } = useListPage(id);
 
+	const openService = useCallback(
+		(entry: ServiceDialogEntry) => {
+			trackOwnerEvent({
+				name: "service_dialog.opened",
+				vehicle_id: id,
+				entry,
+			});
+			setManualOpen(true);
+		},
+		[id],
+	);
+
 	useEffect(() => {
 		if (consumePendingAddService(id)) {
-			setManualOpen(true);
+			openService("shortcut");
 		}
-		const onAddService = () => setManualOpen(true);
+		const onAddService = () => openService("shortcut");
 		window.addEventListener(OWNER_ADD_SERVICE_EVENT, onAddService);
 		return () =>
 			window.removeEventListener(OWNER_ADD_SERVICE_EVENT, onAddService);
-	}, [id]);
+	}, [id, openService]);
 
 	const manual = useOwnerMutation(
 		(body: Parameters<typeof ownerActions.manual>[1]) =>
@@ -370,7 +390,7 @@ function Page() {
 						<Button
 							type="button"
 							className="bg-background text-foreground hover:bg-background/90"
-							onClick={() => setManualOpen(true)}
+							onClick={() => openService("header")}
 						>
 							<Plus />
 							Agregar servicio
@@ -383,7 +403,7 @@ function Page() {
 				<Button
 					type="button"
 					className="h-11 flex-1 touch-manipulation text-sm font-medium sm:h-10 sm:flex-none"
-					onClick={() => setManualOpen(true)}
+					onClick={() => openService("header")}
 				>
 					<Plus />
 					Agregar servicio
@@ -530,7 +550,7 @@ function Page() {
 						type="button"
 						size="lg"
 						className="h-11 w-full shrink-0 touch-manipulation sm:w-auto"
-						onClick={() => setManualOpen(true)}
+						onClick={() => openService("empty_state")}
 					>
 						<Plus className="size-4" aria-hidden />
 						Guardar mi primer servicio
@@ -628,7 +648,7 @@ function Page() {
 					>
 						<OwnerLastServices
 							vehicleID={id}
-							onAddService={() => setManualOpen(true)}
+							onAddService={() => openService("last_services")}
 						/>
 					</div>
 					<div
@@ -678,7 +698,7 @@ function Page() {
 							userID={me.user.id}
 							bodyType={v.body_type}
 							initialHistory={initial.history}
-							onAddService={() => setManualOpen(true)}
+							onAddService={() => openService("history")}
 							onCorrect={setEditing}
 							onViewPart={(part, record) => setViewing({ part, record })}
 						/>
@@ -696,7 +716,7 @@ function Page() {
 							email={me.user.email}
 							emailsAllowed={me.user.maintenance_emails_enabled}
 							onUpdateKm={() => setKmOpen(true)}
-							onAddService={() => setManualOpen(true)}
+							onAddService={() => openService("maintenance")}
 						/>
 					</div>
 					<div

@@ -63,6 +63,16 @@ Workshop internal costs and private notes remain private to that workshop, inclu
 4. **The history identifies who added each service** and stays available when the owner changes workshops.
 5. **Participating workshops can contribute through their existing Kilora workflow**: complete an order, publish the service, and invite its owner to connect the vehicle. Owners can share a separate resale report when needed.
 
+## Measuring owner adoption
+
+The product goal is that an owner saves a first service without help and comes back to save the next real one. `pnpm metrics` prints that funnel for owners who signed up in the last 90 days (`-- -days 30` changes the window), excluding demo accounts and workshop staff:
+
+- **Activation:** signup, verified email, first vehicle, first service, and how many first services were saved within 24 hours and without closing the form unsaved first.
+- **Return:** among owners whose first service is at least 30 days old, the share who saved another service 7 or more days later, so a first-day backfill of old receipts does not count as returning.
+- **Service form:** opens by entry point, closes without saving, saves, and AI receipt-reading success rate.
+
+Saves come from the audit log. Form and receipt-scan steps come from a first-party `product_event` table that accepts only a fixed set of event names and fields; no third-party analytics is used.
+
 ## Public pages
 
 - `/` introduces the owner's maintenance history, receipt scanning and private documents, and resale report.

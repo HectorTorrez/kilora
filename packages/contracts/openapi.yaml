@@ -3333,6 +3333,31 @@
         ]
       }
     },
+    "/api/v1/me/events": {
+      "post": {
+        "summary": "Registrar un evento de uso del propietario",
+        "responses": {
+          "204": {
+            "description": "Evento registrado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductEventInput"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/vehicles": {
       "parameters": [],
       "get": {
@@ -10047,6 +10072,45 @@
           "status",
           "last_odometer_km",
           "body_type"
+        ]
+      },
+      "ProductEventInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "service_dialog.opened",
+              "service_dialog.abandoned"
+            ]
+          },
+          "vehicle_id": {
+            "type": "string"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/ServiceDialogEntry"
+          },
+          "has_receipt": {
+            "type": "boolean"
+          },
+          "has_summary": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "vehicle_id"
+        ]
+      },
+      "ServiceDialogEntry": {
+        "type": "string",
+        "enum": [
+          "header",
+          "empty_state",
+          "history",
+          "maintenance",
+          "last_services",
+          "shortcut"
         ]
       },
       "OwnerVehicleRemoval": {

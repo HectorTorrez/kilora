@@ -3163,6 +3163,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar un evento de uso del propietario */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductEventInput"];
+                };
+            };
+            responses: {
+                /** @description Evento registrado */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/vehicles": {
         parameters: {
             query?: never;
@@ -7863,6 +7901,16 @@ export interface components {
             spending?: components["schemas"]["OwnerSpending"];
             removal?: components["schemas"]["OwnerVehicleRemoval"];
         };
+        ProductEventInput: {
+            /** @enum {string} */
+            name: "service_dialog.opened" | "service_dialog.abandoned";
+            vehicle_id: string;
+            entry?: components["schemas"]["ServiceDialogEntry"];
+            has_receipt?: boolean;
+            has_summary?: boolean;
+        };
+        /** @enum {string} */
+        ServiceDialogEntry: "header" | "empty_state" | "history" | "maintenance" | "last_services" | "shortcut";
         /** @enum {string} */
         OwnerVehicleRemoval: "delete" | "unlink";
         OwnerSpending: {

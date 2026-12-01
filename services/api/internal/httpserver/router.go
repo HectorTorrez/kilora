@@ -96,6 +96,7 @@ func NewRouter(d Deps) http.Handler {
 			r.Post("/invitations/{token}/accept", s.handle(s.acceptInvitation))
 			r.Post("/workshops", s.handle(s.createWorkshop))
 			r.Post("/assistant/chat", s.handle(s.assistantChat))
+			r.Post("/me/events", s.handle(s.createProductEvent))
 			r.Get("/me/vehicles", s.handle(s.listOwnerVehicles))
 			r.Post("/me/vehicles", s.handle(s.createOwnerVehicle))
 			r.Get("/me/vehicles/{vehicleID}", s.handle(s.getOwnerVehicle))

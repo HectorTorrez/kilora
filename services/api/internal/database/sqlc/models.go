@@ -791,6 +791,15 @@ type Part struct {
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 }
 
+type ProductEvent struct {
+	ID         int64              `json:"id"`
+	UserID     uuid.UUID          `json:"user_id"`
+	VehicleID  *uuid.UUID         `json:"vehicle_id"`
+	Name       string             `json:"name"`
+	Properties []byte             `json:"properties"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
 type Quote struct {
 	ID               uuid.UUID          `json:"id"`
 	WorkOrderID      *uuid.UUID         `json:"work_order_id"`
