@@ -41,6 +41,7 @@ import {
 import { Form } from "@/components/ui/form";
 import { errorMessage } from "@/lib/api";
 import { DuplicateServiceError, type ownerActions } from "@/lib/owner";
+import { trackOwnerEvent } from "@/lib/product-events";
 import { emptyServiceDraft } from "@/lib/service-drafts";
 import { useServiceDraft } from "@/lib/use-service-draft";
 import { cn } from "@/lib/utils";
@@ -135,8 +136,15 @@ export function OwnerServiceDialog({
 
 	const close = async () => {
 		if (busy || draftPending) return;
-		if (await draft.controller.flush()) onOpenChange(false);
-		else setCloseFailed(true);
+		if (await draft.controller.flush()) {
+			trackOwnerEvent({
+				name: "service_dialog.abandoned",
+				vehicle_id: vehicleID,
+				has_receipt: Boolean(receipt),
+				has_summary: Boolean(form.getValues("summary")?.trim()),
+			});
+			onOpenChange(false);
+		} else setCloseFailed(true);
 	};
 	const discard = async () => {
 		if (busy || draftPending) return;

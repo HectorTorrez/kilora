@@ -117,7 +117,8 @@ func (s *server) readReceipt(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ctx := r.Context()
-	if _, err := ownedVehicle(ctx, sqlc.New(s.db), r, currentUser(ctx).ID); err != nil {
+	vehicle, err := ownedVehicle(ctx, sqlc.New(s.db), r, currentUser(ctx).ID)
+	if err != nil {
 		return err
 	}
 	var document string
@@ -140,6 +141,7 @@ func (s *server) readReceipt(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	draft, err := s.ai.ReadReceipt(ctx, document, values.Today())
+	s.recordProductEvent(ctx, eventReceiptScan, &vehicle.ID, map[string]any{"ok": err == nil, "file": in.File != nil})
 	if err != nil {
 		s.logger.Error("lectura de recibo", "error", err)
 		return httpError{http.StatusBadGateway, "La IA no pudo leer el recibo. Intenta de nuevo."}

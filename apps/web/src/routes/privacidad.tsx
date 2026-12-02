@@ -63,6 +63,13 @@ function PrivacyPage() {
 							talleres, fichas de clientes, órdenes de trabajo, cotizaciones,
 							plantillas, sucursales y registro de actividad del equipo.
 						</p>
+						<p className="leading-relaxed text-ink-2">
+							Para mejorar Kilora registramos, dentro de nuestro propio sistema,
+							algunos pasos al agregar un servicio: desde dónde abriste el
+							formulario, si lo cerraste sin guardar y si la lectura del recibo
+							funcionó. No usamos herramientas de analítica de terceros ni
+							guardamos el contenido de lo que escribís en esos registros.
+						</p>
 					</section>
 
 					<section className="space-y-2 border-t pt-6">

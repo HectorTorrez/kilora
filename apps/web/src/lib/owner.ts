@@ -152,6 +152,19 @@ export const ownerActions = {
 		),
 	create: async (body: S["OwnerVehicleInput"]) =>
 		unwrap(await api.POST("/api/v1/me/vehicles", { body })),
+	remove: async (vehicleID: string) =>
+		unwrap(
+			await api.DELETE("/api/v1/me/vehicles/{vehicleID}", {
+				params: { path: { vehicleID } },
+			}),
+		),
+	update: async (vehicleID: string, body: S["OwnerVehicleInput"]) =>
+		unwrap(
+			await api.PUT("/api/v1/me/vehicles/{vehicleID}", {
+				params: { path: { vehicleID } },
+				body,
+			}),
+		),
 	manual: async (vehicleID: string, body: S["ManualHistoryInput"]) => {
 		const result = await api.POST("/api/v1/me/vehicles/{vehicleID}/history", {
 			params: { path: { vehicleID } },

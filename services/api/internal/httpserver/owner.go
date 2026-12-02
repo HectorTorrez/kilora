@@ -12,8 +12,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/shopspring/decimal"
 	"kilora/api/internal/database/sqlc"
 	"kilora/api/internal/history"
+	"kilora/api/internal/maintenance"
 	"kilora/api/internal/values"
 )
 
@@ -45,6 +47,49 @@ type ownerVehicleDTO struct {
 	LastService      *ownerLastService  `json:"last_service"`
 	OdometerReadings []ownerReading     `json:"odometer_readings,omitempty"`
 	Workshops        []ownerWorkshop    `json:"workshops,omitempty"`
+	Spending         *ownerSpending     `json:"spending,omitempty"`
+	Removal          string             `json:"removal,omitempty"`
+}
+
+const (
+	ownerVehicleDeleted  = "delete"
+	ownerVehicleUnlinked = "unlink"
+)
+
+func ownerVehicleRemoval(hasWorkshopData bool) string {
+	if hasWorkshopData {
+		return ownerVehicleUnlinked
+	}
+	return ownerVehicleDeleted
+}
+
+type ownerSpending struct {
+	Year        int    `json:"year"`
+	YearTotal   string `json:"year_total"`
+	AllTotal    string `json:"all_total"`
+	PricedCount int    `json:"priced_count"`
+}
+
+func summarizeSpending(records []history.Projected, today time.Time) ownerSpending {
+	year := today.Year()
+	yearPrefix := fmt.Sprintf("%04d-", year)
+	yearTotal, allTotal := decimal.Zero, decimal.Zero
+	priced := 0
+	for _, record := range records {
+		if record.Total == nil {
+			continue
+		}
+		amount, err := decimal.NewFromString(*record.Total)
+		if err != nil || !amount.IsPositive() {
+			continue
+		}
+		priced++
+		allTotal = allTotal.Add(amount)
+		if strings.HasPrefix(maintenance.EffectiveRecord(record).PerformedOn, yearPrefix) {
+			yearTotal = yearTotal.Add(amount)
+		}
+	}
+	return ownerSpending{Year: year, YearTotal: yearTotal.StringFixed(2), AllTotal: allTotal.StringFixed(2), PricedCount: priced}
 }
 
 func ownerBase(v sqlc.Vehicle) ownerVehicleDTO {
@@ -60,29 +105,38 @@ func ownedVehicle(ctx context.Context, q *sqlc.Queries, r *http.Request, user uu
 	return v, notFoundIfMissing(err, vehicleNotFound)
 }
 
+func ownedVehicleForUpdate(ctx context.Context, q *sqlc.Queries, r *http.Request, user uuid.UUID) (sqlc.Vehicle, error) {
+	id, err := pathID(r, "vehicleID", vehicleNotFound)
+	if err != nil {
+		return sqlc.Vehicle{}, err
+	}
+	v, err := q.LockVehicleForOwner(ctx, sqlc.LockVehicleForOwnerParams{ID: id, OwnerUserID: &user})
+	return v, notFoundIfMissing(err, vehicleNotFound)
+}
+
 func ownerEvent(user uuid.UUID, entity string, id uuid.UUID, action string) auditEvent {
 	return auditEvent{actor: user, entity: entity, id: id, action: action}
 }
 
-func ownerVehicleSummary(ctx context.Context, q *sqlc.Queries, v sqlc.Vehicle, user uuid.UUID) (ownerVehicleDTO, []sqlc.OdometerReading, error) {
+func ownerVehicleSummary(ctx context.Context, q *sqlc.Queries, v sqlc.Vehicle, user uuid.UUID) (ownerVehicleDTO, []sqlc.OdometerReading, []sqlc.HistoryRecord, error) {
 	out := ownerBase(v)
 	readings, err := q.ListOdometerReadingsForOwner(ctx, sqlc.ListOdometerReadingsForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
 	if err != nil {
-		return out, nil, err
+		return out, nil, nil, err
 	}
 	if len(readings) > 0 {
 		out.LastOdometerKm = &readings[0].Km
 	}
 	rows, err := q.ListHistoryForOwner(ctx, sqlc.ListHistoryForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
 	if err != nil {
-		return out, nil, err
+		return out, nil, nil, err
 	}
 	count := len(rows)
 	out.HistoryCount = &count
 	if count > 0 {
 		out.LastService = &ownerLastService{PerformedOn: rows[0].PerformedOn.Time.Format(values.DateLayout), Summary: rows[0].Summary}
 	}
-	return out, readings, nil
+	return out, readings, rows, nil
 }
 
 func (s *server) listOwnerVehicles(w http.ResponseWriter, r *http.Request) error {
@@ -127,10 +181,25 @@ func (s *server) getOwnerVehicle(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	out, readings, err := ownerVehicleSummary(ctx, q, v, user)
+	out, readings, rows, err := ownerVehicleSummary(ctx, q, v, user)
 	if err != nil {
 		return err
 	}
+	corrections, err := q.ListCorrectionsForOwner(ctx, sqlc.ListCorrectionsForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
+	if err != nil {
+		return err
+	}
+	records, err := projectHistory(ctx, q, history.Viewer{IsOwner: true}, rows, corrections)
+	if err != nil {
+		return err
+	}
+	spending := summarizeSpending(records, values.Today())
+	out.Spending = &spending
+	hasWorkshopData, err := q.OwnerVehicleHasWorkshopData(ctx, sqlc.OwnerVehicleHasWorkshopDataParams{ID: v.ID, OwnerUserID: &user})
+	if err != nil {
+		return err
+	}
+	out.Removal = ownerVehicleRemoval(hasWorkshopData)
 	if len(readings) > maxOwnerReadings {
 		readings = readings[:maxOwnerReadings]
 	}
@@ -150,36 +219,116 @@ func (s *server) getOwnerVehicle(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *server) createOwnerVehicle(w http.ResponseWriter, r *http.Request) error {
-	var in struct {
-		Plate    *string        `json:"plate"`
-		Make     string         `json:"make"`
-		Model    string         `json:"model"`
-		Year     *int32         `json:"year"`
-		BodyType *sqlc.BodyType `json:"body_type"`
-	}
+type ownerVehicleInput struct {
+	Plate    *string        `json:"plate"`
+	Make     string         `json:"make"`
+	Model    string         `json:"model"`
+	Year     *int32         `json:"year"`
+	BodyType *sqlc.BodyType `json:"body_type"`
+}
+
+func decodeOwnerVehicle(r *http.Request) (ownerVehicleInput, error) {
+	var in ownerVehicleInput
 	if err := decode(r, &in); err != nil {
-		return err
+		return in, err
 	}
 	in.Make, in.Model = strings.TrimSpace(in.Make), strings.TrimSpace(in.Model)
 	if !values.VehicleText(in.Make) || !values.VehicleText(in.Model) || !values.ValidYear(in.Year) || !values.ValidPlate(in.Plate) {
-		return badRequest(invalidVehicle)
+		return in, badRequest(invalidVehicle)
 	}
 	if !validBodyType(in.BodyType) {
-		return badRequest(invalidBodyType)
+		return in, badRequest(invalidBodyType)
+	}
+	in.Plate = values.OptionalPlate(in.Plate)
+	return in, nil
+}
+
+func (s *server) createOwnerVehicle(w http.ResponseWriter, r *http.Request) error {
+	in, err := decodeOwnerVehicle(r)
+	if err != nil {
+		return err
 	}
 	ctx := r.Context()
 	user := currentUser(ctx).ID
 	var v sqlc.Vehicle
-	err := s.mutate(ctx, func(q *sqlc.Queries) (auditEvent, error) {
+	err = s.mutate(ctx, func(q *sqlc.Queries) (auditEvent, error) {
 		var err error
-		v, err = q.CreateVehicle(ctx, sqlc.CreateVehicleParams{OwnerUserID: &user, Status: sqlc.VehicleStatusVinculado, Plate: values.OptionalPlate(in.Plate), Make: in.Make, Model: in.Model, Year: in.Year, BodyType: in.BodyType})
+		v, err = q.CreateVehicle(ctx, sqlc.CreateVehicleParams{OwnerUserID: &user, Status: sqlc.VehicleStatusVinculado, Plate: in.Plate, Make: in.Make, Model: in.Model, Year: in.Year, BodyType: in.BodyType})
 		return ownerEvent(user, "vehicle", v.ID, "vehicle.create"), err
 	})
 	if err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusCreated, ownerBase(v))
+	return nil
+}
+
+func (s *server) updateOwnerVehicle(w http.ResponseWriter, r *http.Request) error {
+	in, err := decodeOwnerVehicle(r)
+	if err != nil {
+		return err
+	}
+	ctx := r.Context()
+	user := currentUser(ctx).ID
+	var v sqlc.Vehicle
+	err = s.mutate(ctx, func(q *sqlc.Queries) (auditEvent, error) {
+		current, err := ownedVehicle(ctx, q, r, user)
+		if err != nil {
+			return auditEvent{}, err
+		}
+		v, err = q.UpdateOwnerVehicle(ctx, sqlc.UpdateOwnerVehicleParams{Plate: in.Plate, Make: in.Make, Model: in.Model, Year: in.Year, BodyType: in.BodyType, ID: current.ID, OwnerUserID: &user})
+		return ownerEvent(user, "vehicle", v.ID, "vehicle.update"), err
+	})
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, ownerBase(v))
+	return nil
+}
+
+func (s *server) deleteOwnerVehicle(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	user := currentUser(ctx).ID
+	var removal string
+	err := s.mutate(ctx, func(q *sqlc.Queries) (auditEvent, error) {
+		v, err := ownedVehicleForUpdate(ctx, q, r, user)
+		if err != nil {
+			return auditEvent{}, err
+		}
+		hasWorkshopData, err := q.OwnerVehicleHasWorkshopData(ctx, sqlc.OwnerVehicleHasWorkshopDataParams{ID: v.ID, OwnerUserID: &user})
+		if err != nil {
+			return auditEvent{}, err
+		}
+		removal = ownerVehicleRemoval(hasWorkshopData)
+		if err = q.DeleteOwnerVehicleShares(ctx, v.ID); err != nil {
+			return auditEvent{}, err
+		}
+		if hasWorkshopData {
+			if err = q.DeleteOwnerEnteredReceipts(ctx, v.ID); err != nil {
+				return auditEvent{}, err
+			}
+			err = q.UnlinkOwnerVehicle(ctx, sqlc.UnlinkOwnerVehicleParams{ID: v.ID, OwnerUserID: &user})
+			return ownerEvent(user, "vehicle", v.ID, "vehicle.unlink"), err
+		}
+		if err = q.AllowOwnerVehicleDeletion(ctx, v.ID); err != nil {
+			return auditEvent{}, err
+		}
+		if err = q.DeleteOwnerVehicleCorrections(ctx, v.ID); err != nil {
+			return auditEvent{}, err
+		}
+		if err = q.DeleteOwnerVehicleHistory(ctx, v.ID); err != nil {
+			return auditEvent{}, err
+		}
+		if err = q.DeleteOwnerVehicleReadings(ctx, v.ID); err != nil {
+			return auditEvent{}, err
+		}
+		err = q.DeleteOwnerVehicle(ctx, sqlc.DeleteOwnerVehicleParams{ID: v.ID, OwnerUserID: &user})
+		return ownerEvent(user, "vehicle", v.ID, "vehicle.delete"), err
+	})
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"removal": removal})
 	return nil
 }
 

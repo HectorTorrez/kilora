@@ -38,6 +38,8 @@ Kilora turns completed services into a lasting vehicle history. Owners can under
 - **Review possible duplicates.** Get a warning for an identical receipt or matching service date, workshop, and total before saving another entry.
 - **Fill in the gaps.** Add services manually and record new odometer readings.
 - **Keep a traceable record.** Corrections are added as dated entries, preserving the original history.
+- **See what you have spent.** The yearly and all-time totals cover the complete history, using corrected dates.
+- **Edit or remove a vehicle.** Fix its make, model, year, plate, or type. A vehicle no workshop has touched can be deleted with everything the owner entered; otherwise it is removed from the owner's account, its private receipts and shared links are deleted, and the workshop keeps its records.
 - **Share a resale report.** Create a read-only link valid for 30 days, with service dates, workshops, and mileage, and print it to PDF. Amounts and notes stay out of the report.
 
 ## Shared history, with clear boundaries
@@ -60,6 +62,16 @@ Workshop internal costs and private notes remain private to that workshop, inclu
 3. **They review the extracted data before saving.** A photo or uploaded JPG, PNG, WebP, or PDF can be attached to the service. Saving the service also saves its private receipt; owners can download it later.
 4. **The history identifies who added each service** and stays available when the owner changes workshops.
 5. **Participating workshops can contribute through their existing Kilora workflow**: complete an order, publish the service, and invite its owner to connect the vehicle. Owners can share a separate resale report when needed.
+
+## Measuring owner adoption
+
+The product goal is that an owner saves a first service without help and comes back to save the next real one. `pnpm metrics` prints that funnel for owners who signed up in the last 90 days (`-- -days 30` changes the window), excluding demo accounts and workshop staff:
+
+- **Activation:** signup, verified email, first vehicle, first service, and how many first services were saved within 24 hours and without closing the form unsaved first.
+- **Return:** among owners whose first service is at least 30 days old, the share who saved another service 7 or more days later, so a first-day backfill of old receipts does not count as returning.
+- **Service form:** opens by entry point, closes without saving, saves, and AI receipt-reading success rate.
+
+Saves come from the audit log. Form and receipt-scan steps come from a first-party `product_event` table that accepts only a fixed set of event names and fields; no third-party analytics is used.
 
 ## Public pages
 

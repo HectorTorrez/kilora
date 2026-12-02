@@ -3163,6 +3163,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrar un evento de uso del propietario */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductEventInput"];
+                };
+            };
+            responses: {
+                /** @description Evento registrado */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/vehicles": {
         parameters: {
             query?: never;
@@ -3252,9 +3290,59 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        /** Actualizar los datos del vehículo */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vehicleID: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnerVehicleInput"];
+                };
+            };
+            responses: {
+                /** @description Respuesta exitosa */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnerVehicle"];
+                    };
+                };
+            };
+        };
         post?: never;
-        delete?: never;
+        /** Eliminar el vehículo o quitarlo de la cuenta si un taller tiene registros */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vehicleID: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Respuesta exitosa */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            removal: components["schemas"]["OwnerVehicleRemoval"];
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -7810,6 +7898,26 @@ export interface components {
             odometer_readings?: components["schemas"]["OdometerReading"][];
             workshops?: components["schemas"]["LinkedWorkshop"][];
             body_type: components["schemas"]["BodyType"] | null;
+            spending?: components["schemas"]["OwnerSpending"];
+            removal?: components["schemas"]["OwnerVehicleRemoval"];
+        };
+        ProductEventInput: {
+            /** @enum {string} */
+            name: "service_dialog.opened" | "service_dialog.abandoned";
+            vehicle_id: string;
+            entry?: components["schemas"]["ServiceDialogEntry"];
+            has_receipt?: boolean;
+            has_summary?: boolean;
+        };
+        /** @enum {string} */
+        ServiceDialogEntry: "header" | "empty_state" | "history" | "maintenance" | "last_services" | "shortcut";
+        /** @enum {string} */
+        OwnerVehicleRemoval: "delete" | "unlink";
+        OwnerSpending: {
+            year: number;
+            year_total: string;
+            all_total: string;
+            priced_count: number;
         };
         ManualItem: {
             /** @enum {string} */

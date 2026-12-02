@@ -90,3 +90,49 @@ LEFT JOIN latest_odometer o ON o.vehicle_id = v.id
 LEFT JOIN history_counts hc ON hc.vehicle_id = v.id
 LEFT JOIN latest_history lh ON lh.vehicle_id = v.id
 ORDER BY v.last_activity_at DESC, v.id DESC;
+
+-- name: UpdateOwnerVehicle :one
+UPDATE vehicle SET plate = sqlc.narg(plate), make = sqlc.arg(make), model = sqlc.arg(model), year = sqlc.narg(year), body_type = sqlc.narg(body_type), updated_at = now() WHERE id = sqlc.arg(id) AND owner_user_id = sqlc.arg(owner_user_id) RETURNING *;
+
+-- name: OwnerVehicleHasWorkshopData :one
+SELECT (
+  v.created_by_workshop_id IS NOT NULL
+  OR EXISTS (SELECT 1 FROM vehicle_link l WHERE l.vehicle_id = v.id)
+  OR EXISTS (SELECT 1 FROM work_order wo WHERE wo.vehicle_id = v.id)
+  OR EXISTS (SELECT 1 FROM history_record h WHERE h.vehicle_id = v.id AND (h.source <> 'propietario' OR h.workshop_id IS NOT NULL))
+  OR EXISTS (SELECT 1 FROM odometer_reading o WHERE o.vehicle_id = v.id AND (o.source <> 'propietario' OR o.work_order_id IS NOT NULL))
+  OR EXISTS (SELECT 1 FROM quote q WHERE q.vehicle_id = v.id)
+  OR EXISTS (SELECT 1 FROM invitation i WHERE i.vehicle_id = v.id)
+  OR EXISTS (SELECT 1 FROM recommendation r WHERE r.vehicle_id = v.id)
+)::bool AS has_workshop_data
+FROM vehicle v
+WHERE v.id = sqlc.arg(id) AND v.owner_user_id = sqlc.arg(owner_user_id);
+
+-- name: AllowOwnerVehicleDeletion :exec
+SELECT set_config('kilora.deleting_owner_vehicle', sqlc.arg(vehicle_id)::uuid::text, true);
+
+-- name: DeleteOwnerVehicleCorrections :exec
+DELETE FROM correction c USING history_record h WHERE c.history_record_id = h.id AND h.vehicle_id = sqlc.arg(vehicle_id);
+
+-- name: DeleteOwnerVehicleHistory :exec
+DELETE FROM history_record WHERE vehicle_id = sqlc.arg(vehicle_id);
+
+-- name: DeleteOwnerVehicleReadings :exec
+DELETE FROM odometer_reading WHERE vehicle_id = sqlc.arg(vehicle_id);
+
+-- name: DeleteOwnerVehicle :exec
+DELETE FROM vehicle WHERE id = sqlc.arg(id) AND owner_user_id = sqlc.arg(owner_user_id);
+
+-- name: DeleteOwnerEnteredReceipts :exec
+DELETE FROM history_receipt hr USING history_record h WHERE hr.history_record_id = h.id AND h.vehicle_id = sqlc.arg(vehicle_id) AND h.source = 'propietario';
+
+-- name: DeleteOwnerVehicleShares :exec
+WITH reports AS (DELETE FROM vehicle_report WHERE vehicle_report.vehicle_id = sqlc.arg(vehicle_id)),
+shares AS (DELETE FROM vehicle_mechanic_share WHERE vehicle_mechanic_share.vehicle_id = sqlc.arg(vehicle_id))
+DELETE FROM owner_vehicle_maintenance WHERE owner_vehicle_maintenance.vehicle_id = sqlc.arg(vehicle_id);
+
+-- name: UnlinkOwnerVehicle :exec
+UPDATE vehicle SET owner_user_id = NULL, status = CASE WHEN status = 'vinculado' THEN 'provisional'::vehicle_status ELSE status END WHERE id = sqlc.arg(id) AND owner_user_id = sqlc.arg(owner_user_id);
+
+-- name: LockVehicleForOwner :one
+SELECT * FROM vehicle WHERE id = sqlc.arg(id) AND owner_user_id = sqlc.arg(owner_user_id) FOR UPDATE;
