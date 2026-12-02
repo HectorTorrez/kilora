@@ -17,6 +17,7 @@ import {
 	Moon,
 	Plus,
 	Search,
+	Smartphone,
 	Sun,
 	UserRound,
 } from "lucide-react";
@@ -26,6 +27,10 @@ import { toast } from "sonner";
 import { AssistantChat } from "@/components/kilora/assistant-chat";
 import { AssistantProvider } from "@/components/kilora/assistant-context";
 import { DemoBanner } from "@/components/kilora/demo";
+import {
+	canOfferInstall,
+	InstallAppDialog,
+} from "@/components/kilora/install-app-dialog";
 import { OwnerCommand } from "@/components/kilora/owner-command";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +43,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { meQuery, useLogout } from "@/lib/auth";
 import { ownerVehiclesQuery } from "@/lib/owner";
+import { useInstallSupport } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
 
 export const OWNER_ADD_SERVICE_EVENT = "kilora:owner-add-service";
@@ -78,6 +84,8 @@ function Layout() {
 	const navigate = useNavigate();
 	const { theme, setTheme } = useTheme();
 	const [commandOpen, setCommandOpen] = useState(false);
+	const [installOpen, setInstallOpen] = useState(false);
+	const installSupport = useInstallSupport();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
 	});
@@ -87,7 +95,7 @@ function Layout() {
 	const onVehicles = !onAccount;
 	const activeVehicleId = (() => {
 		const match = /^\/mis-vehiculos\/([^/]+)$/.exec(pathname);
-		if (!match || match[1] === "cuenta") return null;
+		if (!match || match[1] === "cuenta" || match[1] === "escanear") return null;
 		return match[1];
 	})();
 	const { data: vehicles = [] } = useQuery({
@@ -339,6 +347,12 @@ function Layout() {
 											Mi cuenta
 										</Link>
 									</DropdownMenuItem>
+									{canOfferInstall(installSupport) && (
+										<DropdownMenuItem onSelect={() => setInstallOpen(true)}>
+											<Smartphone className="size-4" />
+											Instalar Kilora
+										</DropdownMenuItem>
+									)}
 									<DropdownMenuSeparator />
 									<DropdownMenuItem
 										variant="destructive"
@@ -354,6 +368,11 @@ function Layout() {
 					</div>
 				</header>
 				<Outlet />
+				<InstallAppDialog
+					open={installOpen}
+					support={installSupport}
+					onOpenChange={setInstallOpen}
+				/>
 				<nav
 					aria-label="Navegación móvil del propietario"
 					className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden print:hidden"

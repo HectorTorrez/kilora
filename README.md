@@ -40,6 +40,7 @@ Kilora turns completed services into a lasting vehicle history. Owners can under
 - **Keep a traceable record.** Corrections are added as dated entries, preserving the original history.
 - **See what you have spent.** The yearly and all-time totals cover the complete history, using corrected dates.
 - **Edit or remove a vehicle.** Fix its make, model, year, plate, or type. A vehicle no workshop has touched can be deleted with everything the owner entered; otherwise it is removed from the owner's account, its private receipts and shared links are deleted, and the workshop keeps its records.
+- **Install it like an app.** Add Kilora to the home screen without an app store. After the first saved service, Android offers a one-tap install and iPhone shows the *Agregar a inicio* steps; the option stays in the account menu. Long-pressing the icon on Android offers *Escanear recibo*, which opens the service form with the camera button ready, and a lost connection shows an offline page instead of a browser error.
 - **Share a resale report.** Create a read-only link valid for 30 days, with service dates, workshops, and mileage, and print it to PDF. Amounts and notes stay out of the report.
 
 ## Shared history, with clear boundaries
@@ -69,7 +70,7 @@ The product goal is that an owner saves a first service without help and comes b
 
 - **Activation:** signup, verified email, first vehicle, first service, and how many first services were saved within 24 hours and without closing the form unsaved first.
 - **Return:** among owners whose first service is at least 30 days old, the share who saved another service 7 or more days later, so a first-day backfill of old receipts does not count as returning.
-- **Service form:** opens by entry point, closes without saving, saves, and AI receipt-reading success rate.
+- **Service form:** opens by entry point (including `home_screen` for the installed app's scan shortcut), closes without saving, saves, and AI receipt-reading success rate.
 
 Saves come from the audit log. Form and receipt-scan steps come from a first-party `product_event` table that accepts only a fixed set of event names and fields; no third-party analytics is used.
 

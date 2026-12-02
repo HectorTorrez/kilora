@@ -9,6 +9,8 @@
  }
  @assets path /assets/*
  header @assets Cache-Control "public, max-age=31536000, immutable"
+ @serviceWorker path /sw.js /site.webmanifest
+ header @serviceWorker Cache-Control "no-cache"
  @api path /api /api/* /healthz
  handle @api {
   reverse_proxy api:8080 {

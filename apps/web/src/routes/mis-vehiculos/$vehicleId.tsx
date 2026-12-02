@@ -45,6 +45,10 @@ import {
 	requiredText,
 } from "@/components/kilora/form-schemas";
 import { PartHistory } from "@/components/kilora/history-parts";
+import {
+	canOfferInstall,
+	InstallAppDialog,
+} from "@/components/kilora/install-app-dialog";
 import { OwnerHistory } from "@/components/kilora/owner-history";
 import { OwnerLastServices } from "@/components/kilora/owner-last-services";
 import { OwnerMaintenanceCard } from "@/components/kilora/owner-maintenance";
@@ -90,6 +94,7 @@ import {
 import { useListPage } from "@/lib/pagination";
 import type { PartKey } from "@/lib/part-catalog";
 import { type ServiceDialogEntry, trackOwnerEvent } from "@/lib/product-events";
+import { installOfferDismissed, useInstallSupport } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
 import {
 	consumePendingAddService,
@@ -148,6 +153,10 @@ export const Route = createFileRoute("/mis-vehiculos/$vehicleId")({
 			throw error;
 		}
 	},
+	validateSearch: (search: Record<string, unknown>): { escanear?: true } =>
+		search.escanear === true || search.escanear === "true"
+			? { escanear: true }
+			: {},
 	notFoundComponent: VehicleNotFound,
 	component: Page,
 });
@@ -186,6 +195,12 @@ function Page() {
 		initialData: initial.maintenance,
 	});
 	const [manualOpen, setManualOpen] = useState(false);
+	const [scanFirst, setScanFirst] = useState(false);
+	const [installQueued, setInstallQueued] = useState(false);
+	const [installOpen, setInstallOpen] = useState(false);
+	const installSupport = useInstallSupport();
+	const { escanear } = Route.useSearch();
+	const navigate = Route.useNavigate();
 	const [kmOpen, setKmOpen] = useState(false);
 	const [shareOpen, setShareOpen] = useState(false);
 	const [reportOpen, setReportOpen] = useState(false);
@@ -212,10 +227,23 @@ function Page() {
 				vehicle_id: id,
 				entry,
 			});
+			setScanFirst(entry === "home_screen");
 			setManualOpen(true);
 		},
 		[id],
 	);
+
+	useEffect(() => {
+		if (!escanear) return;
+		openService("home_screen");
+		void navigate({ search: {}, replace: true });
+	}, [escanear, openService, navigate]);
+
+	useEffect(() => {
+		if (manualOpen || !installQueued) return;
+		setInstallQueued(false);
+		setInstallOpen(true);
+	}, [manualOpen, installQueued]);
 
 	useEffect(() => {
 		if (consumePendingAddService(id)) {
@@ -500,14 +528,28 @@ function Page() {
 						ownerID={me.user.id}
 						vehicleID={id}
 						open={manualOpen}
+						scanFirst={scanFirst}
 						pending={manual.isPending}
 						onOpenChange={setManualOpen}
 						onSave={async (body) => {
+							const firstService = totalHistory === 0;
 							await manual.mutateAsync(body);
+							if (
+								firstService &&
+								canOfferInstall(installSupport) &&
+								!installOfferDismissed()
+							) {
+								setInstallQueued(true);
+							}
 						}}
 					/>
 				</Suspense>
 			)}
+			<InstallAppDialog
+				open={installOpen}
+				support={installSupport}
+				onOpenChange={setInstallOpen}
+			/>
 			<KmDialog
 				open={kmOpen}
 				warning={warning}
