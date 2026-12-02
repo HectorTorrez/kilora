@@ -7910,7 +7910,7 @@ export interface components {
             has_summary?: boolean;
         };
         /** @enum {string} */
-        ServiceDialogEntry: "header" | "empty_state" | "history" | "maintenance" | "last_services" | "shortcut";
+        ServiceDialogEntry: "header" | "empty_state" | "history" | "maintenance" | "last_services" | "shortcut" | "home_screen";
         /** @enum {string} */
         OwnerVehicleRemoval: "delete" | "unlink";
         OwnerSpending: {

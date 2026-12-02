@@ -1,9 +1,11 @@
 {
+  "id": "/mis-vehiculos",
   "name": "Kilora",
   "short_name": "Kilora",
   "description": "Historial digital del vehículo",
   "lang": "es-SV",
-  "start_url": "/",
+  "start_url": "/mis-vehiculos",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#eef1f4",
   "theme_color": "#eef1f4",
@@ -11,5 +13,20 @@
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Escanear recibo",
+      "short_name": "Escanear",
+      "description": "Tomá una foto del recibo y guardá el servicio",
+      "url": "/mis-vehiculos/escanear",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mis vehículos",
+      "short_name": "Vehículos",
+      "url": "/mis-vehiculos",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

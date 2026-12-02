@@ -93,6 +93,7 @@ export function OwnerServiceDialog({
 	ownerID,
 	vehicleID,
 	open,
+	scanFirst = false,
 	pending,
 	onOpenChange,
 	onSave,
@@ -100,6 +101,7 @@ export function OwnerServiceDialog({
 	ownerID: string;
 	vehicleID: string;
 	open: boolean;
+	scanFirst?: boolean;
 	pending: boolean;
 	onOpenChange: (open: boolean) => void;
 	onSave: (body: ManualBody) => Promise<unknown>;
@@ -300,6 +302,7 @@ export function OwnerServiceDialog({
 									<ReceiptScan
 										vehicleID={vehicleID}
 										file={receipt}
+										focusCamera={scanFirst}
 										disabled={editingDisabled}
 										onFileChange={setReceipt}
 										onReadingChange={setReading}

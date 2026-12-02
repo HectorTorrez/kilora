@@ -24,6 +24,7 @@ var serviceDialogEntries = map[string]bool{
 	"maintenance":   true,
 	"last_services": true,
 	"shortcut":      true,
+	"home_screen":   true,
 }
 
 func (s *server) recordProductEvent(ctx context.Context, name string, vehicleID *uuid.UUID, properties map[string]any) {

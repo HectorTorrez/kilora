@@ -28,6 +28,7 @@ import { Route as MTokenRouteImport } from './routes/m/$token'
 import { Route as MisVehiculosIndexRouteImport } from './routes/mis-vehiculos/index'
 import { Route as MisVehiculosVehicleIdRouteImport } from './routes/mis-vehiculos/$vehicleId'
 import { Route as MisVehiculosCuentaRouteImport } from './routes/mis-vehiculos/cuenta'
+import { Route as MisVehiculosEscanearRouteImport } from './routes/mis-vehiculos/escanear'
 import { Route as RTokenRouteImport } from './routes/r/$token'
 import { Route as TallerIndexRouteImport } from './routes/taller/index'
 import { Route as TallerActividadRouteImport } from './routes/taller/actividad'
@@ -141,6 +142,11 @@ const MisVehiculosCuentaRoute = MisVehiculosCuentaRouteImport.update({
   path: '/cuenta',
   getParentRoute: () => MisVehiculosRoute,
 } as any)
+const MisVehiculosEscanearRoute = MisVehiculosEscanearRouteImport.update({
+  id: '/escanear',
+  path: '/escanear',
+  getParentRoute: () => MisVehiculosRoute,
+} as any)
 const RTokenRoute = RTokenRouteImport.update({
   id: '/r/$token',
   path: '/r/$token',
@@ -252,6 +258,7 @@ export interface FileRoutesByFullPath {
   '/m/$token': typeof MTokenRoute
   '/mis-vehiculos/$vehicleId': typeof MisVehiculosVehicleIdRoute
   '/mis-vehiculos/cuenta': typeof MisVehiculosCuentaRoute
+  '/mis-vehiculos/escanear': typeof MisVehiculosEscanearRoute
   '/r/$token': typeof RTokenRoute
   '/taller/actividad': typeof TallerActividadRoute
   '/taller/configuracion': typeof TallerConfiguracionRoute
@@ -288,6 +295,7 @@ export interface FileRoutesByTo {
   '/m/$token': typeof MTokenRoute
   '/mis-vehiculos/$vehicleId': typeof MisVehiculosVehicleIdRoute
   '/mis-vehiculos/cuenta': typeof MisVehiculosCuentaRoute
+  '/mis-vehiculos/escanear': typeof MisVehiculosEscanearRoute
   '/r/$token': typeof RTokenRoute
   '/taller/actividad': typeof TallerActividadRoute
   '/taller/configuracion': typeof TallerConfiguracionRoute
@@ -327,6 +335,7 @@ export interface FileRoutesById {
   '/m/$token': typeof MTokenRoute
   '/mis-vehiculos/$vehicleId': typeof MisVehiculosVehicleIdRoute
   '/mis-vehiculos/cuenta': typeof MisVehiculosCuentaRoute
+  '/mis-vehiculos/escanear': typeof MisVehiculosEscanearRoute
   '/r/$token': typeof RTokenRoute
   '/taller/actividad': typeof TallerActividadRoute
   '/taller/configuracion': typeof TallerConfiguracionRoute
@@ -367,6 +376,7 @@ export interface FileRouteTypes {
     | '/m/$token'
     | '/mis-vehiculos/$vehicleId'
     | '/mis-vehiculos/cuenta'
+    | '/mis-vehiculos/escanear'
     | '/r/$token'
     | '/taller/actividad'
     | '/taller/configuracion'
@@ -403,6 +413,7 @@ export interface FileRouteTypes {
     | '/m/$token'
     | '/mis-vehiculos/$vehicleId'
     | '/mis-vehiculos/cuenta'
+    | '/mis-vehiculos/escanear'
     | '/r/$token'
     | '/taller/actividad'
     | '/taller/configuracion'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/m/$token'
     | '/mis-vehiculos/$vehicleId'
     | '/mis-vehiculos/cuenta'
+    | '/mis-vehiculos/escanear'
     | '/r/$token'
     | '/taller/actividad'
     | '/taller/configuracion'
@@ -616,6 +628,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MisVehiculosCuentaRouteImport
       parentRoute: typeof MisVehiculosRoute
     }
+    '/mis-vehiculos/escanear': {
+      id: '/mis-vehiculos/escanear'
+      path: '/escanear'
+      fullPath: '/mis-vehiculos/escanear'
+      preLoaderRoute: typeof MisVehiculosEscanearRouteImport
+      parentRoute: typeof MisVehiculosRoute
+    }
     '/r/$token': {
       id: '/r/$token'
       path: '/r/$token'
@@ -741,12 +760,14 @@ declare module '@tanstack/react-router' {
 interface MisVehiculosRouteChildren {
   MisVehiculosVehicleIdRoute: typeof MisVehiculosVehicleIdRoute
   MisVehiculosCuentaRoute: typeof MisVehiculosCuentaRoute
+  MisVehiculosEscanearRoute: typeof MisVehiculosEscanearRoute
   MisVehiculosIndexRoute: typeof MisVehiculosIndexRoute
 }
 
 const MisVehiculosRouteChildren: MisVehiculosRouteChildren = {
   MisVehiculosVehicleIdRoute: MisVehiculosVehicleIdRoute,
   MisVehiculosCuentaRoute: MisVehiculosCuentaRoute,
+  MisVehiculosEscanearRoute: MisVehiculosEscanearRoute,
   MisVehiculosIndexRoute: MisVehiculosIndexRoute,
 }
 

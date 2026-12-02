@@ -11,8 +11,11 @@ import { ThemeProvider } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { startPwa } from "@/lib/pwa";
 
 import appCss from "../styles.css?url";
+
+startPwa();
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 	{
@@ -37,6 +40,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 				{ title: "Kilora" },
 				{ name: "description", content: "Historial digital del vehículo" },
 				{ name: "application-name", content: "Kilora" },
+				{ name: "apple-mobile-web-app-title", content: "Kilora" },
+				{ name: "mobile-web-app-capable", content: "yes" },
+				{
+					name: "apple-mobile-web-app-status-bar-style",
+					content: "default",
+				},
 				{ name: "robots", content: "noindex, follow" },
 			],
 			links: [

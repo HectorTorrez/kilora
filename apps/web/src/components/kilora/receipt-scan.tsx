@@ -109,6 +109,7 @@ async function readFile(file: File): Promise<ReceiptFile> {
 export function ReceiptScan({
 	vehicleID,
 	file,
+	focusCamera = false,
 	disabled,
 	onFileChange,
 	onReadingChange,
@@ -116,6 +117,7 @@ export function ReceiptScan({
 }: {
 	vehicleID: string;
 	file: ReceiptFile | null;
+	focusCamera?: boolean;
 	disabled: boolean;
 	onFileChange: (file: ReceiptFile | null) => void;
 	onReadingChange: (pending: boolean) => void;
@@ -263,6 +265,7 @@ export function ReceiptScan({
 							type="button"
 							className="h-11 touch-manipulation bg-seal text-white hover:bg-seal/90 dark:bg-primary dark:text-primary-foreground"
 							disabled={pending || disabled}
+							autoFocus={focusCamera}
 							onClick={() => camera.current?.click()}
 						>
 							<Camera className="size-4" aria-hidden />

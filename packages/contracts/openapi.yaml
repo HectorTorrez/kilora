@@ -10110,7 +10110,8 @@
           "history",
           "maintenance",
           "last_services",
-          "shortcut"
+          "shortcut",
+          "home_screen"
         ]
       },
       "OwnerVehicleRemoval": {
