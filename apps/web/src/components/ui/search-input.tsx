@@ -14,7 +14,11 @@ export function SearchInput({
 				aria-hidden="true"
 				className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3"
 			/>
-			<Input {...props} className={cn("pl-9", className)} />
+			<Input
+				enterKeyHint="search"
+				{...props}
+				className={cn("pl-9", className)}
+			/>
 		</div>
 	);
 }

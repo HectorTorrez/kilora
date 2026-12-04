@@ -436,7 +436,7 @@ function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
 	return (
 		<nav
 			aria-label="Navegación rápida del taller"
-			className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur lg:hidden print:hidden"
+			className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur lg:hidden print:hidden select-none [-webkit-touch-callout:none]"
 		>
 			<ul className="grid h-16 grid-cols-5">
 				{mobileNavItems.map((item) => {
@@ -448,7 +448,7 @@ function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
 								to={item.to}
 								aria-current={on ? "page" : undefined}
 								className={cn(
-									"relative flex h-full flex-col items-center justify-center gap-1 px-1 text-[10.5px] font-medium text-ink-3 transition-colors",
+									"relative flex h-full flex-col items-center justify-center gap-1 px-1 text-[10.5px] font-medium text-ink-3 transition-colors [&_svg]:transition-[scale] [&_svg]:duration-150 [&_svg]:ease-out active:[&_svg]:scale-90",
 									on && "font-semibold text-seal",
 								)}
 							>
@@ -465,7 +465,7 @@ function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
 					<button
 						type="button"
 						onClick={onOpenMenu}
-						className="flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-[10.5px] font-medium text-ink-3 transition-colors hover:text-foreground"
+						className="flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-[10.5px] font-medium text-ink-3 transition-colors hover:text-foreground [&_svg]:transition-[scale] [&_svg]:duration-150 [&_svg]:ease-out active:[&_svg]:scale-90"
 					>
 						<Menu className="size-5" aria-hidden="true" />
 						<span>Más</span>

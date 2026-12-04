@@ -513,7 +513,7 @@ export function AuthPage({
 				</div>
 				<p className="text-sm opacity-60">Kilora · El Salvador</p>
 			</section>
-			<section className="flex flex-col bg-background px-6 py-8 lg:justify-center lg:px-8 lg:py-12">
+			<section className="flex flex-col bg-background px-6 py-8 lg:px-8 lg:py-12">
 				<header className="mb-8 lg:hidden">
 					<Link
 						to="/"
@@ -522,7 +522,7 @@ export function AuthPage({
 						KILORA
 					</Link>
 				</header>
-				<div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
+				<div className="mx-auto flex w-full max-w-md flex-1 flex-col lg:pt-[12vh]">
 					<p className="font-mono text-xs uppercase tracking-widest text-ink-3">
 						{pageDetails[0]}
 					</p>
@@ -761,6 +761,14 @@ export function AuthPage({
 										</AlertDescription>
 									</Alert>
 								)}
+								<SubmitButton
+									pending={mutation.isPending}
+									pendingLabel={pendingLabel[mode]}
+									className="w-full"
+									disabled={mode === "restablecer" && !token}
+								>
+									{submitLabel[mode]}
+								</SubmitButton>
 								<RootError />
 								{canInlineResendOnLogin && (
 									<div className="rounded-lg border bg-card px-4 py-3 text-sm">
@@ -793,14 +801,6 @@ export function AuthPage({
 										)}
 									</div>
 								)}
-								<SubmitButton
-									pending={mutation.isPending}
-									pendingLabel={pendingLabel[mode]}
-									className="w-full"
-									disabled={mode === "restablecer" && !token}
-								>
-									{submitLabel[mode]}
-								</SubmitButton>
 							</form>
 							{accounts.length > 0 && (
 								<div className="mt-5">

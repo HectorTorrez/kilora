@@ -795,8 +795,10 @@ export function NitField({
 										>
 											<span
 												className={cn(
-													"size-2 rounded-full bg-seal transition-transform duration-200 ease-out",
-													selected ? "scale-100" : "scale-0",
+													"size-2 rounded-full bg-seal transition-[scale,opacity] duration-200 ease-out",
+													selected
+														? "scale-100 opacity-100"
+														: "scale-50 opacity-0",
 												)}
 											/>
 										</span>

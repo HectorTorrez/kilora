@@ -1,3 +1,5 @@
+import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -9,11 +11,12 @@ import {
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { ThemeProvider } from "next-themes";
 import { BreakUiToggle } from "@/components/kilora/break-ui-toggle";
+import { ThemeColorSync } from "@/components/kilora/theme-color-sync";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { startPwa } from "@/lib/pwa";
-
+import { THEME_COLORS } from "@/lib/theme-colors";
 import appCss from "../styles.css?url";
 
 startPwa();
@@ -27,16 +30,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 					name: "viewport",
 					content:
 						"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
-				},
-				{
-					name: "theme-color",
-					media: "(prefers-color-scheme: light)",
-					content: "#eef1f4",
-				},
-				{
-					name: "theme-color",
-					media: "(prefers-color-scheme: dark)",
-					content: "#0f141a",
 				},
 				{ title: "Kilora" },
 				{ name: "description", content: "Historial digital del vehículo" },
@@ -55,15 +48,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 				{ rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
 				{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 				{ rel: "manifest", href: "/site.webmanifest" },
-				{ rel: "preconnect", href: "https://fonts.googleapis.com" },
 				{
-					rel: "preconnect",
-					href: "https://fonts.gstatic.com",
+					rel: "preload",
+					href: interLatin,
+					as: "font",
+					type: "font/woff2",
 					crossOrigin: "anonymous",
 				},
 				{
-					rel: "stylesheet",
-					href: "https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap",
+					rel: "preload",
+					href: archivoLatin,
+					as: "font",
+					type: "font/woff2",
+					crossOrigin: "anonymous",
 				},
 			],
 		}),
@@ -98,6 +95,16 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 		<html lang="es-SV" suppressHydrationWarning>
 			<head>
 				<HeadContent />
+				<meta
+					name="theme-color"
+					media="(prefers-color-scheme: light)"
+					content={THEME_COLORS.light}
+				/>
+				<meta
+					name="theme-color"
+					media="(prefers-color-scheme: dark)"
+					content={THEME_COLORS.dark}
+				/>
 			</head>
 			<body className="antialiased" suppressHydrationWarning>
 				<ThemeProvider
@@ -106,9 +113,16 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 					enableSystem
 					disableTransitionOnChange
 				>
+					<ThemeColorSync />
 					<QueryClientProvider client={queryClient}>
 						<TooltipProvider>{children}</TooltipProvider>
-						<Toaster richColors position="top-center" />
+						<Toaster
+							richColors
+							position="top-center"
+							mobileOffset={{
+								top: "max(16px, env(safe-area-inset-top, 0px))",
+							}}
+						/>
 						{import.meta.env.DEV && <BreakUiToggle />}
 					</QueryClientProvider>
 				</ThemeProvider>

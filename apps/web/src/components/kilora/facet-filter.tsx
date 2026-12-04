@@ -171,9 +171,14 @@ export function ClearFilters({
 	show: boolean;
 	onClear: () => void;
 }) {
-	if (!show) return null;
 	return (
-		<Button variant="ghost" className="h-10 px-3 text-ink-2" onClick={onClear}>
+		<Button
+			variant="ghost"
+			className={cn("h-10 px-3 text-ink-2", !show && "invisible")}
+			onClick={onClear}
+			aria-hidden={!show}
+			tabIndex={show ? undefined : -1}
+		>
 			Limpiar
 			<X className="size-4" />
 		</Button>

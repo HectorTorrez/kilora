@@ -612,7 +612,7 @@ function Page() {
 				aria-label="Secciones del vehículo"
 				className="sticky top-14 z-30 -mx-4 border-y bg-background/95 px-4 py-2 backdrop-blur-md md:hidden"
 			>
-				<div className="grid grid-cols-3 rounded-xl bg-muted p-1">
+				<div className="flex rounded-xl bg-muted p-1">
 					{(
 						[
 							["history", "Historial"],
@@ -630,7 +630,7 @@ function Page() {
 								onClick={() => setMobileTab(tab)}
 								aria-current={active ? "page" : undefined}
 								className={cn(
-									"inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition-colors",
+									"pressable inline-flex min-h-11 min-w-0 flex-auto touch-manipulation items-center justify-center gap-1.5 rounded-lg px-1.5 py-2.5 text-xs font-semibold active:scale-[0.97]",
 									active
 										? "bg-card text-foreground shadow-xs"
 										: "text-ink-3 hover:text-foreground",
@@ -689,7 +689,7 @@ function Page() {
 					<Skeleton className="h-80 rounded-xl" aria-label="Cargando mapa…" />
 				))}
 
-			<div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_310px] lg:grid-cols-[minmax(0,1fr)_360px]">
+			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[minmax(0,1fr)_310px] lg:grid-cols-[minmax(0,1fr)_360px]">
 				<div className="min-w-0 space-y-6">
 					<div
 						className={cn(
@@ -755,7 +755,7 @@ function Page() {
 					</div>
 				</div>
 
-				<aside className="space-y-5 md:sticky md:top-20">
+				<aside className="min-w-0 space-y-5 md:sticky md:top-20">
 					<div
 						className={cn(
 							mobileTab === "maintenance" ? "block" : "hidden md:block",

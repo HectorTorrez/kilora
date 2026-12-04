@@ -80,7 +80,7 @@ export function OwnerHistory({
 					Historial de servicios
 				</h2>
 				<output
-					className="text-xs text-ink-3 tabular-nums sm:text-sm"
+					className="basis-full truncate text-xs text-ink-3 tabular-nums sm:basis-auto sm:text-sm"
 					aria-live="polite"
 				>
 					{history.isError
@@ -243,12 +243,7 @@ function OwnerHistoryRecord({
 			<HistoryPartsStrip record={r} bodyType={bodyType} onOpen={onViewPart} />
 			<HistoryItems items={r.items} appearance="categorized" />
 
-			{r.workshop_notes && (
-				<p className="mt-3 rounded-md bg-muted/50 px-3 py-2 text-sm whitespace-pre-line text-ink-2 wrap-anywhere">
-					<span className="font-medium text-foreground">Notas del taller:</span>{" "}
-					{r.workshop_notes}
-				</p>
-			)}
+			{r.workshop_notes && <WorkshopNotes notes={r.workshop_notes} />}
 			{r.receipt && (
 				<OwnerReceiptDownload
 					vehicleID={vehicleID}
@@ -433,6 +428,48 @@ function OwnerHistoryEmpty({ onAddService }: { onAddService: () => void }) {
 			<Button type="button" variant="outline" onClick={onAddService}>
 				Guardar mi primer servicio
 			</Button>
+		</div>
+	);
+}
+
+function WorkshopNotes({ notes }: { notes: string }) {
+	const textRef = useRef<HTMLParagraphElement>(null);
+	const [expanded, setExpanded] = useState(false);
+	const [overflows, setOverflows] = useState(false);
+
+	useEffect(() => {
+		const text = textRef.current;
+		if (!text || expanded) return;
+		const measure = () =>
+			setOverflows(text.scrollHeight > text.clientHeight + 1);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(text);
+		return () => observer.disconnect();
+	}, [expanded]);
+
+	return (
+		<div className="mt-3 rounded-md bg-muted/50 px-3 py-2 text-sm text-ink-2">
+			<p
+				ref={textRef}
+				className={cn(
+					"whitespace-pre-line wrap-anywhere",
+					!expanded && "line-clamp-4",
+				)}
+			>
+				<span className="font-medium text-foreground">Notas del taller:</span>{" "}
+				{notes}
+			</p>
+			{(overflows || expanded) && (
+				<button
+					type="button"
+					onClick={() => setExpanded((value) => !value)}
+					aria-expanded={expanded}
+					className="mt-1 -mx-1 inline-flex min-h-8 touch-manipulation items-center rounded px-1 text-xs font-semibold text-primary hover:underline"
+				>
+					{expanded ? "Ver menos" : "Ver más"}
+				</button>
+			)}
 		</div>
 	);
 }

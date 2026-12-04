@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Plus, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -83,6 +83,7 @@ function CustomersPage() {
 
 	const { data, isLoading, error, isFetching } = useQuery({
 		...customersPageQuery(workshopID, q, offset),
+		placeholderData: keepPreviousData,
 		enabled: !!workshopID,
 	});
 	const { rows, sort, toggle } = useTableSort(data?.items ?? [], {

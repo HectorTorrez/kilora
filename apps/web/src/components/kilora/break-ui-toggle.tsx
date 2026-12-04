@@ -19,7 +19,7 @@ export function BreakUiToggle() {
 	function handleSelect(next: BreakUiMode) {
 		if (next === mode) return;
 		setBreakUiMode(next);
-		void queryClient.invalidateQueries();
+		void queryClient.resetQueries();
 	}
 
 	return (

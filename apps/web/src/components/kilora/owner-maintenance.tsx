@@ -354,7 +354,9 @@ function MaintenanceRow({
 		<li className="py-3">
 			<div className="flex items-start justify-between gap-2">
 				<div className="flex min-w-0 flex-wrap items-center gap-1.5">
-					<h3 className="text-sm font-semibold">{item.label}</h3>
+					<h3 className="min-w-0 text-sm font-semibold wrap-anywhere">
+						{item.label}
+					</h3>
 					<Badge
 						variant={item.status === "vencido" ? "destructive" : "secondary"}
 						className={cn(

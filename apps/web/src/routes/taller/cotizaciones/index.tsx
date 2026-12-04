@@ -1,5 +1,5 @@
 import type { components } from "@kilora/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { FileText, LayoutTemplate, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -155,6 +155,7 @@ function QuotesPage() {
 
 	const { data, isLoading, error, isFetching } = useQuery({
 		...counterQuotesQuery(workshopID, q, outcomes, offset, range),
+		placeholderData: keepPreviousData,
 		initialData:
 			!q &&
 			!outcomes.length &&

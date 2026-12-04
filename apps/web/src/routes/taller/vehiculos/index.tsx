@@ -1,5 +1,5 @@
 import type { components } from "@kilora/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Car, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -148,6 +148,7 @@ function VehiclesPage() {
 	const initial = Route.useLoaderData();
 	const { data, isLoading, error, isFetching } = useQuery({
 		...vehiclesPageQuery(workshopID, q, statuses, offset, range),
+		placeholderData: keepPreviousData,
 		enabled: !!workshopID,
 		initialData:
 			!q &&

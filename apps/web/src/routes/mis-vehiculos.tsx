@@ -382,7 +382,7 @@ function Layout() {
 				/>
 				<nav
 					aria-label="Navegación móvil del propietario"
-					className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden print:hidden"
+					className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden print:hidden select-none [-webkit-touch-callout:none]"
 				>
 					<ul
 						className={cn(
@@ -395,7 +395,7 @@ function Layout() {
 								to="/mis-vehiculos"
 								aria-current={onVehicles ? "page" : undefined}
 								className={cn(
-									"relative flex h-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-ink-3 transition-colors",
+									"relative flex h-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-ink-3 transition-colors [&_svg]:transition-[scale] [&_svg]:duration-150 [&_svg]:ease-out active:[&_svg]:scale-90",
 									onVehicles && "font-semibold text-seal",
 								)}
 							>
@@ -416,7 +416,7 @@ function Layout() {
 											? "Agregar servicio"
 											: "Registrar vehículo"
 									}
-									className="flex h-full w-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-semibold text-seal transition-colors hover:text-seal/80"
+									className="flex h-full w-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-semibold text-seal transition-colors hover:text-seal/80 [&_svg]:transition-[scale] [&_svg]:duration-150 [&_svg]:ease-out active:[&_svg]:scale-90"
 								>
 									<span
 										aria-hidden
@@ -437,7 +437,7 @@ function Layout() {
 								to="/mis-vehiculos/cuenta"
 								aria-current={onAccount ? "page" : undefined}
 								className={cn(
-									"relative flex h-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-ink-3 transition-colors",
+									"relative flex h-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-ink-3 transition-colors [&_svg]:transition-[scale] [&_svg]:duration-150 [&_svg]:ease-out active:[&_svg]:scale-90",
 									onAccount && "font-semibold text-seal",
 								)}
 							>
