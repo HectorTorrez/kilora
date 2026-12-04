@@ -313,7 +313,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 		<div className="kilora-app flex min-h-dvh bg-background">
 			<aside
 				className={cn(
-					"sticky top-0 hidden h-dvh shrink-0 border-r bg-card transition-[width] duration-200 lg:block print:hidden",
+					"sticky top-0 hidden h-dvh shrink-0 border-r bg-card lg:block print:hidden",
 					collapsed ? "w-[68px]" : "w-[248px]",
 				)}
 			>

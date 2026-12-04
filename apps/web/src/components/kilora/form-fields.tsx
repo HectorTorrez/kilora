@@ -873,7 +873,7 @@ export function NitField({
 							{(valid || mismatch) && (
 								<span
 									aria-hidden
-									className="pointer-events-none absolute inset-y-0 right-3 flex items-center animate-in fade-in zoom-in-75 duration-200"
+									className="pointer-events-none absolute inset-y-0 right-3 flex items-center animate-in fade-in zoom-in-90 duration-200 ease-out"
 								>
 									{valid ? (
 										<CircleCheck className="size-4 text-ok" />

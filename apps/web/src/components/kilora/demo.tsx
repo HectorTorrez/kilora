@@ -42,7 +42,7 @@ export function Demo({ demo }: { demo: components["schemas"]["DemoInfo"] }) {
 			className="scroll-mt-14 border-b bg-surface/60"
 		>
 			<div className="frame px-5 py-20 md:px-8 md:py-28">
-				<div className="reveal grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
+				<div className="grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
 					<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
 						<span className="text-seal">[06]</span> Demo en vivo
 					</p>
@@ -62,7 +62,7 @@ export function Demo({ demo }: { demo: components["schemas"]["DemoInfo"] }) {
 				</div>
 				<ul className="mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-3">
 					{accounts.map((a, i) => (
-						<li key={a.role} className="reveal">
+						<li key={a.role}>
 							<Card className="h-full gap-0 rounded-none border-0 p-6 shadow-none md:p-7">
 								<div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-widest text-ink-3">
 									<span>{meta[a.role]?.tag ?? a.role}</span>

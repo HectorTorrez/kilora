@@ -101,7 +101,7 @@ export function OwnerLastServices({
 							))}
 						</dl>
 						{showOther && otherItems.length > 0 && (
-							<dl className="mt-3 grid gap-2.5 border-t pt-3 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+							<dl className="mt-3 grid gap-2.5 border-t pt-3 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 *:animate-in *:fade-in-0 *:slide-in-from-top-1 *:duration-200 *:ease-out *:fill-mode-both [&>:nth-child(2)]:[animation-delay:40ms] [&>:nth-child(3)]:[animation-delay:70ms] [&>:nth-child(n+4)]:[animation-delay:90ms]">
 								{otherItems.map((item) => (
 									<LastService key={item.category} item={item} />
 								))}

@@ -635,7 +635,7 @@ function Page() {
 								onClick={() => setMobileTab(tab)}
 								aria-current={active ? "page" : undefined}
 								className={cn(
-									"inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition-all",
+									"inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition-colors",
 									active
 										? "bg-card text-foreground shadow-xs"
 										: "text-ink-3 hover:text-foreground",

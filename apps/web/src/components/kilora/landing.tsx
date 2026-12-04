@@ -390,7 +390,7 @@ function WorkshopOrderPreview() {
 
 				<div className="space-y-4 p-5" aria-live="polite">
 					{tab === "orden" && (
-						<div className="fade-in space-y-4">
+						<div className="fade-swap space-y-4">
 							<ol
 								className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4"
 								aria-label="Estados de la orden"
@@ -446,7 +446,7 @@ function WorkshopOrderPreview() {
 					)}
 
 					{tab === "seguimiento" && (
-						<div className="fade-in space-y-4">
+						<div className="fade-swap space-y-4">
 							<div className="rounded-md border bg-background/60 p-4">
 								<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
 									<span className="font-mono uppercase tracking-wider">
@@ -489,7 +489,7 @@ function WorkshopOrderPreview() {
 					)}
 
 					{tab === "cotizacion" && (
-						<div className="fade-in space-y-4">
+						<div className="fade-swap space-y-4">
 							<div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-seal-soft/60 px-3.5 py-2.5 text-xs text-seal">
 								<span className="inline-flex items-center gap-1.5 font-medium">
 									<LayoutTemplate className="size-3.5" aria-hidden="true" />
@@ -708,7 +708,7 @@ function HistoryCard() {
 }
 
 function Field({ hidden, children }: { hidden: boolean; children: ReactNode }) {
-	if (!hidden) return <span className="fade-in">{children}</span>;
+	if (!hidden) return <span className="fade-swap">{children}</span>;
 	return (
 		<span className="inline-flex items-center gap-1.5 text-ink-3">
 			<span
@@ -790,7 +790,7 @@ function SectionHead({
 	invert?: boolean;
 }) {
 	return (
-		<div className="reveal grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
+		<div className="grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
 			<p
 				className={`font-mono text-[11px] uppercase tracking-widest ${invert ? "text-background/60" : "text-ink-3"}`}
 			>
@@ -870,7 +870,7 @@ export function Problem({ audience = "owner" }: AudienceProps) {
 					{items.map((it, i) => (
 						<li
 							key={it.k}
-							className={`reveal border-b py-6 md:border-b-0 md:py-8 ${i > 0 ? "md:border-l md:pl-6" : ""} ${i < 2 ? "md:pr-6" : ""}`}
+							className={`border-b py-6 md:border-b-0 md:py-8 ${i > 0 ? "md:border-l md:pl-6" : ""} ${i < 2 ? "md:pr-6" : ""}`}
 						>
 							<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
 								<X
@@ -950,10 +950,7 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 				/>
 				<ol className="mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-3">
 					{steps.map((s, i) => (
-						<li
-							key={s.title}
-							className="reveal flex flex-col bg-card p-6 md:p-8"
-						>
+						<li key={s.title} className="flex flex-col bg-card p-6 md:p-8">
 							<div className="flex items-center justify-between">
 								<span className="flex size-10 items-center justify-center rounded-md border bg-seal-soft text-seal">
 									<s.icon className="size-5" aria-hidden="true" />
@@ -1079,7 +1076,7 @@ export function Features({ audience = "owner" }: AudienceProps) {
 				</SectionHead>
 				<ul className="mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-2 lg:grid-cols-3">
 					{features.map((feature) => (
-						<li key={feature.title} className="reveal bg-card p-6 md:p-8">
+						<li key={feature.title} className="bg-card p-6 md:p-8">
 							<div className="flex items-center justify-between gap-4">
 								<feature.icon
 									className="size-5 shrink-0 text-seal"
@@ -1151,7 +1148,7 @@ export function TwoLayers({ audience = "owner" }: AudienceProps) {
 						? "Compartí con el propietario los trabajos realizados y lo cobrado. Tus costos internos y notas del mecánico quedan privados. Otro taller vinculado solo recibe el contexto de mantenimiento, sin tus precios ni la identidad de tu taller."
 						: "Consultá tus servicios y lo que pagaste. Otro taller vinculado puede conocer los trabajos anteriores sin ver tus pagos ni notas. Los comprobantes que agregás vos son privados y no se incluyen en el reporte para venta."}
 				</SectionHead>
-				<div className="reveal mt-14 overflow-x-auto lg:ml-[15rem]">
+				<div className="mt-14 overflow-x-auto lg:ml-[15rem]">
 					<table className="w-full border-collapse text-left">
 						<caption className="sr-only">
 							Qué ve cada persona en un registro del historial
@@ -1331,7 +1328,7 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 
 				{workshop ? (
 					<div className="mt-14 grid gap-6 lg:ml-[15rem] lg:grid-cols-2">
-						<div className="reveal flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8">
+						<div className="flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8">
 							<div className="flex items-center justify-between gap-3">
 								<p className="font-mono text-[11px] uppercase tracking-widest text-seal">
 									Taller independiente · Piloto
@@ -1378,7 +1375,7 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 							</Link>
 						</div>
 
-						<div className="reveal flex flex-col rounded-lg border bg-card p-6 md:p-8">
+						<div className="flex flex-col rounded-lg border bg-card p-6 md:p-8">
 							<div className="flex items-center justify-between gap-3">
 								<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
 									Multi-sucursal y acompañamiento
@@ -1434,7 +1431,7 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 					</div>
 				) : (
 					<div className="mt-14 grid gap-6 lg:ml-[15rem] lg:grid-cols-[1.2fr_1fr]">
-						<div className="reveal flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8">
+						<div className="flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8">
 							<div className="flex items-center justify-between gap-3">
 								<p className="font-mono text-[11px] uppercase tracking-widest text-seal">
 									Plan Propietario
@@ -1480,7 +1477,7 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 							</Link>
 						</div>
 
-						<div className="reveal flex flex-col justify-between rounded-lg border bg-surface/70 p-6 md:p-8">
+						<div className="flex flex-col justify-between rounded-lg border bg-surface/70 p-6 md:p-8">
 							<div>
 								<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
 									¿Por qué es gratis?

@@ -589,7 +589,7 @@ function ServiceItems({
 			</button>
 
 			{isOpen && (
-				<div className="space-y-3 border-t p-3">
+				<div className="space-y-3 border-t p-3 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
 					<p className="text-xs leading-relaxed text-ink-3">
 						Agregá piezas o trabajos específicos si querés llevar control por
 						repuesto. Todos estos campos son opcionales.

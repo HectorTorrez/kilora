@@ -625,7 +625,7 @@ function HealthGauge({ health }: { health: Health }) {
 					strokeDasharray={`${c * pct} ${c}`}
 					style={{
 						filter: `drop-shadow(0 0 6px ${color})`,
-						transition: "stroke-dasharray 600ms var(--ease-out)",
+						transition: "stroke-dasharray 250ms var(--ease-out)",
 					}}
 				/>
 			</svg>
@@ -699,8 +699,8 @@ function PinMarker({
 				onMouseLeave={() => onHover(null)}
 				aria-label={`${label}: ${count} servicios`}
 				className={cn(
-					"pointer-events-auto absolute left-0 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-slate-950/85 p-0.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-sm transition-[top] duration-200",
-					active ? "-top-[3.7rem] z-10 pr-2.5" : "-top-3",
+					"pointer-events-auto absolute left-0 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-slate-950/85 p-0.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-sm transition-[translate] duration-200 ease-out -top-3",
+					active && "z-10 -translate-y-[2.95rem] pr-2.5",
 				)}
 				style={{
 					boxShadow: active
@@ -937,7 +937,7 @@ function Freshness({
 					)}
 					<div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
 						<div
-							className="h-full rounded-full transition-[width] duration-500"
+							className="h-full rounded-full transition-[width] duration-250 ease-out"
 							style={{
 								width: `${Math.max(4, Math.min(summary.wear, 1) * 100)}%`,
 								backgroundColor: color,

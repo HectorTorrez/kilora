@@ -551,10 +551,10 @@ export function AuthPage({
 							)}
 							{verifyStatus === "success" && (
 								<>
-									<div className="mx-auto flex size-12 items-center justify-center rounded-full bg-ok-soft text-ok">
+									<div className="mx-auto flex size-12 items-center justify-center rounded-full bg-ok-soft text-ok animate-in fade-in-0 zoom-in-90 duration-400 ease-out">
 										<CircleCheck className="size-6" aria-hidden />
 									</div>
-									<p className="mt-4 font-display text-xl font-bold">
+									<p className="mt-4 font-display text-xl font-bold animate-in fade-in-0 slide-in-from-bottom-1 duration-300 ease-out fill-mode-both [animation-delay:60ms]">
 										¡Correo verificado!
 									</p>
 									<p className="mt-2 text-sm leading-relaxed text-ink-3">
