@@ -11,13 +11,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
@@ -27,7 +20,9 @@ import {
 	ownerMaintenanceQuery,
 	useOwnerMutation,
 } from "@/lib/owner";
+import { useDialogSession } from "@/lib/use-dialog-session";
 import { cn } from "@/lib/utils";
+import { FormDialog } from "./form-dialog";
 import { FormActions, NumberField, SubmitButton } from "./form-fields";
 
 type Item = components["schemas"]["OwnerMaintenanceItem"];
@@ -54,6 +49,7 @@ export function OwnerMaintenanceCard({
 }) {
 	const plan = useQuery(ownerMaintenanceQuery(vehicleID));
 	const [editing, setEditing] = useState<Item | null>(null);
+	const intervalDialog = useDialogSession(editing);
 	if (plan.isPending)
 		return (
 			<Skeleton
@@ -169,11 +165,12 @@ export function OwnerMaintenanceCard({
 					enabled={data.email_reminders}
 				/>
 			</CardContent>
-			{editing && (
+			{intervalDialog.value && (
 				<IntervalDialog
-					key={editing.category}
+					key={`${intervalDialog.value.category}-${intervalDialog.key}`}
+					open={editing !== null}
 					vehicleID={vehicleID}
-					item={editing}
+					item={intervalDialog.value}
 					onClose={() => setEditing(null)}
 				/>
 			)}
@@ -420,10 +417,12 @@ const intervalSchema = z
 	});
 
 function IntervalDialog({
+	open,
 	vehicleID,
 	item,
 	onClose,
 }: {
+	open: boolean;
 	vehicleID: string;
 	item: Item;
 	onClose: () => void;
@@ -454,21 +453,16 @@ function IntervalDialog({
 		onClose();
 	};
 	return (
-		<Dialog
-			open
-			onOpenChange={(open) => {
-				if (!open && !pending) onClose();
+		<FormDialog
+			open={open}
+			onOpenChange={(next) => {
+				if (!next && !pending) onClose();
 			}}
+			title={`Intervalo de ${item.label.toLowerCase()}`}
+			description="Usá el intervalo del manual o el indicado por tu taller. Se aplica solo a este vehículo. Dejá vacío o en cero el límite que no uses; si indicás ambos, se usa el que ocurra primero."
+			className="sm:max-w-md"
 		>
-			<DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-				<DialogHeader>
-					<DialogTitle>Intervalo de {item.label.toLowerCase()}</DialogTitle>
-					<DialogDescription>
-						Usá el intervalo del manual o el indicado por tu taller. Se aplica
-						solo a este vehículo. Dejá vacío o en cero el límite que no uses; si
-						indicás ambos, se usa el que ocurra primero.
-					</DialogDescription>
-				</DialogHeader>
+			<div className="grid gap-4">
 				<Form {...form}>
 					<form
 						className="space-y-4"
@@ -527,7 +521,7 @@ function IntervalDialog({
 						Restaurar referencia general
 					</Button>
 				)}
-			</DialogContent>
-		</Dialog>
+			</div>
+		</FormDialog>
 	);
 }

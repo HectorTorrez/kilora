@@ -27,6 +27,7 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { PartDialog } from "@/components/kilora/car-anatomy";
+import { FormDialog } from "@/components/kilora/form-dialog";
 import {
 	applyFormError,
 	DateField,
@@ -58,14 +59,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogFooter } from "@/components/ui/dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -95,6 +89,7 @@ import { useListPage } from "@/lib/pagination";
 import type { PartKey } from "@/lib/part-catalog";
 import { type ServiceDialogEntry, trackOwnerEvent } from "@/lib/product-events";
 import { installOfferDismissed, useInstallSupport } from "@/lib/pwa";
+import { useDialogSession } from "@/lib/use-dialog-session";
 import { cn } from "@/lib/utils";
 import {
 	consumePendingAddService,
@@ -122,9 +117,6 @@ const ResaleReport = lazy(() =>
 		default: m.ResaleReport,
 	})),
 );
-
-const isFinePointer = () =>
-	typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 
 // Mapa 3D oculto por ahora; poner en true para mostrarlo de nuevo.
 const SHOW_3D_MAP = false;
@@ -218,11 +210,13 @@ function Page() {
 	const [shareOpen, setShareOpen] = useState(false);
 	const [reportOpen, setReportOpen] = useState(false);
 	const [vehicleOpen, setVehicleOpen] = useState(false);
+	const vehicleDialog = useDialogSession(vehicleOpen);
 	const [mobileTab, setMobileTab] = useState<
 		"history" | "maintenance" | "details"
 	>("history");
 	const [warning, setWarning] = useState("");
 	const [editing, setEditing] = useState<HistoryRecord | null>(null);
+	const correctionDialog = useDialogSession(editing);
 	const [viewing, setViewing] = useState<{
 		part: PartKey;
 		record: HistoryRecord;
@@ -512,8 +506,9 @@ function Page() {
 				</Suspense>
 			)}
 
-			{vehicleOpen && (
+			{vehicleDialog.value && (
 				<OwnerVehicleDialog
+					key={vehicleDialog.key}
 					open={vehicleOpen}
 					onOpenChange={setVehicleOpen}
 					title="Editar vehículo"
@@ -888,9 +883,11 @@ function Page() {
 					</div>
 				</aside>
 			</div>
-			{editing && (
+			{correctionDialog.value && (
 				<CorrectionDialog
-					record={editing}
+					key={correctionDialog.key}
+					open={editing !== null}
+					record={correctionDialog.value}
 					pending={correction.isPending}
 					onOpenChange={(open) => {
 						if (!open) setEditing(null);
@@ -926,19 +923,6 @@ function Page() {
 	);
 }
 
-function allowDatePopover(event: {
-	preventDefault: () => void;
-	target: EventTarget | null;
-}) {
-	const target = event.target;
-	if (
-		target instanceof Element &&
-		target.closest("[data-slot=popover-content]")
-	) {
-		event.preventDefault();
-	}
-}
-
 function KmDialog({
 	open,
 	warning,
@@ -972,55 +956,50 @@ function KmDialog({
 		}
 	});
 	return (
-		<Dialog
+		<FormDialog
 			open={open}
 			onOpenChange={(next) => {
 				if (!next) close();
 				else onOpenChange(true);
 			}}
+			title="Actualizar kilometraje"
+			description="Anotá la lectura actual del odómetro."
+			className="sm:max-w-lg"
 		>
-			<DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-				<DialogHeader className="pr-8">
-					<DialogTitle>Actualizar kilometraje</DialogTitle>
-					<DialogDescription>
-						Anotá la lectura actual del odómetro.
-					</DialogDescription>
-				</DialogHeader>
-				<Form {...form}>
-					<form onSubmit={submit} className="grid gap-5" noValidate>
-						<RequiredLegend />
-						<NumberField
-							name="km"
-							label="Kilometraje actual"
-							suffix="km"
-							min={0}
-							step={1}
-							autoFocus={isFinePointer()}
-							required
-						/>
-						{warning ? (
-							<Alert>
-								<AlertDescription>{warning}</AlertDescription>
-							</Alert>
-						) : null}
-						<RootError />
-						<DialogFooter>
-							<FormActions className="w-full sm:col-span-1">
-								<Button
-									type="button"
-									variant="outline"
-									className="w-full sm:w-auto"
-									onClick={close}
-								>
-									Cancelar
-								</Button>
-								<SubmitButton pending={pending}>Guardar</SubmitButton>
-							</FormActions>
-						</DialogFooter>
-					</form>
-				</Form>
-			</DialogContent>
-		</Dialog>
+			<Form {...form}>
+				<form onSubmit={submit} className="grid gap-5" noValidate>
+					<RequiredLegend />
+					<NumberField
+						name="km"
+						label="Kilometraje actual"
+						suffix="km"
+						min={0}
+						step={1}
+						autoFocus
+						required
+					/>
+					{warning ? (
+						<Alert>
+							<AlertDescription>{warning}</AlertDescription>
+						</Alert>
+					) : null}
+					<RootError />
+					<DialogFooter>
+						<FormActions className="w-full sm:col-span-1">
+							<Button
+								type="button"
+								variant="outline"
+								className="w-full sm:w-auto"
+								onClick={close}
+							>
+								Cancelar
+							</Button>
+							<SubmitButton pending={pending}>Guardar</SubmitButton>
+						</FormActions>
+					</DialogFooter>
+				</form>
+			</Form>
+		</FormDialog>
 	);
 }
 
@@ -1053,11 +1032,13 @@ const correctionSchema = z
 	});
 
 function CorrectionDialog({
+	open,
 	record,
 	pending,
 	onOpenChange,
 	onSave,
 }: {
+	open: boolean;
 	record: HistoryRecord;
 	pending: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -1113,133 +1094,127 @@ function CorrectionDialog({
 		}
 	});
 	return (
-		<Dialog open onOpenChange={onOpenChange}>
-			<DialogContent
-				className="max-h-[min(90dvh,42rem)] overflow-y-auto sm:max-w-xl"
-				onInteractOutside={allowDatePopover}
-			>
-				<DialogHeader>
-					<DialogTitle>Corregir servicio</DialogTitle>
-					<DialogDescription>
-						El motivo queda en el historial. Los demás campos solo se actualizan
-						si los completás.
-					</DialogDescription>
-				</DialogHeader>
-				<Form {...form}>
-					<form onSubmit={submit} className="grid gap-5" noValidate>
-						<RequiredLegend />
-						<TextField
-							name="reason"
-							label="Motivo de la corrección"
-							autoFocus={isFinePointer()}
-							required
-						/>
-						<TextField
-							name="summary"
-							label="Nuevo título del servicio"
-							placeholder="Ej. Cambio de aceite y filtro"
-							maxLength={200}
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title="Corregir servicio"
+			description="El motivo queda en el historial. Los demás campos solo se actualizan si los completás."
+			className="max-h-[min(90dvh,42rem)] sm:max-w-xl"
+		>
+			<Form {...form}>
+				<form onSubmit={submit} className="grid gap-5" noValidate>
+					<RequiredLegend />
+					<TextField
+						name="reason"
+						label="Motivo de la corrección"
+						autoFocus
+						required
+					/>
+					<TextField
+						name="summary"
+						label="Nuevo título del servicio"
+						placeholder="Ej. Cambio de aceite y filtro"
+						maxLength={200}
+						optional
+					/>
+					<div className="grid gap-4 sm:grid-cols-2">
+						<DateField name="date" label="Nueva fecha" optional />
+						<NumberField
+							name="km"
+							label="Nuevo kilometraje"
 							optional
+							suffix="km"
+							min={0}
+							step={1}
 						/>
-						<div className="grid gap-4 sm:grid-cols-2">
-							<DateField name="date" label="Nueva fecha" optional />
-							<NumberField
-								name="km"
-								label="Nuevo kilometraje"
-								optional
-								suffix="km"
-								min={0}
-								step={1}
-							/>
-						</div>
-						<FormField
-							control={form.control}
-							name="editItems"
-							render={({ field }) => (
-								<FormItem className="flex flex-row items-center gap-2">
-									<FormControl>
-										<Checkbox
-											checked={field.value}
-											onCheckedChange={(checked) =>
-												field.onChange(checked === true)
-											}
-										/>
-									</FormControl>
-									<FormLabel className="font-normal">Corregir ítems</FormLabel>
-								</FormItem>
-							)}
-						/>
-						{editItems && (
-							<div className="grid gap-4">
-								{rows.fields.map((row, index) => (
-									<div
-										key={row.id}
-										className="grid gap-4 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2 sm:items-end"
-									>
-										<TextField
-											name={`items.${index}.description`}
-											label="Descripción"
-											required
-										/>
-										<TextField
-											name={`items.${index}.brand`}
-											label="Marca del repuesto"
-											placeholder="Sin registrar"
-											maxLength={100}
-											optional
-										/>
-										<NumberField
-											name={`items.${index}.price`}
-											label="Precio"
-											optional
-											prefix="$"
-											min={0}
-											step="0.01"
-										/>
-										<Button
-											type="button"
-											variant="outline"
-											className="w-full sm:w-auto"
-											onClick={() => rows.remove(index)}
-										>
-											Quitar
-										</Button>
-									</div>
-								))}
-								<Button
-									type="button"
-									variant="outline"
-									className="w-full sm:w-auto"
-									onClick={() =>
-										rows.append({
-											kind: "trabajo",
-											description: "",
-											brand: "",
-											price: "",
-										})
-									}
-								>
-									Agregar ítem
-								</Button>
-							</div>
+					</div>
+					<FormField
+						control={form.control}
+						name="editItems"
+						render={({ field }) => (
+							<FormItem className="flex flex-row items-center gap-2">
+								<FormControl>
+									<Checkbox
+										checked={field.value}
+										onCheckedChange={(checked) =>
+											field.onChange(checked === true)
+										}
+									/>
+								</FormControl>
+								<FormLabel className="font-normal">Corregir ítems</FormLabel>
+							</FormItem>
 						)}
-						<RootError />
-						<DialogFooter>
-							<FormActions className="w-full">
-								<Button
-									type="button"
-									variant="outline"
-									className="w-full sm:w-auto"
-									onClick={() => onOpenChange(false)}
+					/>
+					{editItems && (
+						<div className="grid gap-4">
+							{rows.fields.map((row, index) => (
+								<div
+									key={row.id}
+									className="grid gap-4 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2 sm:items-end"
 								>
-									Cancelar
-								</Button>
-								<SubmitButton pending={pending}>Guardar</SubmitButton>
-							</FormActions>
-						</DialogFooter>
-					</form>
-				</Form>
-			</DialogContent>
-		</Dialog>
+									<TextField
+										name={`items.${index}.description`}
+										label="Descripción"
+										required
+									/>
+									<TextField
+										name={`items.${index}.brand`}
+										label="Marca del repuesto"
+										placeholder="Sin registrar"
+										maxLength={100}
+										optional
+									/>
+									<NumberField
+										name={`items.${index}.price`}
+										label="Precio"
+										optional
+										prefix="$"
+										min={0}
+										step="0.01"
+									/>
+									<Button
+										type="button"
+										variant="outline"
+										className="w-full sm:w-auto"
+										onClick={() => rows.remove(index)}
+									>
+										Quitar
+									</Button>
+								</div>
+							))}
+							<Button
+								type="button"
+								variant="outline"
+								className="w-full sm:w-auto"
+								onClick={() =>
+									rows.append({
+										kind: "trabajo",
+										description: "",
+										brand: "",
+										price: "",
+									})
+								}
+							>
+								Agregar ítem
+							</Button>
+						</div>
+					)}
+					<RootError />
+					<DialogFooter>
+						<FormActions className="w-full">
+							<Button
+								type="button"
+								variant="outline"
+								className="w-full sm:w-auto"
+								onClick={() => onOpenChange(false)}
+							>
+								Cancelar
+							</Button>
+							<SubmitButton pending={pending}>Guardar</SubmitButton>
+						</FormActions>
+					</DialogFooter>
+				</form>
+			</Form>
+		</FormDialog>
 	);
 }

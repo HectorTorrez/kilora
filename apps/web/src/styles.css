@@ -247,6 +247,54 @@
   }
 }
 
+@layer components {
+  .drawer-popup {
+    transform: translateY(var(--drawer-swipe-movement-y, 0px));
+    transition: transform 500ms var(--ease-drawer);
+  }
+  .drawer-grip {
+    touch-action: pan-x;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .drawer-popup[data-swiping] {
+    transition-duration: 0ms;
+    user-select: none;
+  }
+  .drawer-popup[data-starting-style],
+  .drawer-popup[data-ending-style] {
+    transform: translateY(100%);
+  }
+  .drawer-popup[data-ending-style] {
+    transition-duration: calc(500ms * var(--drawer-swipe-strength, 1));
+  }
+  .drawer-backdrop {
+    opacity: calc(1 - var(--drawer-swipe-progress, 0));
+    transition: opacity 500ms var(--ease-drawer);
+  }
+  .drawer-backdrop:has(~ * [data-swiping]) {
+    transition-duration: 0ms;
+  }
+  .drawer-backdrop[data-starting-style],
+  .drawer-backdrop[data-ending-style] {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .drawer-popup {
+      transition: opacity 200ms var(--ease-out);
+    }
+    .drawer-popup[data-starting-style],
+    .drawer-popup[data-ending-style] {
+      transform: translateY(var(--drawer-swipe-movement-y, 0px));
+      opacity: 0;
+    }
+    .drawer-backdrop {
+      transition-duration: 200ms;
+    }
+  }
+}
+
 @layer utilities {
   .pressable {
     transition-property: color, background-color, border-color, box-shadow, scale;

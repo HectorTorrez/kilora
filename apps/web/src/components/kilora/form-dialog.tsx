@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import {
 	Dialog,
 	DialogContent,
@@ -6,12 +6,17 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import {
+	Drawer,
+	DrawerBody,
+	DrawerContent,
+	DrawerDescription,
+	DrawerHeader,
+	DrawerTitle,
+} from "@/components/ui/drawer";
+import { phoneQuery, useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
-/**
- * Modal para formularios cortos. El contenido se monta solo mientras está
- * abierto, así cada apertura arranca con el formulario limpio.
- */
 export function FormDialog({
 	open,
 	onOpenChange,
@@ -19,6 +24,7 @@ export function FormDialog({
 	description,
 	children,
 	className,
+	titleClassName,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -26,7 +32,29 @@ export function FormDialog({
 	description?: ReactNode;
 	children: ReactNode;
 	className?: string;
+	titleClassName?: string;
 }) {
+	const isPhone = useMediaQuery(phoneQuery);
+	const visibleContent = useRef<ReactNode>(null);
+	if (open) visibleContent.current = children;
+	const content = open ? children : visibleContent.current;
+
+	if (isPhone) {
+		return (
+			<Drawer open={open} onOpenChange={(next) => onOpenChange(next)}>
+				<DrawerContent>
+					<DrawerHeader>
+						<DrawerTitle className={titleClassName}>{title}</DrawerTitle>
+						{description ? (
+							<DrawerDescription>{description}</DrawerDescription>
+						) : null}
+					</DrawerHeader>
+					<DrawerBody>{content}</DrawerBody>
+				</DrawerContent>
+			</Drawer>
+		);
+	}
+
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
@@ -35,7 +63,6 @@ export function FormDialog({
 					className,
 				)}
 				onInteractOutside={(event) => {
-					// Permite usar popovers (calendario, selects) dentro del modal.
 					const target = event.target;
 					if (
 						target instanceof Element &&
@@ -45,12 +72,12 @@ export function FormDialog({
 				}}
 			>
 				<DialogHeader>
-					<DialogTitle>{title}</DialogTitle>
+					<DialogTitle className={titleClassName}>{title}</DialogTitle>
 					{description ? (
 						<DialogDescription>{description}</DialogDescription>
 					) : null}
 				</DialogHeader>
-				{open ? children : null}
+				{content}
 			</DialogContent>
 		</Dialog>
 	);

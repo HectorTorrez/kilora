@@ -29,6 +29,7 @@ import {
 	useOwnerMutation,
 } from "@/lib/owner";
 import { useListPage } from "@/lib/pagination";
+import { useDialogSession } from "@/lib/use-dialog-session";
 import { cn } from "@/lib/utils";
 import { OWNER_ADD_VEHICLE_EVENT, Route as OwnerRoute } from "../mis-vehiculos";
 
@@ -51,6 +52,7 @@ function Page() {
 	const vehicles = data ?? [];
 	const pending = data == null && (isPending || isFetching);
 	const [open, setOpen] = useState(false);
+	const vehicleDialog = useDialogSession(open);
 	const [query, setQuery] = useState("");
 	const create = useOwnerMutation(ownerActions.create, {
 		invalidateKeys: [["owner", "vehicles"]],
@@ -141,8 +143,9 @@ function Page() {
 				</div>
 			</div>
 
-			{open && (
+			{vehicleDialog.value && (
 				<OwnerVehicleDialog
+					key={vehicleDialog.key}
 					open={open}
 					onOpenChange={setOpen}
 					title="Registrar vehículo"

@@ -16,6 +16,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
+import { hasFinePointer } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import {
 	inferBodyType,
@@ -125,7 +126,7 @@ export function VehicleMakeField({
 										variant="field"
 										role="combobox"
 										aria-expanded={open}
-										autoFocus={autoFocus}
+										autoFocus={autoFocus && hasFinePointer()}
 										ref={field.ref}
 										onBlur={field.onBlur}
 										className={cn(

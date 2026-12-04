@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { FormDialog } from "@/components/kilora/form-dialog";
 import {
 	applyFormError,
 	FormActions,
@@ -22,14 +23,7 @@ import {
 	VehicleYearField,
 } from "@/components/kilora/vehicle-fields";
 import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { bodyTypeLabels } from "@/lib/domain";
 
@@ -39,9 +33,6 @@ type BodyType = components["schemas"]["BodyType"];
 const bodyTypeOptions = Object.entries(bodyTypeLabels).map(
 	([value, label]) => ({ value, label }),
 );
-
-const isFinePointer = () =>
-	typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 
 const vehicleSchema = z.object({
 	make: vehicleText,
@@ -117,58 +108,55 @@ export function OwnerVehicleDialog({
 	});
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[min(40rem,calc(100dvh-2rem))] overflow-y-auto sm:max-w-xl">
-				<DialogHeader className="pr-8">
-					<DialogTitle className="font-display text-xl">{title}</DialogTitle>
-					<DialogDescription>{description}</DialogDescription>
-				</DialogHeader>
-				<Form {...form}>
-					<form
-						onSubmit={submit}
-						className="grid gap-5 sm:grid-cols-2"
-						noValidate
-					>
-						<RequiredLegend className="sm:col-span-2" />
-						<VehicleMakeField
-							bodyTypeFieldName="bodyType"
-							autoFocus={isFinePointer()}
-							required
-						/>
-						<VehicleModelField bodyTypeFieldName="bodyType" required />
-						<VehicleYearField optional />
-						<TextField
-							name="plate"
-							label="Placa"
-							optional
-							uppercase
-							placeholder="P123456"
-						/>
-						<SelectField
-							name="bodyType"
-							label="Tipo de vehículo"
-							options={bodyTypeOptions}
-							placeholder="Elegí el tipo"
-							optional
-							className="sm:col-span-2"
-						/>
-						<RootError />
-						<DialogFooter className="sm:col-span-2">
-							<FormActions className="w-full">
-								<Button
-									type="button"
-									variant="outline"
-									className="w-full sm:w-auto"
-									onClick={() => onOpenChange(false)}
-								>
-									Cancelar
-								</Button>
-								<SubmitButton pending={pending}>{submitLabel}</SubmitButton>
-							</FormActions>
-						</DialogFooter>
-					</form>
-				</Form>
-			</DialogContent>
-		</Dialog>
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={title}
+			description={description}
+			titleClassName="font-display text-xl"
+			className="max-h-[min(40rem,calc(100dvh-2rem))] sm:max-w-xl"
+		>
+			<Form {...form}>
+				<form
+					onSubmit={submit}
+					className="grid gap-5 sm:grid-cols-2"
+					noValidate
+				>
+					<RequiredLegend className="sm:col-span-2" />
+					<VehicleMakeField bodyTypeFieldName="bodyType" autoFocus required />
+					<VehicleModelField bodyTypeFieldName="bodyType" required />
+					<VehicleYearField optional />
+					<TextField
+						name="plate"
+						label="Placa"
+						optional
+						uppercase
+						placeholder="P123456"
+					/>
+					<SelectField
+						name="bodyType"
+						label="Tipo de vehículo"
+						options={bodyTypeOptions}
+						placeholder="Elegí el tipo"
+						optional
+						className="sm:col-span-2"
+					/>
+					<RootError />
+					<DialogFooter className="sm:col-span-2">
+						<FormActions className="w-full">
+							<Button
+								type="button"
+								variant="outline"
+								className="w-full sm:w-auto"
+								onClick={() => onOpenChange(false)}
+							>
+								Cancelar
+							</Button>
+							<SubmitButton pending={pending}>{submitLabel}</SubmitButton>
+						</FormActions>
+					</DialogFooter>
+				</form>
+			</Form>
+		</FormDialog>
 	);
 }

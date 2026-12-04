@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api";
+import { hasFinePointer } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import {
 	formatNit,
@@ -188,7 +189,7 @@ export function TextField({
 					<Input
 						type={type}
 						autoComplete={autoComplete}
-						autoFocus={autoFocus}
+						autoFocus={autoFocus && hasFinePointer()}
 						placeholder={placeholder}
 						inputMode={inputMode}
 						min={min}
@@ -359,7 +360,7 @@ export function PhoneField({
 				<FieldShell {...{ className, required, label, optional, description }}>
 					<FormControl>
 						<PhoneNumberInput
-							autoFocus={autoFocus}
+							autoFocus={autoFocus && hasFinePointer()}
 							placeholder={placeholder}
 							name={field.name}
 							ref={field.ref}
@@ -396,7 +397,7 @@ export function DateField({
 						<DatePicker
 							name={field.name}
 							ref={field.ref}
-							autoFocus={autoFocus}
+							autoFocus={autoFocus && hasFinePointer()}
 							placeholder={placeholder}
 							disableFuture={disableFuture}
 							value={field.value ?? ""}
@@ -433,7 +434,7 @@ export function TextareaField({
 						<Textarea
 							rows={rows}
 							maxLength={maxLength}
-							autoFocus={autoFocus}
+							autoFocus={autoFocus && hasFinePointer()}
 							placeholder={placeholder}
 							name={field.name}
 							ref={field.ref}
@@ -476,7 +477,7 @@ export function PasswordField({
 							<Input
 								type={visible ? "text" : "password"}
 								autoComplete={autoComplete}
-								autoFocus={autoFocus}
+								autoFocus={autoFocus && hasFinePointer()}
 								placeholder={placeholder}
 								className="pr-11"
 								name={field.name}
@@ -817,7 +818,7 @@ export function NitField({
 									inputMode="numeric"
 									autoComplete="off"
 									spellCheck={false}
-									autoFocus={autoFocus}
+									autoFocus={autoFocus && hasFinePointer()}
 									aria-label={`Número de ${spec.title}`}
 									maxLength={nitMask[kind].length + 4}
 									name={field.name}
