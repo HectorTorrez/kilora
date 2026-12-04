@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { day, km } from "@/lib/format";
+import { day, km, plural } from "@/lib/format";
 import { ownerMaintenanceQuery } from "@/lib/owner";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +44,10 @@ export function OwnerLastServices({
 			<CardHeader className="gap-1.5 px-4 sm:px-5">
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<h2 className="flex items-center gap-2 font-display text-lg font-bold sm:text-xl">
-						<History className="size-4.5 text-seal sm:size-5" aria-hidden />
+						<History
+							className="size-4.5 shrink-0 text-seal sm:size-5"
+							aria-hidden
+						/>
 						Últimos servicios por categoría
 					</h2>
 					{!plan.isPending && !plan.isError && otherItems.length > 0 && (
@@ -58,7 +61,7 @@ export function OwnerLastServices({
 						>
 							{showOther
 								? "Ocultar otras"
-								: `Ver ${otherItems.length} categorías más`}
+								: `Ver ${plural(otherItems.length, "categoría", "categorías")} más`}
 							<ChevronDown
 								aria-hidden
 								className={cn(
@@ -127,7 +130,9 @@ function LastService({ item }: { item: Item }) {
 	return (
 		<div className="min-w-0 rounded-lg border border-transparent bg-muted/60 px-3.5 py-2.5 sm:p-3.5">
 			<div className="flex items-center justify-between gap-2">
-				<dt className="truncate text-sm font-semibold">{item.label}</dt>
+				<dt className="truncate text-sm font-semibold" title={item.label}>
+					{item.label}
+				</dt>
 				{urgent ? (
 					<Badge
 						variant={item.status === "vencido" ? "destructive" : "secondary"}
@@ -140,11 +145,13 @@ function LastService({ item }: { item: Item }) {
 						{item.status === "vencido" ? "Pendiente" : "Próximo"}
 					</Badge>
 				) : item.last_performed_on ? (
-					<span className="text-xs font-medium text-foreground tabular-nums sm:hidden">
+					<span className="shrink-0 whitespace-nowrap text-xs font-medium text-foreground tabular-nums sm:hidden">
 						{day(item.last_performed_on)}
 					</span>
 				) : (
-					<span className="text-xs text-ink-3 sm:hidden">Sin registro</span>
+					<span className="shrink-0 whitespace-nowrap text-xs text-ink-3 sm:hidden">
+						Sin registro
+					</span>
 				)}
 			</div>
 			<dd className="mt-1 space-y-0.5 text-sm sm:mt-1.5">

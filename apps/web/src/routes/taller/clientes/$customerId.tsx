@@ -4,6 +4,7 @@ import { Car, FileText, MessageCircle, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { CustomerForm } from "@/components/kilora/customer-form";
 import { FormDialog } from "@/components/kilora/form-dialog";
+import { ListPagination } from "@/components/kilora/list-pagination";
 import { VehicleForm } from "@/components/kilora/vehicle-form";
 import {
 	BackLink,
@@ -27,6 +28,8 @@ export const Route = createFileRoute("/taller/clientes/$customerId")({
 	component: CustomerPage,
 });
 
+const VEHICLES_PAGE_SIZE = 15;
+
 function CustomerPage() {
 	const { customerId } = Route.useParams();
 	const workshopID = useWorkshopId();
@@ -34,6 +37,7 @@ function CustomerPage() {
 	const navigate = useNavigate();
 	const [editing, setEditing] = useState(false);
 	const [adding, setAdding] = useState(false);
+	const [vehiclesPage, setVehiclesPage] = useState(1);
 	const customer = useQuery({
 		...customerQuery(workshopID, customerId),
 		enabled: !!workshopID,
@@ -140,36 +144,66 @@ function CustomerPage() {
 							}
 						/>
 					) : (
-						<ul className="divide-y">
-							{c.vehicles.map((v) => (
-								<li key={v.id}>
-									<Link
-										to="/taller/vehiculos/$vehicleId"
-										params={{ vehicleId: v.id }}
-										className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
-									>
-										<Plate value={v.plate} />
-										<span className="min-w-0 flex-1">
-											<span className="block truncate text-[13px] font-medium">
-												{v.make} {v.model}
-												{v.year ? (
-													<span className="ml-1.5 font-normal text-ink-3">
-														{v.year}
+						<>
+							<ul className="divide-y">
+								{c.vehicles
+									.slice(
+										(vehiclesPage - 1) * VEHICLES_PAGE_SIZE,
+										vehiclesPage * VEHICLES_PAGE_SIZE,
+									)
+									.map((v) => {
+										const vehicleTitle = [v.make, v.model, v.year]
+											.filter(Boolean)
+											.join(" ");
+										return (
+											<li key={v.id}>
+												<Link
+													to="/taller/vehiculos/$vehicleId"
+													params={{ vehicleId: v.id }}
+													className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
+												>
+													<span
+														title={v.plate || "SIN PLACA"}
+														className="shrink-0"
+													>
+														<Plate value={v.plate} />
 													</span>
-												) : null}
-											</span>
-											<span className="block truncate text-xs text-ink-3">
-												{v.last_odometer_km != null
-													? `${km(v.last_odometer_km)} · `
-													: ""}
-												Última actividad {shortDate(v.last_activity_at)}
-											</span>
-										</span>
-										<VehicleStatusBadge status={v.status} />
-									</Link>
-								</li>
-							))}
-						</ul>
+													<span className="min-w-0 flex-1">
+														<span
+															title={vehicleTitle}
+															className="block truncate text-[13px] font-medium"
+														>
+															{v.make} {v.model}
+															{v.year ? (
+																<span className="ml-1.5 font-normal text-ink-3">
+																	{v.year}
+																</span>
+															) : null}
+														</span>
+														<span className="block truncate text-xs text-ink-3">
+															{v.last_odometer_km != null
+																? `${km(v.last_odometer_km)} · `
+																: ""}
+															Última actividad {shortDate(v.last_activity_at)}
+														</span>
+													</span>
+													<span className="shrink-0">
+														<VehicleStatusBadge status={v.status} />
+													</span>
+												</Link>
+											</li>
+										);
+									})}
+							</ul>
+							{c.vehicles.length > VEHICLES_PAGE_SIZE && (
+								<ListPagination
+									page={vehiclesPage}
+									total={c.vehicles.length}
+									pageSize={VEHICLES_PAGE_SIZE}
+									onPageChange={setVehiclesPage}
+								/>
+							)}
+						</>
 					)}
 				</SectionCard>
 
@@ -207,7 +241,11 @@ function CustomerPage() {
 			<FormDialog
 				open={adding}
 				onOpenChange={setAdding}
-				title={`Registrar vehículo de ${c.full_name}`}
+				title={
+					<span className="wrap-anywhere">
+						Registrar vehículo de {c.full_name}
+					</span>
+				}
 				description="Solo marca y modelo son obligatorios. Podés invitar al propietario después."
 			>
 				<VehicleForm

@@ -42,6 +42,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { meQuery, useLogout } from "@/lib/auth";
+import { initials } from "@/lib/format";
 import { ownerVehiclesQuery } from "@/lib/owner";
 import { useInstallSupport } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
@@ -68,15 +69,6 @@ export const Route = createFileRoute("/mis-vehiculos")({
 	},
 	component: Layout,
 });
-
-function initials(name: string) {
-	const parts = name.trim().split(/\s+/).filter(Boolean);
-	const letters =
-		parts.length >= 2
-			? `${parts[0]?.[0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`
-			: (parts[0] ?? "").slice(0, 2);
-	return letters.toUpperCase() || "·";
-}
 
 function Layout() {
 	const { me } = Route.useRouteContext();
@@ -210,7 +202,10 @@ function Layout() {
 											className="h-8 max-w-60 gap-1.5 bg-background/60 px-2.5 text-xs font-medium"
 										>
 											<Car className="size-3.5 shrink-0 text-ink-3" />
-											<span className="truncate">
+											<span
+												className="truncate"
+												title={`${activeVehicle.make} ${activeVehicle.model}${activeVehicle.plate ? ` · ${activeVehicle.plate}` : ""}`}
+											>
 												{activeVehicle.make} {activeVehicle.model}
 												{activeVehicle.plate ? ` · ${activeVehicle.plate}` : ""}
 											</span>
@@ -223,6 +218,7 @@ function Layout() {
 										</DropdownMenuLabel>
 										{vehicles.map((vehicle) => {
 											const current = vehicle.id === activeVehicle.id;
+											const vehicleLabel = `${vehicle.make} ${vehicle.model}${vehicle.year ? ` ${vehicle.year}` : ""}`;
 											return (
 												<DropdownMenuItem
 													key={vehicle.id}
@@ -240,12 +236,14 @@ function Layout() {
 															!current && "opacity-0",
 														)}
 													/>
-													<span className="min-w-0 flex-1 truncate">
-														{vehicle.make} {vehicle.model}
-														{vehicle.year ? ` ${vehicle.year}` : ""}
+													<span
+														className="min-w-0 flex-1 truncate"
+														title={vehicleLabel}
+													>
+														{vehicleLabel}
 													</span>
 													{vehicle.plate && (
-														<span className="font-mono text-[11px] text-ink-3 uppercase">
+														<span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-ink-3 uppercase">
 															{vehicle.plate}
 														</span>
 													)}
@@ -279,11 +277,14 @@ function Layout() {
 									>
 										<span
 											aria-hidden
-											className="grid size-8 place-items-center rounded-full bg-seal text-[11px] font-semibold tracking-wide text-white"
+											className="grid size-8 shrink-0 place-items-center rounded-full bg-seal text-[11px] font-semibold tracking-wide text-white"
 										>
 											{initials(me.user.full_name)}
 										</span>
-										<span className="hidden max-w-40 truncate text-sm font-medium sm:inline">
+										<span
+											className="hidden max-w-40 truncate text-sm font-medium sm:inline"
+											title={me.user.full_name}
+										>
 											{me.user.full_name}
 										</span>
 										<span className="sr-only sm:hidden">
@@ -293,10 +294,16 @@ function Layout() {
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-64">
 									<DropdownMenuLabel className="font-normal">
-										<span className="block truncate text-sm font-semibold text-foreground">
+										<span
+											className="block truncate text-sm font-semibold text-foreground"
+											title={me.user.full_name}
+										>
 											{me.user.full_name}
 										</span>
-										<span className="block truncate text-xs text-ink-3">
+										<span
+											className="block truncate text-xs text-ink-3"
+											title={me.user.email}
+										>
 											{me.user.email}
 										</span>
 									</DropdownMenuLabel>

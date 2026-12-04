@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClipboardList, MessageCircle, Plus } from "lucide-react";
+import { useState } from "react";
 import { HistoryTimeline } from "@/components/kilora/history-timeline";
+import { ListPagination } from "@/components/kilora/list-pagination";
 import { OwnerInvitation } from "@/components/kilora/owner-invitation";
 import { RecommendationsCard } from "@/components/kilora/recommendations";
 import { VehicleCustomerCard } from "@/components/kilora/vehicle-customer";
@@ -19,30 +21,67 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ordersQuery } from "@/features/taller/orders";
-import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
+import { vehicleRecommendationsQuery } from "@/features/taller/recommendations";
+import {
+	unlessFailed,
+	useCanWriteWorkshop,
+	useWorkshopId,
+} from "@/features/taller/session";
 import { historyQuery, vehicleQuery } from "@/features/taller/vehicles";
-import { date, day, km, shortDate } from "@/lib/format";
+import { date, day, km, number, shortDate } from "@/lib/format";
 import { lastByCategory } from "@/lib/history";
 
 export const Route = createFileRoute("/taller/vehiculos/$vehicleId")({
+	loader: async ({ context, params }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		const [vehicle, history, orders, recommendations] = await Promise.all([
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					vehicleQuery(workshopID, params.vehicleId),
+				),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					historyQuery(workshopID, params.vehicleId),
+				),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(ordersQuery(workshopID)),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					vehicleRecommendationsQuery(workshopID, params.vehicleId),
+				),
+			),
+		]);
+		return { workshopID, vehicle, history, orders, recommendations };
+	},
 	component: VehiclePage,
 });
+
+const ORDERS_PAGE_SIZE = 10;
 
 function VehiclePage() {
 	const { vehicleId } = Route.useParams();
 	const workshopID = useWorkshopId();
 	const canWrite = useCanWriteWorkshop();
+	const initial = Route.useLoaderData();
+	const loaded = workshopID === initial.workshopID;
+	const [ordersPage, setOrdersPage] = useState(1);
 	const vehicle = useQuery({
 		...vehicleQuery(workshopID, vehicleId),
 		enabled: !!workshopID,
+		initialData: loaded ? initial.vehicle : undefined,
 	});
 	const history = useQuery({
 		...historyQuery(workshopID, vehicleId),
 		enabled: !!workshopID,
+		initialData: loaded ? initial.history : undefined,
 	});
 	const orders = useQuery({
 		...ordersQuery(workshopID),
 		enabled: !!workshopID,
+		initialData: loaded ? initial.orders : undefined,
 	});
 
 	if (vehicle.isLoading)
@@ -99,7 +138,11 @@ function VehiclePage() {
 						</span>
 					</>
 				}
-				badges={<VehicleStatusBadge status={v.status} />}
+				badges={
+					<span className="shrink-0">
+						<VehicleStatusBadge status={v.status} />
+					</span>
+				}
 				actions={
 					<>
 						{whatsApp && (
@@ -139,8 +182,8 @@ function VehiclePage() {
 			<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-4">
 				{[
 					["Último kilometraje", km(v.last_odometer_km)],
-					["Servicios publicados", String(records.length)],
-					["Órdenes en el taller", String(vehicleOrders.length)],
+					["Servicios publicados", number(records.length)],
+					["Órdenes en el taller", number(vehicleOrders.length)],
 					["Última actividad", shortDate(v.last_activity_at)],
 				].map(([label, value]) => (
 					<div key={label} className="bg-card px-4 py-3">
@@ -180,33 +223,54 @@ function VehiclePage() {
 								Sin órdenes registradas en este taller.
 							</p>
 						) : (
-							<ul className="divide-y">
-								{vehicleOrders.map((o) => (
-									<li key={o.id}>
-										<Link
-											to="/taller/ordenes/$orderId"
-											params={{ orderId: o.id }}
-											className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
-										>
-											<span className="w-12 font-mono text-[13px] font-semibold text-seal">
-												#{o.number}
-											</span>
-											<span className="min-w-0 flex-1 truncate text-[13px]">
-												{o.reason}
-											</span>
-											<OrderStatusBadge status={o.status} />
-											<span className="hidden w-28 text-right text-xs text-ink-3 sm:block">
-												{shortDate(o.received_at)}
-											</span>
-										</Link>
-									</li>
-								))}
-							</ul>
+							<>
+								<ul className="divide-y">
+									{vehicleOrders
+										.slice(
+											(ordersPage - 1) * ORDERS_PAGE_SIZE,
+											ordersPage * ORDERS_PAGE_SIZE,
+										)
+										.map((o) => (
+											<li key={o.id}>
+												<Link
+													to="/taller/ordenes/$orderId"
+													params={{ orderId: o.id }}
+													className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
+												>
+													<span className="min-w-12 shrink-0 font-mono text-[13px] font-semibold text-seal tabular-nums">
+														#{o.number}
+													</span>
+													<span
+														title={o.reason}
+														className="min-w-0 flex-1 truncate text-[13px]"
+													>
+														{o.reason}
+													</span>
+													<OrderStatusBadge
+														status={o.status}
+														className="shrink-0"
+													/>
+													<span className="hidden w-28 shrink-0 text-right text-xs text-ink-3 sm:block">
+														{shortDate(o.received_at)}
+													</span>
+												</Link>
+											</li>
+										))}
+								</ul>
+								{vehicleOrders.length > ORDERS_PAGE_SIZE && (
+									<ListPagination
+										page={ordersPage}
+										total={vehicleOrders.length}
+										pageSize={ORDERS_PAGE_SIZE}
+										onPageChange={setOrdersPage}
+									/>
+								)}
+							</>
 						)}
 					</SectionCard>
 				</div>
 
-				<div className="space-y-6">
+				<div className="min-w-0 space-y-6">
 					<div className="hidden lg:block">{customerCard}</div>
 
 					<SectionCard title="Datos del vehículo">
@@ -222,6 +286,9 @@ function VehiclePage() {
 						workshopID={workshopID}
 						vehicleID={v.id}
 						currentKm={v.last_odometer_km}
+						initialRecommendations={
+							loaded ? initial.recommendations : undefined
+						}
 					/>
 
 					<SectionCard
@@ -237,7 +304,7 @@ function VehiclePage() {
 								>
 									<span className="font-medium">{label}</span>
 									{record ? (
-										<span className="text-right font-mono text-xs text-ink-2">
+										<span className="shrink-0 text-right font-mono text-xs text-ink-2 tabular-nums">
 											{day(record.performed_on)}
 											{record.odometer_km != null && (
 												<span className="block text-ink-3">
@@ -246,7 +313,9 @@ function VehiclePage() {
 											)}
 										</span>
 									) : (
-										<span className="text-xs text-ink-3">Sin registro</span>
+										<span className="shrink-0 text-xs text-ink-3">
+											Sin registro
+										</span>
 									)}
 								</li>
 							))}

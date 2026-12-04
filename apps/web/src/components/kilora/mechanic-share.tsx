@@ -171,7 +171,7 @@ function MechanicShareDialog({ vehicleID }: { vehicleID: string }) {
 								className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-muted p-3 text-sm"
 							>
 								<Checkbox
-									className="mt-1"
+									className="mt-1 shrink-0"
 									id={`${scope}-maintenance`}
 									checked={includeMaintenance}
 									onCheckedChange={(checked) =>
@@ -244,13 +244,12 @@ function CreateMechanicLinkButton({
 			type="button"
 			disabled={pending || !hasSelection}
 			loading={creating}
+			loadingLabel="Creando enlace…"
 			onClick={onCreate}
 		>
-			{creating
-				? "Creando enlace…"
-				: hasActiveLink
-					? "Crear enlace nuevo con esta selección"
-					: "Crear enlace con esta selección"}
+			{hasActiveLink
+				? "Crear enlace nuevo con esta selección"
+				: "Crear enlace con esta selección"}
 		</Button>
 	);
 }
@@ -336,7 +335,7 @@ function ServiceSelection({
 								>
 									<Checkbox
 										id={`${scope}-${record.id}`}
-										className="mt-1"
+										className="mt-1 shrink-0"
 										checked={selected.has(record.id)}
 										disabled={
 											history.isPlaceholderData ||
@@ -346,8 +345,10 @@ function ServiceSelection({
 											onToggle(record.id, checked === true)
 										}
 									/>
-									<span className="min-w-0 break-words text-sm">
-										<span className="block font-medium">{record.summary}</span>
+									<span className="min-w-0 text-sm wrap-anywhere">
+										<span className="block font-medium wrap-anywhere">
+											{record.summary}
+										</span>
 										<span className="font-mono text-xs text-ink-3 tabular-nums">
 											{day(record.performed_on)} ·{" "}
 											{record.odometer_km != null
@@ -393,7 +394,7 @@ function ActiveMechanicLink({
 }) {
 	return (
 		<div className="space-y-3 rounded-lg border p-3">
-			<p className="text-sm">
+			<p className="text-sm tabular-nums">
 				Enlace activo hasta el {date(active.expires_at)}. Crear otro desactiva
 				el anterior.
 			</p>

@@ -37,7 +37,7 @@ import {
 	useTallerContext,
 	useWorkshopId,
 } from "@/features/taller/session";
-import { date, shortDate, statusLabel } from "@/lib/format";
+import { date, number, shortDate, statusLabel } from "@/lib/format";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
@@ -213,14 +213,14 @@ function OrdersPage() {
 						className={cn(
 							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
 							statuses.length === 0
-								? "border-seal bg-seal-soft font-semibold text-seal"
+								? "border-seal bg-seal-soft text-seal"
 								: "bg-card text-ink-2 hover:bg-secondary",
 						)}
 					>
 						Todas
 						{totalCounts !== undefined && (
 							<span className="font-mono text-[11px] opacity-80 tabular-nums">
-								{totalCounts}
+								{number(totalCounts)}
 							</span>
 						)}
 					</button>
@@ -236,14 +236,14 @@ function OrdersPage() {
 								className={cn(
 									"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
 									active
-										? "border-seal bg-seal-soft font-semibold text-seal"
+										? "border-seal bg-seal-soft text-seal"
 										: "bg-card text-ink-2 hover:bg-secondary",
 								)}
 							>
 								<span className={cn("size-2 rounded-full", orderDot(value))} />
 								{statusLabel(value)}
 								<span className="font-mono text-[11px] opacity-80 tabular-nums">
-									{data?.counts[value] ?? 0}
+									{number(data?.counts[value] ?? 0)}
 								</span>
 							</button>
 						);
@@ -251,7 +251,7 @@ function OrdersPage() {
 				</div>
 				<ListToolbar>
 					<SearchInput
-						containerClassName="min-w-[220px] flex-1 sm:max-w-sm"
+						containerClassName="min-w-[220px] flex-1 basis-full sm:basis-0 sm:max-w-sm"
 						aria-label="Buscar órdenes"
 						placeholder="Buscar por placa, motivo o número"
 						value={query}
@@ -319,18 +319,24 @@ function OrdersPage() {
 								>
 									<div className="flex items-center justify-between gap-2">
 										<div className="flex min-w-0 items-center gap-2">
-											<span className="font-mono text-[13px] font-semibold text-seal">
+											<span className="shrink-0 font-mono text-[13px] font-semibold text-seal tabular-nums">
 												#{o.number}
 											</span>
 											<Plate value={o.plate} />
 										</div>
-										<OrderStatusBadge status={o.status} />
+										<OrderStatusBadge status={o.status} className="shrink-0" />
 									</div>
-									<p className="line-clamp-2 text-[13.5px] font-medium">
+									<p
+										className="line-clamp-2 text-[13.5px] font-medium wrap-anywhere"
+										title={o.reason}
+									>
 										{o.reason}
 									</p>
 									<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
-										<span className="truncate">
+										<span
+											className="truncate wrap-anywhere"
+											title={`${o.make} ${o.model}`}
+										>
 											{o.make} {o.model}
 										</span>
 										<span className="shrink-0 tabular-nums">
@@ -407,16 +413,22 @@ function OrdersPage() {
 										<TableCell>
 											<div className="flex items-center gap-2.5">
 												<Plate value={o.plate} />
-												<span className="text-[13px] text-ink-2">
+												<span
+													className="max-w-[220px] truncate text-[13px] text-ink-2"
+													title={`${o.make} ${o.model}`}
+												>
 													{o.make} {o.model}
 												</span>
 											</div>
 										</TableCell>
-										<TableCell className="max-w-[280px] truncate text-[13px]">
+										<TableCell
+											className="max-w-[280px] truncate text-[13px]"
+											title={o.reason}
+										>
 											{o.reason}
 										</TableCell>
 										<TableCell
-											className="text-right text-[12.5px] text-ink-3"
+											className="text-right text-[12.5px] text-ink-3 tabular-nums"
 											title={date(o.received_at)}
 										>
 											{shortDate(o.received_at)}

@@ -192,7 +192,7 @@ function AccountPage() {
 									<p className="text-xs font-medium text-ink-3">
 										Correo verificado
 									</p>
-									<p className="mt-0.5 break-all text-sm font-medium">
+									<p className="mt-0.5 text-sm font-medium wrap-anywhere">
 										{me.user.email}
 									</p>
 								</div>
@@ -512,7 +512,7 @@ function EmailPreferences({
 						{enabled ? "Permitidos" : "Pausados"}
 					</Badge>
 				</div>
-				<CardDescription className="break-words">
+				<CardDescription className="wrap-anywhere">
 					Control general para todos tus vehículos. Se envían a{" "}
 					<span className="font-medium text-foreground">{email}</span>.
 				</CardDescription>

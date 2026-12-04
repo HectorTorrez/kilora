@@ -132,6 +132,19 @@ const SHOW_3D_MAP = false;
 type HistoryRecord = components["schemas"]["HistoryRecord"];
 type CorrectionBody = Parameters<typeof ownerActions.correction>[1];
 const READINGS_PAGE_SIZE = 8;
+
+function withUniqueKeys<T>(
+	items: readonly T[],
+	baseKey: (item: T) => string,
+): Array<{ key: string; item: T }> {
+	const counts = new Map<string, number>();
+	return items.map((item) => {
+		const base = baseKey(item);
+		const seen = counts.get(base) ?? 0;
+		counts.set(base, seen + 1);
+		return { key: seen === 0 ? base : `${base}-${seen}`, item };
+	});
+}
 export const Route = createFileRoute("/mis-vehiculos/$vehicleId")({
 	loader: async ({ context, params }) => {
 		try {
@@ -357,7 +370,7 @@ function Page() {
 				<div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 					<div className="min-w-0">
 						<div className="flex flex-wrap items-center gap-2.5">
-							<span className="inline-flex items-center rounded-md bg-background/15 px-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase">
+							<span className="inline-flex max-w-full items-center rounded-md bg-background/15 px-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase wrap-anywhere">
 								{v.plate || "Sin placa"}
 							</span>
 							<span className="text-xs text-background/70 tabular-nums">
@@ -365,7 +378,7 @@ function Page() {
 							</span>
 						</div>
 						<div className="mt-2 flex items-start gap-2">
-							<h1 className="min-w-0 font-display text-2xl leading-tight font-bold sm:text-3xl">
+							<h1 className="min-w-0 font-display text-2xl leading-tight font-bold wrap-anywhere sm:text-3xl">
 								{v.make} {v.model} {v.year}
 							</h1>
 							<Button
@@ -385,11 +398,11 @@ function Page() {
 							onClick={() => setKmOpen(true)}
 							className="mt-3 flex min-h-11 w-full touch-manipulation items-center justify-between gap-3 rounded-xl bg-background/12 px-3.5 py-2 text-left text-sm transition-colors hover:bg-background/20 sm:inline-flex sm:min-h-10 sm:w-auto"
 						>
-							<span className="flex items-center gap-2 font-medium tabular-nums">
-								<Gauge className="size-4 opacity-80" aria-hidden />
+							<span className="flex min-w-0 items-center gap-2 font-medium tabular-nums">
+								<Gauge className="size-4 shrink-0 opacity-80" aria-hidden />
 								{formatKm(v.last_odometer_km)}
 							</span>
-							<span className="inline-flex items-center gap-1 text-xs font-medium text-background/80">
+							<span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-background/80">
 								<Pencil className="size-3" aria-hidden />
 								Actualizar
 							</span>
@@ -714,8 +727,8 @@ function Page() {
 										)}
 									</span>
 								</div>
-								<dl className="grid grid-cols-2 gap-3">
-									<div className="rounded-lg bg-muted/60 px-3 py-2.5">
+								<dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+									<div className="min-w-0 rounded-lg bg-muted/60 px-3 py-2.5">
 										<dt className="text-[11px] font-medium text-ink-3">
 											Año {spending.year}
 										</dt>
@@ -723,7 +736,7 @@ function Page() {
 											{money(spending.year_total)}
 										</dd>
 									</div>
-									<div className="rounded-lg bg-muted/60 px-3 py-2.5">
+									<div className="min-w-0 rounded-lg bg-muted/60 px-3 py-2.5">
 										<dt className="text-[11px] font-medium text-ink-3">
 											Total histórico
 										</dt>
@@ -774,14 +787,16 @@ function Page() {
 							</h2>
 							{(v.workshops || []).length ? (
 								<ul className="mt-3 divide-y text-sm">
-									{v.workshops?.map((w) => (
-										<li
-											className="py-2 first:pt-0 last:pb-0"
-											key={JSON.stringify(w)}
-										>
-											{w.name}
-										</li>
-									))}
+									{withUniqueKeys(v.workshops ?? [], (w) => w.name).map(
+										({ key, item: w }) => (
+											<li
+												className="py-2 wrap-anywhere first:pt-0 last:pb-0"
+												key={key}
+											>
+												{w.name}
+											</li>
+										),
+									)}
 								</ul>
 							) : (
 								<p className="mt-2 text-sm text-ink-3">
@@ -792,14 +807,14 @@ function Page() {
 						<Card className="gap-0 p-5 shadow-none">
 							<div className="flex items-center justify-between gap-2">
 								<h2 className="flex items-center gap-2 text-sm font-bold">
-									<Gauge className="size-4 text-ink-3" aria-hidden />
+									<Gauge className="size-4 shrink-0 text-ink-3" aria-hidden />
 									Lecturas de kilometraje
 								</h2>
 								<Button
 									type="button"
 									variant="ghost"
 									size="sm"
-									className="min-h-10 touch-manipulation px-2.5 text-xs text-seal sm:min-h-8"
+									className="min-h-10 shrink-0 touch-manipulation px-2.5 text-xs text-seal sm:min-h-8"
 									onClick={() => setKmOpen(true)}
 								>
 									Actualizar
@@ -808,8 +823,11 @@ function Page() {
 							{readings.length ? (
 								<Table className="mt-2">
 									<TableBody>
-										{visibleReadings.map((o) => (
-											<TableRow key={JSON.stringify(o)}>
+										{withUniqueKeys(
+											visibleReadings,
+											(o) => `${o.read_at}-${o.km}`,
+										).map(({ key, item: o }) => (
+											<TableRow key={key}>
 												<TableCell className="pl-0 font-mono text-sm font-medium tabular-nums">
 													{formatKm(o.km)}
 												</TableCell>

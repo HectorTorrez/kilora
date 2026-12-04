@@ -97,22 +97,28 @@ function PublicQuote() {
 					</Link>{" "}
 					· COTIZACIÓN
 				</p>
-				<h1 className="mt-3 text-2xl font-bold">{q.workshop_name}</h1>
+				<h1 className="mt-3 text-2xl font-bold wrap-anywhere">
+					{q.workshop_name}
+				</h1>
 				{q.verified_at && (
 					<p className="text-sm text-seal">✓ Taller verificado</p>
 				)}
 			</header>
 			<Card className="gap-0 rounded-lg p-5 shadow-none">
-				<p className="text-sm text-ink-3">
+				<p className="text-sm text-ink-3 tabular-nums">
 					{q.order_number != null
 						? `Orden #${q.order_number}`
 						: `Cotización COT-${String(q.quote_number).padStart(4, "0")}`}
 				</p>
 				{q.customer_name ? (
-					<p className="mt-1 font-medium">{q.customer_name}</p>
+					<p className="mt-1 font-medium wrap-anywhere">{q.customer_name}</p>
 				) : null}
-				<h2 className="mt-1 text-xl font-semibold">{q.plate || "Sin placa"}</h2>
-				<p>{[q.make, q.model, q.year].filter(Boolean).join(" ")}</p>
+				<h2 className="mt-1 text-xl font-semibold wrap-anywhere">
+					{q.plate || "Sin placa"}
+				</h2>
+				<p className="wrap-anywhere">
+					{[q.make, q.model, q.year].filter(Boolean).join(" ")}
+				</p>
 			</Card>
 			<Card className="gap-0 rounded-lg p-5 shadow-none">
 				<h2 className="font-semibold">Detalle de cotización</h2>
@@ -143,7 +149,7 @@ function PublicQuote() {
 								)}
 								<div className="flex items-start justify-between gap-3">
 									<div className="min-w-0 flex-1">
-										<p className="font-medium break-words">
+										<p className="font-medium wrap-anywhere">
 											{item.description}
 											{item.brand && (
 												<span className="ml-1 font-normal text-ink-3">
@@ -151,7 +157,7 @@ function PublicQuote() {
 												</span>
 											)}
 										</p>
-										<p className="mt-0.5 text-xs text-ink-3">
+										<p className="mt-0.5 text-xs text-ink-3 tabular-nums">
 											{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"} ·{" "}
 											{item.quantity} × {money(item.unit_price)}
 										</p>
@@ -197,14 +203,14 @@ function PublicQuote() {
 														/>
 													</button>
 												)}
-												<div className="min-w-0">
+												<div className="min-w-0 wrap-anywhere">
 													{item.description}
 													{item.brand && (
 														<span className="ml-1 text-ink-3">
 															· {item.brand}
 														</span>
 													)}
-													<p className="text-ink-3">
+													<p className="text-ink-3 tabular-nums">
 														{item.kind === "repuesto"
 															? "Repuesto"
 															: "Mano de obra"}{" "}
@@ -218,7 +224,7 @@ function PublicQuote() {
 												</div>
 											</div>
 										</TableCell>
-										<TableCell className="text-right font-mono tabular-nums">
+										<TableCell className="text-right font-mono whitespace-nowrap tabular-nums">
 											{money(
 												formatCents(lineCents(item.quantity, item.unit_price)),
 											)}
@@ -229,12 +235,16 @@ function PublicQuote() {
 						</TableBody>
 					</Table>
 				</div>
-				<p className="mt-4 flex justify-between border-t pt-4 text-lg font-bold">
+				<p className="mt-4 flex justify-between gap-3 border-t pt-4 text-lg font-bold">
 					<span>Total USD</span>
-					<span className="font-mono tabular-nums">{money(q.total)}</span>
+					<span className="shrink-0 font-mono tabular-nums">
+						{money(q.total)}
+					</span>
 				</p>
 			</Card>
-			{q.notes ? <p className="text-sm">{q.notes}</p> : null}
+			{q.notes ? (
+				<p className="text-sm whitespace-pre-line wrap-anywhere">{q.notes}</p>
+			) : null}
 			<PartDialog
 				part={part}
 				bodyType={q.body_type}
@@ -242,7 +252,7 @@ function PublicQuote() {
 				subtitle={[q.make, q.model, q.year].filter(Boolean).join(" ")}
 			/>
 			<footer className="space-y-2 border-t pt-5 text-xs text-ink-3">
-				<p>
+				<p className="tabular-nums">
 					Enviada el {date(q.shared_at)} · válida hasta{" "}
 					{q.valid_until ? day(q.valid_until) : date(q.share_expires_at)}
 				</p>

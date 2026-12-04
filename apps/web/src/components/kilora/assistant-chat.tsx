@@ -788,13 +788,12 @@ export function AssistantChat({
 										<Button
 											type="button"
 											loading={saving}
+											loadingLabel="Guardando…"
 											onClick={() => void confirmProposal()}
 										>
-											{saving
-												? "Guardando…"
-												: mode === "taller"
-													? "Guardar cotización"
-													: "Guardar servicio"}
+											{mode === "taller"
+												? "Guardar cotización"
+												: "Guardar servicio"}
 										</Button>
 										{error && (
 											<p role="alert" className="text-destructive text-sm">

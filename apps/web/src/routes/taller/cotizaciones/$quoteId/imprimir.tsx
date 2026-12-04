@@ -9,11 +9,20 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { counterQuoteQuery, storedQuoteShare } from "@/features/taller/quotes";
-import { useWorkshopId } from "@/features/taller/session";
+import { unlessFailed, useWorkshopId } from "@/features/taller/session";
 import { date, day, money, phone, quoteCode } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
 
 export const Route = createFileRoute("/taller/cotizaciones/$quoteId/imprimir")({
+	loader: async ({ context, params }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		const quote = await unlessFailed(
+			context.queryClient.ensureQueryData(
+				counterQuoteQuery(workshopID, params.quoteId),
+			),
+		);
+		return { workshopID, quote };
+	},
 	component: PrintQuotePage,
 });
 
@@ -24,9 +33,11 @@ function kindLabel(kind: string) {
 function PrintQuotePage() {
 	const { quoteId } = Route.useParams();
 	const workshopID = useWorkshopId();
-	const { data, isLoading, error } = useQuery(
-		counterQuoteQuery(workshopID, quoteId),
-	);
+	const initial = Route.useLoaderData();
+	const { data, isLoading, error } = useQuery({
+		...counterQuoteQuery(workshopID, quoteId),
+		initialData: workshopID === initial.workshopID ? initial.quote : undefined,
+	});
 	const shareUrl = data?.shared_at ? storedQuoteShare(data.id) : "";
 	const qr = useDocumentQr(shareUrl, 1, 128);
 	if (isLoading) {

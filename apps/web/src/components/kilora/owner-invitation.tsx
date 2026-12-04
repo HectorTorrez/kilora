@@ -156,14 +156,16 @@ export function OwnerInvitation({
 								Abrir WhatsApp
 							</a>
 						</Button>
-						{qr && (
+						{qr ? (
 							<img
 								src={qr}
 								alt="Código QR de la invitación"
 								width="160"
 								height="160"
-								className="mx-auto rounded"
+								className="mx-auto size-40 rounded"
 							/>
+						) : (
+							<div className="mx-auto size-40" aria-hidden="true" />
 						)}
 					</div>
 				)}

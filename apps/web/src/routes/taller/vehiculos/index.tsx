@@ -33,9 +33,13 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
+import {
+	unlessFailed,
+	useCanWriteWorkshop,
+	useWorkshopId,
+} from "@/features/taller/session";
 import { vehiclesPageQuery } from "@/features/taller/vehicles";
-import { km, phone, shortDate } from "@/lib/format";
+import { km, number, phone, shortDate } from "@/lib/format";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
@@ -70,6 +74,13 @@ export const Route = createFileRoute("/taller/vehiculos/")({
 			hasta: day(search.hasta),
 			pagina,
 		};
+	},
+	loader: async ({ context }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		const vehicles = await unlessFailed(
+			context.queryClient.ensureQueryData(vehiclesPageQuery(workshopID)),
+		);
+		return { workshopID, vehicles };
 	},
 	component: VehiclesPage,
 });
@@ -134,9 +145,19 @@ function VehiclesPage() {
 			replace: true,
 		});
 
+	const initial = Route.useLoaderData();
 	const { data, isLoading, error, isFetching } = useQuery({
 		...vehiclesPageQuery(workshopID, q, statuses, offset, range),
 		enabled: !!workshopID,
+		initialData:
+			!q &&
+			!statuses.length &&
+			!desde &&
+			!hasta &&
+			page === 1 &&
+			workshopID === initial.workshopID
+				? initial.vehicles
+				: undefined,
 	});
 	const { rows, sort, toggle } = useTableSort(data?.items ?? [], {
 		plate: (v) => v.plate,
@@ -185,14 +206,14 @@ function VehiclesPage() {
 						className={cn(
 							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
 							statuses.length === 0
-								? "border-seal bg-seal-soft font-semibold text-seal"
+								? "border-seal bg-seal-soft text-seal"
 								: "bg-card text-ink-2 hover:bg-secondary",
 						)}
 					>
 						Todos
 						{totalCounts !== undefined && (
 							<span className="font-mono text-[11px] opacity-80 tabular-nums">
-								{totalCounts}
+								{number(totalCounts)}
 							</span>
 						)}
 					</button>
@@ -208,14 +229,14 @@ function VehiclesPage() {
 								className={cn(
 									"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
 									active
-										? "border-seal bg-seal-soft font-semibold text-seal"
+										? "border-seal bg-seal-soft text-seal"
 										: "bg-card text-ink-2 hover:bg-secondary",
 								)}
 							>
 								<span className={cn("size-2 rounded-full", o.dot)} />
 								{o.label}
 								<span className="font-mono text-[11px] opacity-80 tabular-nums">
-									{data?.counts[o.value] ?? 0}
+									{number(data?.counts[o.value] ?? 0)}
 								</span>
 							</button>
 						);
@@ -223,7 +244,7 @@ function VehiclesPage() {
 				</div>
 				<ListToolbar>
 					<SearchInput
-						containerClassName="min-w-[220px] flex-1 sm:max-w-sm"
+						containerClassName="min-w-[220px] flex-1 basis-full sm:basis-0 sm:max-w-sm"
 						aria-label="Buscar vehículos"
 						placeholder="Buscar por placa, marca, cliente o teléfono"
 						value={query}
@@ -294,9 +315,14 @@ function VehiclesPage() {
 								>
 									<div className="flex items-center justify-between gap-2">
 										<Plate value={v.plate} />
-										<VehicleStatusBadge status={v.status} />
+										<span className="shrink-0">
+											<VehicleStatusBadge status={v.status} />
+										</span>
 									</div>
-									<p className="truncate text-[14px] font-semibold">
+									<p
+										className="truncate text-[14px] font-semibold"
+										title={[v.make, v.model, v.year].filter(Boolean).join(" ")}
+									>
 										{v.make} {v.model}
 										{v.year ? (
 											<span className="ml-1.5 font-normal text-ink-3">
@@ -305,7 +331,10 @@ function VehiclesPage() {
 										) : null}
 									</p>
 									<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-3">
-										<span className="truncate">
+										<span
+											className="truncate"
+											title={v.customer?.full_name || "Sin cliente"}
+										>
 											{v.customer?.full_name || "Sin cliente"}
 										</span>
 										<span className="shrink-0 font-mono tabular-nums">
@@ -400,7 +429,10 @@ function VehiclesPage() {
 											</Link>
 										</TableCell>
 										<TableCell>
-											<p className="text-[13px] font-medium">
+											<p
+												className="max-w-[220px] truncate text-[13px] font-medium"
+												title={`${v.make} ${v.model}`}
+											>
 												{v.make} {v.model}
 											</p>
 											{v.year ? (
@@ -408,7 +440,10 @@ function VehiclesPage() {
 											) : null}
 										</TableCell>
 										<TableCell>
-											<p className="text-[13px]">
+											<p
+												className="max-w-[220px] truncate text-[13px]"
+												title={v.customer?.full_name}
+											>
 												{v.customer ? (
 													<Link
 														to="/taller/clientes/$customerId"
@@ -422,7 +457,7 @@ function VehiclesPage() {
 													<Missing>Sin cliente</Missing>
 												)}
 											</p>
-											<p className="font-mono text-xs text-ink-3">
+											<p className="font-mono text-xs text-ink-3 tabular-nums">
 												{phone(v.customer?.phone)}
 											</p>
 										</TableCell>
@@ -433,7 +468,7 @@ function VehiclesPage() {
 												<Missing />
 											)}
 										</TableCell>
-										<TableCell className="hidden text-right text-[12.5px] text-ink-3 lg:table-cell">
+										<TableCell className="hidden text-right text-[12.5px] text-ink-3 tabular-nums lg:table-cell">
 											{shortDate(v.last_activity_at)}
 										</TableCell>
 										<TableCell className="pr-4">

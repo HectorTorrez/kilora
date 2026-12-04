@@ -13,6 +13,18 @@ import {
 } from "@/components/ui/dialog";
 import { api, apiError, errorMessage } from "@/lib/api";
 
+const byteFormatter = new Intl.NumberFormat("es-SV", {
+	maximumFractionDigits: 1,
+});
+
+function formatFileSize(bytes: number): string {
+	if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+	if (bytes < 1024) return `${byteFormatter.format(bytes)} B`;
+	const kb = bytes / 1024;
+	if (kb < 1024) return `${byteFormatter.format(kb)} KB`;
+	return `${byteFormatter.format(kb / 1024)} MB`;
+}
+
 export function OwnerReceiptDownload({
 	vehicleID,
 	recordID,
@@ -24,10 +36,12 @@ export function OwnerReceiptDownload({
 }) {
 	const [downloading, setDownloading] = useState(false);
 	const [loadingPreview, setLoadingPreview] = useState(false);
+	const [imageError, setImageError] = useState(false);
 	const [preview, setPreview] = useState<{
 		url: string;
 		isPdf: boolean;
 	} | null>(null);
+	const formattedSize = formatFileSize(receipt.size_bytes);
 
 	useEffect(
 		() => () => {
@@ -84,6 +98,7 @@ export function OwnerReceiptDownload({
 			const isPdf =
 				blob.type === "application/pdf" ||
 				receipt.filename.toLowerCase().endsWith(".pdf");
+			setImageError(false);
 			setPreview({ url, isPdf });
 		} catch (error) {
 			toast.error(errorMessage(error));
@@ -93,6 +108,7 @@ export function OwnerReceiptDownload({
 	};
 
 	const closePreview = () => {
+		setImageError(false);
 		setPreview(null);
 	};
 
@@ -115,7 +131,7 @@ export function OwnerReceiptDownload({
 						{receipt.filename}
 					</p>
 					<p className="text-xs text-ink-3 tabular-nums">
-						Comprobante privado · {(receipt.size_bytes / 1024).toFixed(0)} KB
+						Comprobante privado · {formattedSize}
 					</p>
 				</div>
 				<div className="flex shrink-0 items-center gap-1.5">
@@ -158,11 +174,14 @@ export function OwnerReceiptDownload({
 			>
 				<DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
 					<DialogHeader className="shrink-0 border-b px-5 py-4 pr-12">
-						<DialogTitle className="truncate text-base">
+						<DialogTitle
+							className="truncate text-base"
+							title={receipt.filename}
+						>
 							{receipt.filename}
 						</DialogTitle>
-						<DialogDescription>
-							Comprobante privado · {(receipt.size_bytes / 1024).toFixed(0)} KB
+						<DialogDescription className="tabular-nums">
+							Comprobante privado · {formattedSize}
 						</DialogDescription>
 					</DialogHeader>
 					<div className="min-h-0 flex-1 overflow-auto bg-muted/40 p-4">
@@ -217,10 +236,36 @@ export function OwnerReceiptDownload({
 										className="h-[65dvh] w-full rounded-lg border bg-white"
 									/>
 								)
+							) : imageError ? (
+								<div className="flex flex-col items-center justify-center gap-4 rounded-xl border bg-card px-5 py-10 text-center">
+									<span
+										aria-hidden
+										className="grid size-14 place-items-center rounded-2xl bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground"
+									>
+										<FileText className="size-7" />
+									</span>
+									<div className="max-w-xs space-y-1">
+										<p className="text-sm font-semibold text-foreground">
+											No pudimos mostrar la vista previa
+										</p>
+										<p className="text-xs leading-relaxed text-ink-3">
+											Podés descargar el archivo para abrirlo en tu dispositivo.
+										</p>
+									</div>
+									<Button
+										type="button"
+										variant="outline"
+										onClick={() => void download()}
+									>
+										<Download className="size-4" aria-hidden />
+										Descargar comprobante
+									</Button>
+								</div>
 							) : (
 								<img
 									src={preview.url}
 									alt={receipt.filename}
+									onError={() => setImageError(true)}
 									className="mx-auto max-h-[65dvh] w-auto rounded-lg border bg-card object-contain"
 								/>
 							))}

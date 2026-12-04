@@ -72,10 +72,10 @@ export function VehicleCustomerCard({
 					<Link
 						to="/taller/clientes/$customerId"
 						params={{ customerId: customer.id }}
-						className="flex items-center gap-2 text-[14px] font-semibold hover:underline"
+						className="flex items-start gap-2 text-[14px] font-semibold hover:underline"
 					>
-						<UserRound className="size-4 text-ink-3" />
-						{customer.full_name}
+						<UserRound className="mt-0.5 size-4 shrink-0 text-ink-3" />
+						<span className="min-w-0 wrap-anywhere">{customer.full_name}</span>
 					</Link>
 					<DetailList
 						items={[

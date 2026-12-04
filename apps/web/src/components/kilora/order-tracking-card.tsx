@@ -37,9 +37,11 @@ type S = components["schemas"];
 export function OrderTrackingCard({
 	workshopID,
 	order,
+	initialTracking,
 }: {
 	workshopID: string;
 	order: S["WorkOrderDetail"];
+	initialTracking?: S["OrderTrackingSettings"];
 }) {
 	const { me } = useTallerContext();
 	const editable = me.memberships.some(
@@ -48,7 +50,10 @@ export function OrderTrackingCard({
 			m.branch_id === order.branch_id &&
 			(m.role === "admin" || m.role === "recepcion"),
 	);
-	const tracking = useQuery(orderTrackingQuery(workshopID, order.id));
+	const tracking = useQuery({
+		...orderTrackingQuery(workshopID, order.id),
+		initialData: initialTracking,
+	});
 	const [editing, setEditing] = useState(false);
 	const active = tracking.data?.share;
 	return (
@@ -205,6 +210,7 @@ function TrackingLinkControls({
 					size="sm"
 					variant="outline"
 					loading={share.isPending}
+					loadingLabel="Creando…"
 					disabled={busy}
 					onClick={() =>
 						share.mutate(undefined, {
@@ -215,11 +221,7 @@ function TrackingLinkControls({
 						})
 					}
 				>
-					{share.isPending
-						? "Creando…"
-						: active
-							? "Crear enlace nuevo"
-							: "Crear enlace de seguimiento"}
+					{active ? "Crear enlace nuevo" : "Crear enlace de seguimiento"}
 				</Button>
 				{active && (
 					<Button

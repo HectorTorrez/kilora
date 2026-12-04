@@ -56,16 +56,58 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkshopMutation } from "@/features/taller/mutation";
+import { orderTrackingQuery } from "@/features/taller/order-tracking";
 import { orderActions, orderQuery } from "@/features/taller/orders";
-import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
+import { vehicleRecommendationsQuery } from "@/features/taller/recommendations";
+import {
+	unlessFailed,
+	useCanWriteWorkshop,
+	useWorkshopId,
+} from "@/features/taller/session";
 import { vehicleQuery } from "@/features/taller/vehicles";
 import { categoryLabels } from "@/lib/domain";
-import { date, km as formatKm, money, phone, statusLabel } from "@/lib/format";
+import {
+	date,
+	km as formatKm,
+	money,
+	number,
+	phone,
+	plural,
+	statusLabel,
+} from "@/lib/format";
 import { amountCents, formatCents, lineCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 type S = components["schemas"];
 export const Route = createFileRoute("/taller/ordenes/$orderId")({
+	loader: async ({ context, params }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		const order = await unlessFailed(
+			context.queryClient.ensureQueryData(
+				orderQuery(workshopID, params.orderId),
+			),
+		);
+		const [vehicle, tracking, recommendations] = order
+			? await Promise.all([
+					unlessFailed(
+						context.queryClient.ensureQueryData(
+							vehicleQuery(workshopID, order.vehicle_id),
+						),
+					),
+					unlessFailed(
+						context.queryClient.ensureQueryData(
+							orderTrackingQuery(workshopID, order.id),
+						),
+					),
+					unlessFailed(
+						context.queryClient.ensureQueryData(
+							vehicleRecommendationsQuery(workshopID, order.vehicle_id),
+						),
+					),
+				])
+			: [];
+		return { workshopID, order, vehicle, tracking, recommendations };
+	},
 	component: OrderPage,
 });
 const flow: S["WorkOrderStatus"][] = [
@@ -83,13 +125,20 @@ const next: Partial<Record<S["WorkOrderStatus"], S["WorkOrderStatus"]>> = {
 function OrderPage() {
 	const { orderId } = Route.useParams();
 	const workshopID = useWorkshopId();
+	const initial = Route.useLoaderData();
+	const loaded = workshopID === initial.workshopID;
 	const order = useQuery({
 		...orderQuery(workshopID, orderId),
 		enabled: !!workshopID,
+		initialData: loaded ? initial.order : undefined,
 	});
 	const vehicle = useQuery({
 		...vehicleQuery(workshopID, order.data?.vehicle_id || ""),
 		enabled: !!order.data,
+		initialData:
+			loaded && initial.vehicle?.id === order.data?.vehicle_id
+				? initial.vehicle
+				: undefined,
 	});
 	if (order.isLoading || !workshopID)
 		return (
@@ -117,6 +166,16 @@ function OrderPage() {
 			workshopID={workshopID}
 			order={order.data}
 			vehicle={vehicle.data}
+			initialTracking={
+				loaded && initial.order?.id === order.data.id
+					? initial.tracking
+					: undefined
+			}
+			initialRecommendations={
+				loaded && initial.order?.id === order.data.id
+					? initial.recommendations
+					: undefined
+			}
 		/>
 	);
 }
@@ -125,10 +184,14 @@ function OrderDetail({
 	workshopID,
 	order,
 	vehicle,
+	initialTracking,
+	initialRecommendations,
 }: {
 	workshopID: string;
 	order: S["WorkOrderDetail"];
 	vehicle?: S["Vehicle"];
+	initialTracking?: S["OrderTrackingSettings"];
+	initialRecommendations?: S["Recommendation"][];
 }) {
 	const a = orderActions(workshopID, order.id);
 	const status = useWorkshopMutation(workshopID, a.status);
@@ -160,8 +223,8 @@ function OrderDetail({
 					<>
 						<OrderStatusBadge status={order.status} />
 						{order.history_record_id && (
-							<span className="inline-flex items-center gap-1 rounded-full bg-seal-soft px-2 py-0.5 text-[11.5px] font-semibold text-seal">
-								<BadgeCheck className="size-3.5" />
+							<span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-seal-soft px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap text-seal">
+								<BadgeCheck className="size-3.5 shrink-0" />
 								Publicada en el historial
 							</span>
 						)}
@@ -255,7 +318,11 @@ function OrderDetail({
 						aria-label="Progreso de la orden"
 					>
 						{flow.map((s, i) => (
-							<li key={s} aria-current={i === step ? "step" : undefined}>
+							<li
+								key={s}
+								className="min-w-0"
+								aria-current={i === step ? "step" : undefined}
+							>
 								<div
 									className={cn(
 										"h-1.5 rounded-full bg-secondary",
@@ -264,8 +331,9 @@ function OrderDetail({
 									)}
 								/>
 								<p
+									title={statusLabel(s)}
 									className={cn(
-										"mt-1.5 text-[11.5px] text-ink-3",
+										"mt-1.5 truncate text-[11.5px] text-ink-3",
 										i === step && "font-semibold text-foreground",
 									)}
 								>
@@ -286,7 +354,11 @@ function OrderDetail({
 
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
 				<div className="min-w-0 space-y-6">
-					<OrderTrackingCard workshopID={workshopID} order={order} />
+					<OrderTrackingCard
+						workshopID={workshopID}
+						order={order}
+						initialTracking={initialTracking}
+					/>
 					<JobsCard workshopID={workshopID} order={order} locked={locked} />
 					<OrderQuoteCard
 						workshopID={workshopID}
@@ -302,7 +374,7 @@ function OrderDetail({
 						}
 					/>
 				</div>
-				<div className="space-y-6">
+				<div className="min-w-0 space-y-6">
 					<SectionCard
 						title="Datos de la orden"
 						actions={
@@ -377,6 +449,7 @@ function OrderDetail({
 						workOrderID={order.id}
 						currentKm={order.odometer_km ?? vehicle?.last_odometer_km}
 						canWrite={canWrite}
+						initialRecommendations={initialRecommendations}
 					/>
 					<OwnerInvitation
 						workshopID={workshopID}
@@ -403,7 +476,7 @@ function OrderDetail({
 			<Dialog open={readyConfirmOpen} onOpenChange={setReadyConfirmOpen}>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle>
+						<DialogTitle className="wrap-anywhere">
 							¿Marcar la orden #{order.number} como lista?
 						</DialogTitle>
 						<DialogDescription>
@@ -456,7 +529,7 @@ function NoteBlock({
 	return (
 		<div className="border-t pt-3 text-[13px]">
 			<p className="text-ink-3">{label}</p>
-			<p className="mt-1 whitespace-pre-line">
+			<p className="mt-1 whitespace-pre-line wrap-anywhere">
 				{value || <Missing>Sin notas</Missing>}
 			</p>
 		</div>
@@ -528,24 +601,26 @@ function JobsCard({
 						<li key={j.id} className="px-4 py-4 sm:px-5">
 							<div className="flex items-start gap-3">
 								<div className="min-w-0 flex-1">
-									<p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold">
-										{j.description}
+									<p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold wrap-anywhere">
+										<span className="min-w-0 wrap-anywhere">
+											{j.description}
+										</span>
 										{j.category && (
-											<span className="rounded bg-secondary px-1.5 py-px text-[10.5px] font-medium text-ink-2">
+											<span className="shrink-0 rounded bg-secondary px-1.5 py-px text-[10.5px] font-medium whitespace-nowrap text-ink-2">
 												{categoryLabels[j.category]}
 											</span>
 										)}
 									</p>
 									<p className="text-xs text-ink-3">Mano de obra</p>
 								</div>
-								<span className="pt-0.5 font-mono text-[13px] tabular-nums">
+								<span className="shrink-0 pt-0.5 font-mono text-[13px] tabular-nums">
 									{money(j.labor_price || 0)}
 								</span>
 								{!locked && (
 									<Button
 										variant="ghost"
 										size="icon"
-										className="-my-2 size-10 text-ink-3 hover:text-destructive"
+										className="-my-2 size-10 shrink-0 text-ink-3 hover:text-destructive"
 										aria-label={`Eliminar trabajo ${j.description}`}
 										title="Eliminar trabajo"
 										onClick={() => setRemoving(j)}
@@ -561,7 +636,10 @@ function JobsCard({
 											key={p.id}
 											className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] sm:flex-nowrap"
 										>
-											<span className="min-w-0 basis-full font-medium sm:basis-auto sm:flex-1 sm:truncate sm:font-normal">
+											<span
+												title={p.brand ? `${p.name} · ${p.brand}` : p.name}
+												className="min-w-0 basis-full font-medium wrap-anywhere sm:basis-auto sm:flex-1 sm:truncate sm:font-normal"
+											>
 												{p.name}
 												{p.brand && (
 													<span className="font-normal text-ink-3">
@@ -570,10 +648,10 @@ function JobsCard({
 													</span>
 												)}
 											</span>
-											<span className="font-mono text-xs text-ink-3 tabular-nums">
-												{Number(p.quantity)} × {money(p.unit_price || 0)}
+											<span className="shrink-0 font-mono text-xs text-ink-3 tabular-nums">
+												{number(p.quantity)} × {money(p.unit_price || 0)}
 											</span>
-											<span className="ml-auto text-right font-mono text-[13px] tabular-nums sm:ml-0 sm:w-20">
+											<span className="ml-auto shrink-0 text-right font-mono text-[13px] tabular-nums sm:ml-0 sm:min-w-20">
 												{money(
 													formatCents(lineCents(p.quantity, p.unit_price)),
 												)}
@@ -642,10 +720,12 @@ function JobsCard({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle>¿Eliminar «{removing?.description}»?</DialogTitle>
+						<DialogTitle className="wrap-anywhere">
+							¿Eliminar «{removing?.description}»?
+						</DialogTitle>
 						<DialogDescription>
 							{removing?.parts.length
-								? `También se quitan sus ${removing.parts.length} pieza(s).`
+								? `También se quitan sus ${plural(removing.parts.length, "pieza", "piezas")}.`
 								: "Se quita de la orden y del total a cobrar."}
 						</DialogDescription>
 					</DialogHeader>
@@ -678,7 +758,9 @@ function JobsCard({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle>¿Quitar pieza «{removingPart?.name}»?</DialogTitle>
+						<DialogTitle className="wrap-anywhere">
+							¿Quitar pieza «{removingPart?.name}»?
+						</DialogTitle>
 						<DialogDescription>
 							Se quita de este trabajo y del total a cobrar de la orden.
 						</DialogDescription>

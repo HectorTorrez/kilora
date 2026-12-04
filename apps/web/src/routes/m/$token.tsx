@@ -116,10 +116,10 @@ function PublicMechanicShare() {
 					<span aria-hidden="true">·</span>
 					<span>PARA EL MECÁNICO</span>
 				</p>
-				<h1 className="font-display text-2xl font-bold">
+				<h1 className="font-display text-2xl font-bold wrap-anywhere">
 					{[v.make, v.model, v.year].filter(Boolean).join(" ")}
 				</h1>
-				<p className="text-sm text-ink-3">
+				<p className="text-sm text-ink-3 tabular-nums wrap-anywhere">
 					{v.plate || "Sin placa"}
 					{share.current_odometer_km != null
 						? ` · Última lectura: ${km(share.current_odometer_km)}`
@@ -146,8 +146,11 @@ function PublicMechanicShare() {
 					Antecedentes compartidos
 				</h2>
 				{share.records.map((record) => (
-					<Card key={record.id} className="gap-2 break-words p-5 shadow-none">
-						<p className="text-xs text-ink-3">
+					<Card
+						key={record.id}
+						className="gap-2 p-5 shadow-none wrap-anywhere print:break-inside-avoid"
+					>
+						<p className="text-xs text-ink-3 tabular-nums">
 							{day(record.performed_on)} ·{" "}
 							{record.odometer_km != null
 								? km(record.odometer_km)
@@ -197,14 +200,14 @@ function PublicMechanicShare() {
 				</section>
 			)}
 			<footer className="space-y-4 border-t pt-4">
-				<p className="text-xs text-ink-3">
+				<p className="text-xs text-ink-3 tabular-nums">
 					Compartido el {date(share.created_at)}. Válido hasta el{" "}
 					{date(share.expires_at)}. Las correcciones de los servicios
 					seleccionados se reflejan en este enlace; los servicios nuevos no se
 					agregan solos.
 				</p>
 				<aside className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
-					<div className="space-y-1">
+					<div className="min-w-0 space-y-1">
 						<p className="text-sm font-semibold">
 							¿Tenés taller? Llevá órdenes, cotizaciones y seguimiento por
 							WhatsApp
@@ -243,10 +246,10 @@ function Maintenance({
 	item: components["schemas"]["OwnerMaintenanceItem"];
 }) {
 	return (
-		<Card className="gap-2 p-4 shadow-none">
+		<Card className="gap-2 p-4 shadow-none wrap-anywhere print:break-inside-avoid">
 			<h3 className="font-semibold">{item.label}</h3>
 			<p className="text-sm">{statuses[item.status]}</p>
-			<p className="text-sm text-ink-2">
+			<p className="text-sm text-ink-2 tabular-nums">
 				{[
 					item.due_date ? day(item.due_date) : null,
 					item.due_km != null ? km(item.due_km) : null,
@@ -256,7 +259,7 @@ function Maintenance({
 					"Actualizá los datos para estimar la próxima revisión"}
 			</p>
 			{item.last_performed_on && (
-				<p className="text-xs text-ink-3">
+				<p className="text-xs text-ink-3 tabular-nums">
 					Último servicio: {day(item.last_performed_on)}
 				</p>
 			)}

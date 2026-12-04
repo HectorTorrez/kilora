@@ -151,7 +151,7 @@ function ActivityPage() {
 				{items.length > 0 && (
 					<ListToolbar>
 						<SearchInput
-							containerClassName="min-w-[220px] flex-1 sm:max-w-sm"
+							containerClassName="min-w-[220px] flex-1 basis-full sm:basis-0 sm:max-w-sm"
 							aria-label="Filtrar eventos de esta página"
 							placeholder="Filtrar por persona o acción"
 							value={query}
@@ -247,10 +247,10 @@ function AuditEvents({ events }: { events: Event[] }) {
 							const Icon = icons[ev.entity] ?? ShieldCheck;
 							const content = (
 								<>
-									<span className="grid size-7 shrink-0 place-items-center rounded-md bg-secondary text-ink-2">
+									<span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-secondary text-ink-2">
 										<Icon className="size-3.5" aria-hidden="true" />
 									</span>
-									<p className="min-w-0 flex-1 text-[13px]">
+									<p className="min-w-0 flex-1 text-[13px] wrap-anywhere">
 										<span className="font-semibold">
 											{ev.actor_name ?? "Sistema"}
 										</span>{" "}
@@ -260,14 +260,14 @@ function AuditEvents({ events }: { events: Event[] }) {
 									</p>
 									<time
 										dateTime={ev.created_at}
-										className="shrink-0 text-xs text-ink-3 tabular-nums"
+										className="mt-0.5 shrink-0 text-xs text-ink-3 tabular-nums"
 										title={date(ev.created_at)}
 									>
 										{time(ev.created_at)}
 									</time>
 									{isLinkable(ev) ? (
 										<ChevronRight
-											className="size-4 shrink-0 text-ink-3"
+											className="mt-0.5 size-4 shrink-0 text-ink-3"
 											aria-hidden="true"
 										/>
 									) : (
@@ -275,7 +275,7 @@ function AuditEvents({ events }: { events: Event[] }) {
 									)}
 								</>
 							);
-							const row = "flex items-center gap-3 px-4 py-2.5 sm:px-5";
+							const row = "flex items-start gap-3 px-4 py-2.5 sm:px-5";
 							return (
 								<li key={ev.id}>
 									{ev.entity === "work_order" && ev.entity_id ? (

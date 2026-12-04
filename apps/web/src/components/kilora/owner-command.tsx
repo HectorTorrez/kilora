@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Building2, Car, Monitor, Moon, Sun, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 	CommandDialog,
 	CommandEmpty,
@@ -47,6 +47,18 @@ export function OwnerCommand({
 		if (!open) setSearch("");
 	}, [open]);
 
+	const visibleVehicles = useMemo(() => {
+		const term = search.trim().toLowerCase();
+		const matching = term
+			? vehicles.filter((vehicle) =>
+					`${vehicle.make} ${vehicle.model} ${vehicle.year ?? ""} ${vehicle.plate ?? ""}`
+						.toLowerCase()
+						.includes(term),
+				)
+			: vehicles;
+		return matching.slice(0, 50);
+	}, [vehicles, search]);
+
 	const go = (fn: () => unknown) => {
 		onOpenChange(false);
 		void fn();
@@ -66,38 +78,43 @@ export function OwnerCommand({
 			/>
 			<CommandList>
 				<CommandEmpty>No encontramos coincidencias.</CommandEmpty>
-				{vehicles.length > 0 && (
+				{visibleVehicles.length > 0 && (
 					<CommandGroup heading="Mis vehículos">
-						{vehicles.map((vehicle) => (
-							<CommandItem
-								key={vehicle.id}
-								value={`${vehicle.make} ${vehicle.model} ${vehicle.year ?? ""} ${vehicle.plate ?? ""}`}
-								onSelect={() =>
-									go(() =>
-										navigate({
-											to: "/mis-vehiculos/$vehicleId",
-											params: { vehicleId: vehicle.id },
-										}),
-									)
-								}
-							>
-								<Car className="size-4 text-ink-3" />
-								<span className="min-w-0 flex-1 truncate">
-									{vehicle.make} {vehicle.model}
-									{vehicle.year ? ` ${vehicle.year}` : ""}
-								</span>
-								{vehicle.plate && (
-									<span className="rounded border bg-secondary px-1.5 py-0.5 font-mono text-[11px] uppercase">
-										{vehicle.plate}
+						{visibleVehicles.map((vehicle) => {
+							const vehicleLabel = `${vehicle.make} ${vehicle.model}${vehicle.year ? ` ${vehicle.year}` : ""}`;
+							return (
+								<CommandItem
+									key={vehicle.id}
+									value={`${vehicle.make} ${vehicle.model} ${vehicle.year ?? ""} ${vehicle.plate ?? ""}`}
+									onSelect={() =>
+										go(() =>
+											navigate({
+												to: "/mis-vehiculos/$vehicleId",
+												params: { vehicleId: vehicle.id },
+											}),
+										)
+									}
+								>
+									<Car className="size-4 shrink-0 text-ink-3" />
+									<span
+										className="min-w-0 flex-1 truncate"
+										title={vehicleLabel}
+									>
+										{vehicleLabel}
 									</span>
-								)}
-								{vehicle.last_odometer_km != null && (
-									<span className="hidden font-mono text-xs text-ink-3 tabular-nums sm:inline">
-										{km(vehicle.last_odometer_km)}
-									</span>
-								)}
-							</CommandItem>
-						))}
+									{vehicle.plate && (
+										<span className="shrink-0 whitespace-nowrap rounded border bg-secondary px-1.5 py-0.5 font-mono text-[11px] uppercase">
+											{vehicle.plate}
+										</span>
+									)}
+									{vehicle.last_odometer_km != null && (
+										<span className="hidden shrink-0 whitespace-nowrap font-mono text-xs text-ink-3 tabular-nums sm:inline">
+											{km(vehicle.last_odometer_km)}
+										</span>
+									)}
+								</CommandItem>
+							);
+						})}
 					</CommandGroup>
 				)}
 				<CommandSeparator />

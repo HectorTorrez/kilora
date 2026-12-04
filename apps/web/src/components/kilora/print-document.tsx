@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 
 const documentStyles = {
 	quote: {
-		page: "mx-auto max-w-[8.5in] px-5 py-6",
+		page: "mx-auto max-w-[8.5in] px-4 py-6 sm:px-5 print:max-w-none print:p-0",
 		toolbar:
 			"print-hidden mb-4 flex flex-wrap items-center justify-between gap-3",
-		sheet: "quote-sheet bg-white p-8 text-black shadow-sm",
+		sheet: "quote-sheet bg-white p-4 text-black shadow-sm sm:p-8 print:p-0",
 	},
 	mechanic: {
 		page: "mx-auto w-full space-y-6 px-4 py-6 sm:px-6 lg:py-8 max-w-4xl print:max-w-none print:p-0",
@@ -47,9 +47,11 @@ export function useDocumentQr(url: string, margin: number, width: number) {
 	useEffect(() => {
 		if (!url) return;
 		let active = true;
-		void QRCode.toDataURL(url, { margin, width }).then((image) => {
-			if (active) setQr({ url, image });
-		});
+		void QRCode.toDataURL(url, { margin, width })
+			.then((image) => {
+				if (active) setQr({ url, image });
+			})
+			.catch(() => {});
 		return () => {
 			active = false;
 		};

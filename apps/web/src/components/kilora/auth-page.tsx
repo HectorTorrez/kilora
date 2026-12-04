@@ -609,7 +609,7 @@ export function AuthPage({
 							</p>
 							<p className="mt-2 text-center text-sm leading-relaxed text-ink-2">
 								Te enviamos un enlace de activación a{" "}
-								<span className="font-semibold text-foreground">
+								<span className="font-semibold text-foreground wrap-anywhere">
 									{registeredEmail}
 								</span>
 								.
@@ -632,7 +632,7 @@ export function AuthPage({
 								<Button
 									type="button"
 									variant="outline"
-									className="w-full"
+									className="w-full tabular-nums"
 									loading={resend.isPending}
 									disabled={resend.isPending || resendCooldown > 0}
 									onClick={() => void handleInlineResend(registeredEmail)}
@@ -643,7 +643,7 @@ export function AuthPage({
 										: "Reenviar correo de verificación"}
 								</Button>
 								{resendFeedback && (
-									<p className="text-center text-xs font-medium text-ok">
+									<p className="text-center text-xs font-medium text-ok wrap-anywhere">
 										{resendFeedback}
 									</p>
 								)}
@@ -767,7 +767,7 @@ export function AuthPage({
 										<p className="text-xs leading-relaxed text-ink-2">
 											¿No encontrás el correo de verificación? Te podemos enviar
 											un nuevo enlace a{" "}
-											<span className="font-medium text-foreground">
+											<span className="font-medium text-foreground wrap-anywhere">
 												{currentEmail}
 											</span>
 											.
@@ -776,7 +776,7 @@ export function AuthPage({
 											type="button"
 											variant="outline"
 											size="sm"
-											className="mt-2.5 w-full"
+											className="mt-2.5 w-full tabular-nums"
 											loading={resend.isPending}
 											disabled={resend.isPending || resendCooldown > 0}
 											onClick={() => void handleInlineResend(currentEmail)}
@@ -787,7 +787,7 @@ export function AuthPage({
 												: "Reenviar correo de verificación"}
 										</Button>
 										{resendFeedback && (
-											<p className="mt-2 text-xs font-medium text-ok">
+											<p className="mt-2 text-xs font-medium text-ok wrap-anywhere">
 												{resendFeedback}
 											</p>
 										)}
@@ -817,7 +817,7 @@ export function AuthPage({
 													? "Ingresando…"
 													: "Probar con una cuenta demo"}
 												<ChevronDown
-													className="size-4 text-ink-3"
+													className="size-4 shrink-0 text-ink-3"
 													aria-hidden="true"
 												/>
 											</Button>

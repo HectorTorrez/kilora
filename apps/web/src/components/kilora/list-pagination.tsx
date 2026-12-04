@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { number } from "@/lib/format";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
@@ -39,12 +40,12 @@ export function ListPagination({
 				className,
 			)}
 		>
-			<p className="text-xs text-ink-3" aria-live="polite">
+			<p className="text-xs text-ink-3 tabular-nums" aria-live="polite">
 				{pending
 					? "Cargando resultados…"
 					: total === undefined
 						? null
-						: `${first <= last ? `${first}–${last}` : "0"} de ${total} resultados`}
+						: `${first <= last ? `${number(first)}–${number(last)}` : "0"} de ${number(total)} ${total === 1 ? "resultado" : "resultados"}`}
 			</p>
 			<div className="flex flex-wrap items-center gap-2">
 				<Button
@@ -56,8 +57,8 @@ export function ListPagination({
 					<ChevronLeft className="size-4" /> Anterior
 				</Button>
 				<span className="text-xs text-ink-3 tabular-nums">
-					Página {page}
-					{total === undefined ? "" : ` de ${pages}`}
+					Página {number(page)}
+					{total === undefined ? "" : ` de ${number(pages)}`}
 				</span>
 				<Button
 					variant="outline"

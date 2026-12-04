@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { ThemeProvider } from "next-themes";
+import { BreakUiToggle } from "@/components/kilora/break-ui-toggle";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -108,6 +109,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 					<QueryClientProvider client={queryClient}>
 						<TooltipProvider>{children}</TooltipProvider>
 						<Toaster richColors position="top-center" />
+						{import.meta.env.DEV && <BreakUiToggle />}
 					</QueryClientProvider>
 				</ThemeProvider>
 				{import.meta.env.DEV && (

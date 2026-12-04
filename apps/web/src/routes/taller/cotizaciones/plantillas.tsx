@@ -15,6 +15,7 @@ import {
 	TextField,
 } from "@/components/kilora/form-fields";
 import { requiredText } from "@/components/kilora/form-schemas";
+import { ListPagination } from "@/components/kilora/list-pagination";
 import { QueryContent } from "@/components/kilora/query-content";
 import {
 	blankQuoteItem,
@@ -49,7 +50,7 @@ import {
 	useCanManageQuoteTemplates,
 } from "@/features/taller/quote-templates";
 import { useWorkshopId } from "@/features/taller/session";
-import { date, money } from "@/lib/format";
+import { date, money, plural } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 
 export const Route = createFileRoute("/taller/cotizaciones/plantillas")({
@@ -57,18 +58,24 @@ export const Route = createFileRoute("/taller/cotizaciones/plantillas")({
 	component: QuoteTemplatesPage,
 });
 
+const TEMPLATE_PAGE_SIZE = 25;
+
 function QuoteTemplatesPage() {
 	const workshopID = useWorkshopId();
 	const canManage = useCanManageQuoteTemplates(workshopID);
 	const templates = useQuery(quoteTemplatesQuery(workshopID));
-	// null: cerrado; "new": nueva plantilla; si no, la plantilla a editar.
 	const [editing, setEditing] = useState<QuoteTemplate | "new" | null>(null);
 	const [removing, setRemoving] = useState<QuoteTemplate | null>(null);
+	const [page, setPage] = useState(1);
 	const remove = useWorkshopMutation(
 		workshopID,
 		quoteTemplateActions(workshopID).remove,
 	);
 	const list = templates.data ?? [];
+	const visibleTemplates = list.slice(
+		(page - 1) * TEMPLATE_PAGE_SIZE,
+		page * TEMPLATE_PAGE_SIZE,
+	);
 	const create = canManage ? (
 		<Button onClick={() => setEditing("new")}>
 			<Plus className="size-4" />
@@ -104,49 +111,61 @@ function QuoteTemplatesPage() {
 					}
 				>
 					<ul className="divide-y">
-						{list.map((template) => (
-							<li
-								key={template.id}
-								className="flex items-center gap-3 px-4 py-3 sm:px-5"
-							>
-								<div className="min-w-0 flex-1">
-									<p className="truncate font-medium">{template.name}</p>
-									<p className="truncate text-sm text-ink-3">
-										{template.items.map((item) => item.description).join(" · ")}
-									</p>
-									<p className="text-xs text-ink-3 tabular-nums">
-										{template.items.length}{" "}
-										{template.items.length === 1 ? "ítem" : "ítems"} ·{" "}
-										{money(formatCents(templateTotal(template)))} · Editada el{" "}
-										{date(template.updated_at)}
-									</p>
-								</div>
-								{canManage && (
-									<div className="flex shrink-0 gap-1">
-										<Button
-											variant="ghost"
-											size="icon"
-											aria-label={`Editar ${template.name}`}
-											title="Editar"
-											onClick={() => setEditing(template)}
-										>
-											<Pencil className="size-4" />
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon"
-											aria-label={`Eliminar ${template.name}`}
-											title="Eliminar"
-											onClick={() => setRemoving(template)}
-										>
-											<Trash2 className="size-4" />
-										</Button>
+						{visibleTemplates.map((template) => {
+							const preview = template.items
+								.map((item) => item.description)
+								.join(" · ");
+							return (
+								<li
+									key={template.id}
+									className="flex items-center gap-3 px-4 py-3 sm:px-5"
+								>
+									<div className="min-w-0 flex-1">
+										<p className="truncate font-medium" title={template.name}>
+											{template.name}
+										</p>
+										<p className="truncate text-sm text-ink-3" title={preview}>
+											{preview}
+										</p>
+										<p className="text-xs text-ink-3 tabular-nums">
+											{plural(template.items.length, "ítem", "ítems")} ·{" "}
+											{money(formatCents(templateTotal(template)))} · Editada el{" "}
+											{date(template.updated_at)}
+										</p>
 									</div>
-								)}
-							</li>
-						))}
+									{canManage && (
+										<div className="flex shrink-0 gap-1">
+											<Button
+												variant="ghost"
+												size="icon"
+												aria-label={`Editar ${template.name}`}
+												title="Editar"
+												onClick={() => setEditing(template)}
+											>
+												<Pencil className="size-4" />
+											</Button>
+											<Button
+												variant="ghost"
+												size="icon"
+												aria-label={`Eliminar ${template.name}`}
+												title="Eliminar"
+												onClick={() => setRemoving(template)}
+											>
+												<Trash2 className="size-4" />
+											</Button>
+										</div>
+									)}
+								</li>
+							);
+						})}
 					</ul>
 				</QueryContent>
+				<ListPagination
+					page={page}
+					total={list.length}
+					pageSize={TEMPLATE_PAGE_SIZE}
+					onPageChange={setPage}
+				/>
 			</Card>
 
 			<FormDialog
@@ -175,7 +194,9 @@ function QuoteTemplatesPage() {
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle>¿Eliminar «{removing?.name}»?</DialogTitle>
+						<DialogTitle className="wrap-anywhere">
+							¿Eliminar «{removing?.name}»?
+						</DialogTitle>
 						<DialogDescription>
 							Ya no aparecerá al cotizar. Las cotizaciones hechas con esta
 							plantilla no cambian.

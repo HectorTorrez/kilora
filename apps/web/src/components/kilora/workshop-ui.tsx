@@ -172,12 +172,13 @@ export function CopyField({ value, label }: { value: string; label: string }) {
 				readOnly
 				value={value}
 				aria-label={label}
-				className="font-mono text-xs"
+				className="min-w-0 flex-1 font-mono text-xs"
 				onFocus={(event) => event.currentTarget.select()}
 			/>
 			<Button
 				type="button"
 				variant="outline"
+				className="shrink-0"
 				loading={copying}
 				onClick={async () => {
 					setCopying(true);
@@ -264,7 +265,7 @@ export function Plate({
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center rounded border border-foreground/15 bg-card px-1.5 py-0.5 font-mono text-[12.5px] font-semibold tracking-wider whitespace-nowrap",
+				"inline-flex shrink-0 items-center rounded border border-foreground/15 bg-card px-1.5 py-0.5 font-mono text-[12.5px] font-semibold tracking-wider whitespace-nowrap",
 				!value && "border-dashed font-normal text-ink-3",
 				className,
 			)}
@@ -329,7 +330,7 @@ export function StatCard({
 				<p className="text-[12.5px] font-medium text-ink-3">{label}</p>
 				<span
 					className={cn(
-						"grid size-7 place-items-center rounded-md",
+						"grid size-7 shrink-0 place-items-center rounded-md",
 						tone === "warn" && "bg-warn-soft text-warn",
 						tone === "ok" && "bg-ok-soft text-ok",
 						tone === "seal" && "bg-seal-soft text-seal",
@@ -403,7 +404,7 @@ export function StepTitle({
 		<span className="flex items-center gap-2">
 			<span
 				className={cn(
-					"grid size-5 place-items-center rounded-full font-mono text-[11px] font-semibold",
+					"grid size-5 shrink-0 place-items-center rounded-full font-mono text-[11px] font-semibold",
 					done ? "bg-seal text-white" : "bg-secondary text-ink-2",
 				)}
 			>

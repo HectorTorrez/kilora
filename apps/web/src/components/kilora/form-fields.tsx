@@ -574,8 +574,9 @@ export function SubmitButton({
 			className={cn("w-full sm:w-auto", className)}
 			disabled={disabled}
 			loading={pending}
+			loadingLabel={pendingLabel}
 		>
-			{pending ? pendingLabel : children}
+			{children}
 		</Button>
 	);
 }

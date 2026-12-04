@@ -65,7 +65,7 @@ export function ResaleReport({
 				<DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
 					<DialogHeader>
 						<DialogTitle>Reporte para venta</DialogTitle>
-						<DialogDescription>
+						<DialogDescription className="tabular-nums">
 							Un enlace con todo el historial del vehículo para compartir con
 							quien te lo quiera comprar. Muestra los servicios, fechas,
 							kilometraje y talleres; nunca los montos ni las notas. Vale 30
@@ -92,7 +92,7 @@ export function ResaleReport({
 							</Button>
 						</div>
 					) : active ? (
-						<p className="text-sm text-ink-2">
+						<p className="text-sm text-ink-2 tabular-nums">
 							Hay un enlace activo hasta el {date(active.expires_at)}. Por
 							seguridad no se puede volver a mostrar: creá uno nuevo para
 							copiarlo (el anterior deja de funcionar).
@@ -104,7 +104,7 @@ export function ResaleReport({
 								<Sparkles className="size-3.5" aria-hidden />
 								Resumen del historial
 							</p>
-							<p className="leading-relaxed">{active.summary}</p>
+							<p className="leading-relaxed wrap-anywhere">{active.summary}</p>
 						</div>
 					) : null}
 					<div className="flex flex-wrap gap-2 border-t pt-4">

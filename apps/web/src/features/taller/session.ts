@@ -5,6 +5,9 @@ const tallerRoute = getRouteApi("/taller");
 
 export const useTallerContext = () => tallerRoute.useRouteContext();
 
+export const unlessFailed = <T>(pending: Promise<T>) =>
+	pending.catch(() => undefined);
+
 const WorkshopContext = createContext("");
 export const WorkshopProvider = WorkshopContext.Provider;
 export const useWorkshopId = () => useContext(WorkshopContext);

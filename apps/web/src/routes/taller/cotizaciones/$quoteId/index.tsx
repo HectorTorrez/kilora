@@ -68,7 +68,7 @@ import {
 	useWorkshopId,
 } from "@/features/taller/session";
 import { api, unwrap } from "@/lib/api";
-import { date, day, money, phone, quoteCode } from "@/lib/format";
+import { date, day, money, number, phone, quoteCode } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
 
 export const Route = createFileRoute("/taller/cotizaciones/$quoteId/")({
@@ -302,7 +302,7 @@ function QuoteDetailPage() {
 								className="flex items-start justify-between gap-3 px-4 py-3 text-[13px]"
 							>
 								<div className="min-w-0 flex-1">
-									<p className="font-medium break-words">
+									<p className="font-medium wrap-anywhere">
 										{item.description}
 										{item.brand && (
 											<span className="ml-1 font-normal text-ink-3">
@@ -310,9 +310,9 @@ function QuoteDetailPage() {
 											</span>
 										)}
 									</p>
-									<p className="mt-0.5 text-xs text-ink-3">
+									<p className="mt-0.5 text-xs text-ink-3 tabular-nums">
 										{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"} ·{" "}
-										{Number(item.quantity)} × {money(item.unit_price)}
+										{number(item.quantity)} × {money(item.unit_price)}
 									</p>
 								</div>
 								<span className="shrink-0 font-mono font-semibold tabular-nums">
@@ -381,7 +381,7 @@ function QuoteDetailPage() {
 										key={`${item.description}-${item.brand ?? ""}-${index}`}
 										className="hover:bg-transparent"
 									>
-										<TableCell className="pl-3 text-[13px] font-medium whitespace-normal sm:pl-5">
+										<TableCell className="pl-3 text-[13px] font-medium whitespace-normal wrap-anywhere sm:pl-5">
 											{item.description}
 											{item.brand && (
 												<span className="ml-1 text-ink-3">· {item.brand}</span>
@@ -391,7 +391,7 @@ function QuoteDetailPage() {
 											{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"}
 										</TableCell>
 										<TableCell className="text-right font-mono text-[13px] tabular-nums">
-											{Number(item.quantity)}
+											{number(item.quantity)}
 										</TableCell>
 										<TableCell className="text-right font-mono text-[13px] tabular-nums">
 											{money(item.unit_price)}
@@ -420,11 +420,13 @@ function QuoteDetailPage() {
 					{quote.notes ? (
 						<div className="border-t px-4 py-3 text-[13px] sm:px-5">
 							<p className="text-ink-3">Notas para el cliente</p>
-							<p className="mt-1 whitespace-pre-line">{quote.notes}</p>
+							<p className="mt-1 whitespace-pre-line wrap-anywhere">
+								{quote.notes}
+							</p>
 						</div>
 					) : null}
 				</SectionCard>
-				<div className="space-y-6">
+				<div className="min-w-0 space-y-6">
 					<SectionCard title="Cliente y vehículo">
 						<DetailList
 							items={[

@@ -25,17 +25,17 @@ export function HistoryItems({
 					key={index}
 					className={
 						categorized
-							? "flex items-center justify-between gap-3 px-3 py-1.5"
-							: "flex justify-between gap-4 text-sm"
+							? "flex items-start justify-between gap-3 px-3 py-1.5"
+							: "flex items-start justify-between gap-4 text-sm"
 					}
 				>
-					<span className={categorized ? "min-w-0" : undefined}>
+					<span className="min-w-0 wrap-anywhere">
 						{categorized ? item.description || item.name : item.description}
 						{item.brand && (
 							<span className="ml-1 text-ink-3">· {item.brand}</span>
 						)}
 						{categorized && item.category && (
-							<span className="ml-2 rounded bg-secondary px-1.5 py-px text-[10.5px] font-medium text-ink-2">
+							<span className="ml-2 inline-block whitespace-nowrap rounded bg-secondary px-1.5 py-px text-[10.5px] font-medium text-ink-2">
 								{categoryLabels[item.category]}
 							</span>
 						)}
@@ -43,7 +43,9 @@ export function HistoryItems({
 					{(!categorized || item.price) && (
 						<span
 							className={
-								categorized ? "font-mono text-xs tabular-nums" : undefined
+								categorized
+									? "shrink-0 whitespace-nowrap font-mono text-xs tabular-nums"
+									: "shrink-0 whitespace-nowrap font-mono tabular-nums"
 							}
 						>
 							{item.price && money(item.price)}

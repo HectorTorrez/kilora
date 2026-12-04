@@ -214,10 +214,16 @@ export function CustomerPicker({
 								<Check className="size-4" />
 							</span>
 							<div className="min-w-0 flex-1">
-								<p className="truncate text-[13.5px] font-semibold">
+								<p
+									className="truncate text-[13.5px] font-semibold"
+									title={selected.full_name}
+								>
 									{selected.full_name}
 								</p>
-								<p className="truncate font-mono text-xs text-ink-3">
+								<p
+									className="truncate font-mono text-xs text-ink-3 tabular-nums"
+									title={phone(selected.phone) || "Sin teléfono"}
+								>
 									{phone(selected.phone) || "Sin teléfono"}
 								</p>
 							</div>
@@ -226,6 +232,7 @@ export function CustomerPicker({
 									type="button"
 									variant="ghost"
 									size="sm"
+									className="shrink-0"
 									onClick={() => set("id", "")}
 								>
 									Cambiar
@@ -264,10 +271,13 @@ export function CustomerPicker({
 												className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-seal-soft/40 focus-visible:bg-seal-soft/40 focus-visible:outline-none"
 											>
 												<UserRound className="size-4 shrink-0 text-ink-3" />
-												<span className="min-w-0 flex-1 truncate text-[13px] font-medium">
+												<span
+													className="min-w-0 flex-1 truncate text-[13px] font-medium"
+													title={c.full_name}
+												>
 													{c.full_name}
 												</span>
-												<span className="shrink-0 font-mono text-xs text-ink-3">
+												<span className="shrink-0 font-mono text-xs text-ink-3 tabular-nums">
 													{phone(c.phone) || "Sin teléfono"}
 												</span>
 											</button>

@@ -160,8 +160,13 @@ export function DuplicateServiceDialog({
 				>
 					Volver y revisar
 				</Button>
-				<Button type="button" loading={pending} onClick={onConfirm}>
-					{pending ? "Guardando…" : "Guardar de todos modos"}
+				<Button
+					type="button"
+					loading={pending}
+					loadingLabel="Guardando…"
+					onClick={onConfirm}
+				>
+					Guardar de todos modos
 				</Button>
 			</div>
 		</FormDialog>

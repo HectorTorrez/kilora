@@ -74,6 +74,7 @@ import {
 	WorkshopProvider,
 } from "@/features/taller/session";
 import { useCreateWorkshop, useLogout } from "@/lib/auth";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -150,14 +151,6 @@ function useIsActive() {
 			: pathname === to || pathname.startsWith(`${to}/`);
 	};
 }
-
-const initials = (name: string) =>
-	name
-		.split(/\s+/)
-		.filter(Boolean)
-		.slice(0, 2)
-		.map((w) => w[0]?.toUpperCase())
-		.join("");
 
 export function AppShell({ children }: { children: ReactNode }) {
 	const { me } = useTallerContext();
@@ -358,17 +351,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 						<div className="flex items-center gap-2">
 							<Link
 								to="/taller"
-								className="font-display text-[15px] font-bold tracking-[0.2em]"
+								className="shrink-0 font-display text-[15px] font-bold tracking-[0.2em]"
 							>
 								KILORA
 							</Link>
 							{activeBranch && (
-								<span className="truncate rounded bg-seal-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-seal">
+								<span
+									title={activeBranch.name}
+									className="truncate rounded bg-seal-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-seal"
+								>
 									{activeBranch.name}
 								</span>
 							)}
 						</div>
-						<p className="truncate text-[11.5px] text-ink-3">
+						<p
+							title={active?.workshop_name}
+							className="truncate text-[11.5px] text-ink-3"
+						>
 							{active?.workshop_name}
 						</p>
 					</div>
@@ -721,22 +720,29 @@ function SidebarContent({
 						{!collapsed && (
 							<>
 								<span className="min-w-0 flex-1 leading-tight">
-									<span className="block truncate text-[13px] font-semibold">
+									<span
+										title={userName}
+										className="block truncate text-[13px] font-semibold"
+									>
 										{userName}
 									</span>
 									<span className="block truncate text-[11.5px] text-ink-3">
 										{role}
 									</span>
 								</span>
-								<ChevronsUpDown className="size-4 text-ink-3" />
+								<ChevronsUpDown className="size-4 shrink-0 text-ink-3" />
 							</>
 						)}
 					</button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent side="top" align="start" className="w-56">
 					<DropdownMenuLabel className="font-normal">
-						<p className="text-sm font-semibold">{userName}</p>
-						<p className="truncate text-xs text-ink-3">{userEmail}</p>
+						<p title={userName} className="truncate text-sm font-semibold">
+							{userName}
+						</p>
+						<p title={userEmail} className="truncate text-xs text-ink-3">
+							{userEmail}
+						</p>
 					</DropdownMenuLabel>
 					<DropdownMenuSeparator />
 					<DropdownMenuLabel className="text-xs font-medium text-ink-3">
@@ -847,10 +853,16 @@ function WorkshopSwitcher({
 						{!collapsed && (
 							<>
 								<span className="min-w-0 flex-1 leading-tight">
-									<span className="block truncate text-[13px] font-semibold">
+									<span
+										title={name}
+										className="block truncate text-[13px] font-semibold"
+									>
 										{name}
 									</span>
-									<span className="block truncate text-[11.5px] text-ink-3">
+									<span
+										title={branch}
+										className="block truncate text-[11.5px] text-ink-3"
+									>
 										{branch}
 									</span>
 								</span>
@@ -869,7 +881,7 @@ function WorkshopSwitcher({
 								onSelect={() => onSelectBranch("")}
 								className="gap-2.5"
 							>
-								<MapPin className="size-4 text-ink-3" />
+								<MapPin className="size-4 shrink-0 text-ink-3" />
 								<span className="flex-1 truncate">Todas las sucursales</span>
 								{activeBranch === "" && (
 									<Check
@@ -884,8 +896,10 @@ function WorkshopSwitcher({
 									onSelect={() => onSelectBranch(b.id)}
 									className="gap-2.5"
 								>
-									<MapPin className="size-4 text-ink-3" />
-									<span className="flex-1 truncate">{b.name}</span>
+									<MapPin className="size-4 shrink-0 text-ink-3" />
+									<span title={b.name} className="flex-1 truncate">
+										{b.name}
+									</span>
 									{b.id === activeBranch && (
 										<Check
 											className="size-4 shrink-0 text-seal"
@@ -910,7 +924,10 @@ function WorkshopSwitcher({
 								{initials(w.name)}
 							</span>
 							<span className="min-w-0 flex-1 leading-tight">
-								<span className="block truncate text-[13px] font-medium">
+								<span
+									title={w.name}
+									className="block truncate text-[13px] font-medium"
+								>
 									{w.name}
 								</span>
 								<span className="block truncate text-[11.5px] text-ink-3">

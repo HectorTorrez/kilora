@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { ListPagination } from "@/components/kilora/list-pagination";
 import { OwnerVehicleDialog } from "@/components/kilora/owner-vehicle-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -27,10 +28,12 @@ import {
 	ownerVehiclesQuery,
 	useOwnerMutation,
 } from "@/lib/owner";
+import { useListPage } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import { OWNER_ADD_VEHICLE_EVENT, Route as OwnerRoute } from "../mis-vehiculos";
 
 type OwnerVehicle = components["schemas"]["OwnerVehicle"];
+const VEHICLES_PAGE_SIZE = 24;
 
 export const Route = createFileRoute("/mis-vehiculos/")({
 	loader: ({ context }) =>
@@ -79,6 +82,11 @@ function Page() {
 				.includes(term),
 		);
 	}, [vehicles, query]);
+	const { page, setPage } = useListPage(query.trim().toLowerCase());
+	const visibleVehicles = filtered.slice(
+		(page - 1) * VEHICLES_PAGE_SIZE,
+		page * VEHICLES_PAGE_SIZE,
+	);
 
 	return (
 		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-8 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
@@ -175,7 +183,7 @@ function Page() {
 
 			{!pending && vehicles.length > 0 && filtered.length === 0 && (
 				<Card className="items-center gap-3 border-dashed px-6 py-12 text-center shadow-none">
-					<p className="font-medium">
+					<p className="font-medium wrap-anywhere">
 						No encontramos vehículos que coincidan con “{query.trim()}”
 					</p>
 					<Button
@@ -190,11 +198,22 @@ function Page() {
 			)}
 
 			{!pending && filtered.length > 0 && (
-				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{filtered.map((vehicle) => (
-						<VehicleCard key={vehicle.id} vehicle={vehicle} />
-					))}
-				</div>
+				<>
+					<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						{visibleVehicles.map((vehicle) => (
+							<VehicleCard key={vehicle.id} vehicle={vehicle} />
+						))}
+					</div>
+					{filtered.length > VEHICLES_PAGE_SIZE && (
+						<ListPagination
+							page={page}
+							total={filtered.length}
+							pageSize={VEHICLES_PAGE_SIZE}
+							onPageChange={setPage}
+							className="rounded-xl border bg-card px-4"
+						/>
+					)}
+				</>
 			)}
 
 			{me.memberships.length === 0 && (
@@ -240,6 +259,7 @@ function VehicleCard({ vehicle }: { vehicle: OwnerVehicle }) {
 				<div className="flex items-center justify-between gap-3">
 					<div className="flex min-w-0 items-center gap-2">
 						<span
+							title={vehicle.plate || "Sin placa"}
 							className={cn(
 								"inline-flex max-w-full items-center truncate rounded-md border px-2.5 py-0.5 font-mono text-xs tracking-[0.14em]",
 								vehicle.plate
@@ -250,7 +270,7 @@ function VehicleCard({ vehicle }: { vehicle: OwnerVehicle }) {
 							{vehicle.plate || "Sin placa"}
 						</span>
 						{vehicle.year ? (
-							<span className="font-mono text-xs font-medium text-ink-3 tabular-nums">
+							<span className="shrink-0 font-mono text-xs font-medium text-ink-3 tabular-nums">
 								{vehicle.year}
 							</span>
 						) : null}
@@ -260,7 +280,7 @@ function VehicleCard({ vehicle }: { vehicle: OwnerVehicle }) {
 						className="size-4 shrink-0 text-ink-3 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-seal dark:group-hover:text-primary"
 					/>
 				</div>
-				<h2 className="mt-3 font-display text-lg leading-tight font-bold sm:text-xl">
+				<h2 className="mt-3 font-display text-lg leading-tight font-bold wrap-anywhere sm:text-xl">
 					{vehicle.make} {vehicle.model}
 				</h2>
 				<div className="mt-3 flex-1 rounded-lg bg-muted/60 px-3 py-2.5">
@@ -276,14 +296,14 @@ function VehicleCard({ vehicle }: { vehicle: OwnerVehicle }) {
 						)}
 					</p>
 					<p
-						className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground"
+						className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground wrap-anywhere"
 						title={service}
 					>
 						{service}
 					</p>
 				</div>
 				<Separator className="my-3.5" />
-				<div className="grid grid-cols-2 gap-3">
+				<div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
 					<Stat
 						icon={Gauge}
 						label="Kilometraje"
@@ -316,7 +336,7 @@ function Stat({
 				<span>{label}</span>
 			</p>
 			<p
-				className="mt-1 truncate text-sm leading-snug font-medium tabular-nums"
+				className="mt-1 text-sm leading-snug font-medium tabular-nums"
 				title={value}
 			>
 				{value}

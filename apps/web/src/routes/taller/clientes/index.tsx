@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/table";
 import { customersPageQuery } from "@/features/taller/customers";
 import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
-import { phone, shortDate } from "@/lib/format";
+import { number, phone, plural, shortDate } from "@/lib/format";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
@@ -117,7 +117,7 @@ function CustomersPage() {
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
 				<ListToolbar>
 					<SearchInput
-						containerClassName="min-w-[220px] flex-1 sm:max-w-sm"
+						containerClassName="min-w-[220px] flex-1 basis-full sm:basis-0 sm:max-w-sm"
 						aria-label="Buscar clientes"
 						placeholder="Buscar por nombre, teléfono o correo"
 						value={query}
@@ -169,28 +169,35 @@ function CustomersPage() {
 									className="pressable block space-y-1.5 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
 								>
 									<div className="flex items-center justify-between gap-2">
-										<p className="min-w-0 truncate text-[14px] font-semibold">
+										<p
+											className="min-w-0 truncate text-[14px] font-semibold"
+											title={c.full_name}
+										>
 											{c.full_name}
 										</p>
 										<span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-ink-2 tabular-nums">
-											{c.vehicle_count ?? 0}{" "}
-											{(c.vehicle_count ?? 0) === 1 ? "vehículo" : "vehículos"}
+											{plural(c.vehicle_count ?? 0, "vehículo", "vehículos")}
 										</span>
 									</div>
 									<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
-										<span className="font-mono">
+										<span className="font-mono tabular-nums">
 											{c.phone ? phone(c.phone) : "Sin teléfono"}
 										</span>
 										{c.email && (
 											<>
 												<span aria-hidden="true">·</span>
-												<span className="truncate">{c.email}</span>
+												<span
+													className="min-w-0 max-w-full truncate"
+													title={c.email}
+												>
+													{c.email}
+												</span>
 											</>
 										)}
 										{c.has_account && (
 											<Badge
 												variant="secondary"
-												className="h-4 px-1.5 text-[10px]"
+												className="h-4 shrink-0 px-1.5 text-[10px]"
 											>
 												Con cuenta
 											</Badge>
@@ -247,23 +254,29 @@ function CustomersPage() {
 												to="/taller/clientes/$customerId"
 												params={{ customerId: c.id }}
 												onClick={(e) => e.stopPropagation()}
-												className="rounded text-[13px] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+												title={c.full_name}
+												className="block max-w-[220px] truncate rounded text-[13px] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 											>
 												{c.full_name}
 											</Link>
 											<p className="flex items-center gap-1.5 text-xs text-ink-3">
-												<span className="truncate">{c.email}</span>
+												<span
+													className="max-w-[220px] truncate"
+													title={c.email ?? undefined}
+												>
+													{c.email}
+												</span>
 												{c.has_account && (
 													<Badge
 														variant="secondary"
-														className="h-4 px-1.5 text-[10px]"
+														className="h-4 shrink-0 px-1.5 text-[10px]"
 													>
 														Con cuenta
 													</Badge>
 												)}
 											</p>
 										</TableCell>
-										<TableCell className="font-mono text-[12.5px]">
+										<TableCell className="font-mono text-[12.5px] tabular-nums">
 											{c.phone ? (
 												phone(c.phone)
 											) : (
@@ -271,9 +284,9 @@ function CustomersPage() {
 											)}
 										</TableCell>
 										<TableCell className="text-right font-mono text-[12.5px] tabular-nums">
-											{c.vehicle_count ?? 0}
+											{number(c.vehicle_count ?? 0)}
 										</TableCell>
-										<TableCell className="hidden pr-4 text-right text-[12.5px] text-ink-3 lg:table-cell">
+										<TableCell className="hidden pr-4 text-right text-[12.5px] text-ink-3 tabular-nums lg:table-cell">
 											{shortDate(c.created_at)}
 										</TableCell>
 									</TableRow>

@@ -1,5 +1,6 @@
 import { createApiClient } from "@kilora/contracts";
 import { createServerFn } from "@tanstack/react-start";
+import { breakUiFetch } from "@/lib/break-ui/interceptor";
 
 const fallbackMessage = "No se pudo completar la solicitud. Intenta de nuevo.";
 const ssrBaseUrl = "http://kilora.invalid";
@@ -57,7 +58,10 @@ async function ssrFetch(input: RequestInfo | URL) {
 
 export const api = import.meta.env.SSR
 	? createApiClient(ssrBaseUrl, ssrFetch)
-	: createApiClient(import.meta.env.VITE_API_URL ?? "");
+	: createApiClient(
+			import.meta.env.VITE_API_URL ?? "",
+			import.meta.env.DEV ? breakUiFetch : undefined,
+		);
 
 export class ApiError extends Error {
 	constructor(

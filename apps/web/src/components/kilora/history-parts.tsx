@@ -60,11 +60,17 @@ export function PartHistory({
 				<ol className="space-y-1.5">
 					{changes.slice(0, 5).map((r, i) => (
 						<li key={r.id} className="flex justify-between gap-3">
-							<span className={i ? "text-ink-3" : "font-medium"}>
+							<span
+								className={
+									i
+										? "shrink-0 whitespace-nowrap text-ink-3 tabular-nums"
+										: "shrink-0 whitespace-nowrap font-medium tabular-nums"
+								}
+							>
 								{i === 0 ? "Último cambio · " : ""}
 								{day(r.performed_on)}
 							</span>
-							<span className="text-right text-ink-3">
+							<span className="min-w-0 text-right text-ink-3 tabular-nums wrap-anywhere">
 								{[
 									r.odometer_km != null ? formatKm(r.odometer_km) : null,
 									r.workshop_name,

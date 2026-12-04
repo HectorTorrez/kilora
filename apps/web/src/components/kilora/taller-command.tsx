@@ -217,7 +217,7 @@ export function TallerCommand({
 			/>
 			<CommandList className="max-h-[380px]">
 				{!hasAny && !loadingResults && (
-					<CommandEmpty>
+					<CommandEmpty className="wrap-anywhere">
 						No encontramos resultados para «{search}».
 					</CommandEmpty>
 				)}
@@ -232,64 +232,77 @@ export function TallerCommand({
 
 				{orderRows.length > 0 && (
 					<CommandGroup heading="Órdenes">
-						{orderRows.map((o) => (
-							<CommandItem
-								key={`order-${o.id}`}
-								value={`order-${o.id}-${o.number}-${o.plate ?? ""}-${o.reason}`}
-								onSelect={() =>
-									go(() =>
-										navigate({
-											to: "/taller/ordenes/$orderId",
-											params: { orderId: o.id },
-										}),
-									)
-								}
-							>
-								<ClipboardList className="size-4" />
-								<span className="font-mono text-xs font-semibold text-seal">
-									#{o.number}
-								</span>
-								<span className="min-w-0 flex-1 truncate">
-									{o.plate ? `${o.plate} · ` : ""}
-									{o.reason}
-								</span>
-								<span className="shrink-0 text-xs text-ink-3">
-									{statusLabel(o.status)}
-								</span>
-							</CommandItem>
-						))}
+						{orderRows.map((o) => {
+							const orderLabel = `${o.plate ? `${o.plate} · ` : ""}${o.reason}`;
+							return (
+								<CommandItem
+									key={`order-${o.id}`}
+									value={`order-${o.id}-${o.number}-${o.plate ?? ""}-${o.reason}`}
+									onSelect={() =>
+										go(() =>
+											navigate({
+												to: "/taller/ordenes/$orderId",
+												params: { orderId: o.id },
+											}),
+										)
+									}
+								>
+									<ClipboardList className="size-4 shrink-0" />
+									<span className="shrink-0 font-mono text-xs font-semibold text-seal tabular-nums">
+										#{o.number}
+									</span>
+									<span className="min-w-0 flex-1 truncate" title={orderLabel}>
+										{orderLabel}
+									</span>
+									<span className="shrink-0 text-xs text-ink-3">
+										{statusLabel(o.status)}
+									</span>
+								</CommandItem>
+							);
+						})}
 					</CommandGroup>
 				)}
 
 				{vehicleRows.length > 0 && (
 					<CommandGroup heading="Vehículos">
-						{vehicleRows.map((v) => (
-							<CommandItem
-								key={`vehicle-${v.id}`}
-								value={`vehicle-${v.id}-${v.plate ?? ""}-${v.make}-${v.model}`}
-								onSelect={() =>
-									go(() =>
-										navigate({
-											to: "/taller/vehiculos/$vehicleId",
-											params: { vehicleId: v.id },
-										}),
-									)
-								}
-							>
-								<Car className="size-4" />
-								<span className="font-mono text-xs font-semibold">
-									{v.plate || "SIN PLACA"}
-								</span>
-								<span className="min-w-0 flex-1 truncate">
-									{v.make} {v.model} {v.year ?? ""}
-								</span>
-								{v.customer?.full_name && (
-									<span className="max-w-32 shrink-0 truncate text-xs text-ink-3">
-										{v.customer.full_name}
+						{vehicleRows.map((v) => {
+							const vehicleLabel = [v.make, v.model, v.year]
+								.filter(Boolean)
+								.join(" ");
+							return (
+								<CommandItem
+									key={`vehicle-${v.id}`}
+									value={`vehicle-${v.id}-${v.plate ?? ""}-${v.make}-${v.model}`}
+									onSelect={() =>
+										go(() =>
+											navigate({
+												to: "/taller/vehiculos/$vehicleId",
+												params: { vehicleId: v.id },
+											}),
+										)
+									}
+								>
+									<Car className="size-4 shrink-0" />
+									<span className="shrink-0 font-mono text-xs font-semibold">
+										{v.plate || "SIN PLACA"}
 									</span>
-								)}
-							</CommandItem>
-						))}
+									<span
+										className="min-w-0 flex-1 truncate"
+										title={vehicleLabel}
+									>
+										{vehicleLabel}
+									</span>
+									{v.customer?.full_name && (
+										<span
+											className="max-w-32 shrink-0 truncate text-xs text-ink-3"
+											title={v.customer.full_name}
+										>
+											{v.customer.full_name}
+										</span>
+									)}
+								</CommandItem>
+							);
+						})}
 					</CommandGroup>
 				)}
 
@@ -308,10 +321,12 @@ export function TallerCommand({
 									)
 								}
 							>
-								<Users className="size-4" />
-								<span className="min-w-0 flex-1 truncate">{c.full_name}</span>
+								<Users className="size-4 shrink-0" />
+								<span className="min-w-0 flex-1 truncate" title={c.full_name}>
+									{c.full_name}
+								</span>
 								{c.phone && (
-									<span className="shrink-0 font-mono text-xs text-ink-3">
+									<span className="shrink-0 font-mono text-xs text-ink-3 tabular-nums">
 										{phone(c.phone)}
 									</span>
 								)}
@@ -335,7 +350,7 @@ export function TallerCommand({
 								value={`${item.label} ${item.keywords}`}
 								onSelect={() => go(item.run)}
 							>
-								<item.icon className="size-4 text-seal" />
+								<item.icon className="size-4 shrink-0 text-seal" />
 								<span>{item.label}</span>
 							</CommandItem>
 						))}
@@ -350,7 +365,7 @@ export function TallerCommand({
 								value={`${item.label} ${item.keywords}`}
 								onSelect={() => go(item.run)}
 							>
-								<item.icon className="size-4" />
+								<item.icon className="size-4 shrink-0" />
 								<span>{item.label}</span>
 							</CommandItem>
 						))}
@@ -367,10 +382,15 @@ export function TallerCommand({
 									value={`sucursal ${b.name}`}
 									onSelect={() => go(() => onSelectBranch(b.id))}
 								>
-									<MapPin className="size-4" />
-									<span className="flex-1 truncate">{b.name}</span>
+									<MapPin className="size-4 shrink-0" />
+									<span className="flex-1 truncate" title={b.name}>
+										{b.name}
+									</span>
 									{b.id === activeBranch && (
-										<Check className="size-4 text-seal" aria-label="Actual" />
+										<Check
+											className="size-4 shrink-0 text-seal"
+											aria-label="Actual"
+										/>
 									)}
 								</CommandItem>
 							))}

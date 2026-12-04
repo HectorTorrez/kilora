@@ -117,10 +117,11 @@ export function AIQuoteDraft({
 					type="button"
 					size="sm"
 					loading={pending}
+					loadingLabel="Generando…"
 					disabled={!text.trim() || pending}
 					onClick={generate}
 				>
-					{pending ? "Generando…" : "Generar ítems"}
+					Generar ítems
 				</Button>
 				{dictation.supported ? (
 					<Button

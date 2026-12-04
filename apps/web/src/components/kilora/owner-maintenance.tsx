@@ -21,7 +21,7 @@ import {
 import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api";
-import { day, km, shortDate } from "@/lib/format";
+import { day, km, plural, shortDate } from "@/lib/format";
 import {
 	ownerActions,
 	ownerMaintenanceQuery,
@@ -99,7 +99,7 @@ export function OwnerMaintenanceCard({
 			<CardContent className="space-y-4 px-5">
 				{data.odometer_stale && (
 					<div className="flex flex-col gap-2.5 rounded-lg bg-muted p-3">
-						<p className="text-xs leading-relaxed text-ink-2 sm:text-sm">
+						<p className="text-xs leading-relaxed text-ink-2 tabular-nums sm:text-sm">
 							{data.last_odometer_at
 								? `Tu última lectura es del ${shortDate(data.last_odometer_at)}.`
 								: "Todavía no hay una lectura de kilometraje."}{" "}
@@ -292,7 +292,7 @@ function MaintenanceEmailPreferences({
 					</div>
 				) : (
 					<div className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-2">
-						<p className="break-words">
+						<p className="wrap-anywhere">
 							{enabled ? (
 								<>
 									Te avisaremos a{" "}
@@ -338,13 +338,24 @@ function MaintenanceRow({
 	].filter(Boolean);
 	const interval = [
 		item.interval_km > 0 ? km(item.interval_km) : null,
-		item.interval_months > 0 ? `${item.interval_months} meses` : null,
+		item.interval_months > 0
+			? plural(item.interval_months, "mes", "meses")
+			: null,
 	]
 		.filter(Boolean)
 		.join(" o ");
+	const lastDetails = item.last_performed_on
+		? [
+				item.last_summary,
+				day(item.last_performed_on),
+				item.last_odometer_km !== null ? km(item.last_odometer_km) : null,
+			]
+				.filter(Boolean)
+				.join(" · ")
+		: null;
 	return (
 		<li className="py-3">
-			<div className="flex items-center justify-between gap-2">
+			<div className="flex items-start justify-between gap-2">
 				<div className="flex min-w-0 flex-wrap items-center gap-1.5">
 					<h3 className="text-sm font-semibold">{item.label}</h3>
 					<Badge
@@ -372,17 +383,13 @@ function MaintenanceRow({
 			</div>
 			{item.last_performed_on ? (
 				<>
-					<p className="mt-1.5 text-sm leading-snug tabular-nums">
+					<p className="mt-1.5 text-sm leading-snug tabular-nums wrap-anywhere">
 						{targets.length > 0
 							? `Próxima: ${targets.join(" o ")}${targets.length === 2 ? " (lo que ocurra primero)" : ""}.`
 							: "Agregá el kilometraje del último servicio para estimar la próxima revisión."}
 					</p>
-					<p className="mt-1 break-words text-xs text-ink-2">
-						Último: {item.last_summary} · {day(item.last_performed_on)}
-						{item.last_odometer_km !== null
-							? ` · ${km(item.last_odometer_km)}`
-							: ""}
-						.
+					<p className="mt-1 text-xs text-ink-2 tabular-nums wrap-anywhere">
+						Último: {lastDetails}.
 					</p>
 				</>
 			) : (
@@ -390,7 +397,7 @@ function MaintenanceRow({
 					Sin servicio registrado para estimar la próxima revisión.
 				</p>
 			)}
-			<p className="mt-1 text-[11px] text-ink-3">
+			<p className="mt-1 text-[11px] text-ink-3 tabular-nums wrap-anywhere">
 				{item.custom_interval ? "Tu intervalo" : "Referencia"}: {interval}.
 			</p>
 		</li>

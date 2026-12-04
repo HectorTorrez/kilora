@@ -29,19 +29,51 @@ import { ordersQuery } from "@/features/taller/orders";
 import { counterQuotesQuery } from "@/features/taller/quotes";
 import { recommendationsQuery } from "@/features/taller/recommendations";
 import {
+	unlessFailed,
 	useActiveBranch,
 	useCanWriteWorkshop,
 	useTallerContext,
 	useWorkshopId,
 } from "@/features/taller/session";
 import { vehiclesQuery } from "@/features/taller/vehicles";
-import { shortDate, statusLabel, TIME_ZONE } from "@/lib/format";
+import {
+	number,
+	plural,
+	shortDate,
+	statusLabel,
+	TIME_ZONE,
+} from "@/lib/format";
 import { dueText, urgency } from "@/lib/recommendations";
 import { cn } from "@/lib/utils";
 
 type S = components["schemas"];
 
-export const Route = createFileRoute("/taller/")({ component: DashboardPage });
+export const Route = createFileRoute("/taller/")({
+	loader: async ({ context }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		const [orders, vehicles, recommendations, pendingQuotes] =
+			await Promise.all([
+				unlessFailed(
+					context.queryClient.ensureQueryData(ordersQuery(workshopID)),
+				),
+				unlessFailed(
+					context.queryClient.ensureQueryData(vehiclesQuery(workshopID)),
+				),
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						recommendationsQuery(workshopID, "pendiente"),
+					),
+				),
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						counterQuotesQuery(workshopID, "", ["pendiente"]),
+					),
+				),
+			]);
+		return { workshopID, orders, vehicles, recommendations, pendingQuotes };
+	},
+	component: DashboardPage,
+});
 
 const board: S["WorkOrderStatus"][] = [
 	"recibido",
@@ -72,14 +104,18 @@ function DashboardPage() {
 	const { me } = useTallerContext();
 	const [mobileStatus, setMobileStatus] =
 		useState<S["WorkOrderStatus"]>("recibido");
-	const [showAllRecs, setShowAllRecs] = useState(false);
+	const [visibleRecs, setVisibleRecs] = useState(5);
+	const initial = Route.useLoaderData();
+	const loaded = workshopID === initial.workshopID;
 	const orders = useQuery({
 		...ordersQuery(workshopID, undefined, activeBranch || undefined),
 		enabled: !!workshopID,
+		initialData: loaded && !activeBranch ? initial.orders : undefined,
 	});
 	const vehicles = useQuery({
 		...vehiclesQuery(workshopID),
 		enabled: !!workshopID,
+		initialData: loaded ? initial.vehicles : undefined,
 	});
 	const list = orders.data ?? [];
 	const open = list.filter(
@@ -89,10 +125,14 @@ function DashboardPage() {
 	const vlist = vehicles.data ?? [];
 	const provisional = vlist.filter((v) => v.status === "provisional");
 	const loading = orders.isLoading || vehicles.isLoading;
-	const recs = useQuery(recommendationsQuery(workshopID, "pendiente"));
+	const recs = useQuery({
+		...recommendationsQuery(workshopID, "pendiente"),
+		initialData: loaded ? initial.recommendations : undefined,
+	});
 	const pendingQuotes = useQuery({
 		...counterQuotesQuery(workshopID, "", ["pendiente"]),
 		enabled: !!workshopID,
+		initialData: loaded ? initial.pendingQuotes : undefined,
 	});
 	const kmByVehicle = new Map(vlist.map((v) => [v.id, v.last_odometer_km]));
 	const rank = { vencida: 0, proxima: 1, programada: 2 } as const;
@@ -103,7 +143,7 @@ function DashboardPage() {
 		}))
 		.sort((a, b) => rank[a.level] - rank[b.level]);
 	const overdue = pendingRecs.filter((r) => r.level === "vencida").length;
-	const firstName = me.user.full_name.split(" ")[0];
+	const firstName = me.user.full_name.trim().split(/\s+/)[0] ?? "";
 	const today = new Intl.DateTimeFormat("es-SV", {
 		weekday: "long",
 		day: "numeric",
@@ -115,7 +155,7 @@ function DashboardPage() {
 		<PageBody>
 			<PageHeader
 				eyebrow={today}
-				title={`${greeting()}, ${firstName}`}
+				title={firstName ? `${greeting()}, ${firstName}` : greeting()}
 				description="Así está el taller hoy."
 				actions={
 					canWrite ? (
@@ -169,8 +209,8 @@ function DashboardPage() {
 							<StatCard
 								interactive
 								label="Órdenes abiertas"
-								value={open.length}
-								hint={`${repairing.length} en reparación`}
+								value={number(open.length)}
+								hint={`${number(repairing.length)} en reparación`}
 								icon={ClipboardList}
 								tone="seal"
 							/>
@@ -182,7 +222,7 @@ function DashboardPage() {
 							<StatCard
 								interactive
 								label="Cotizaciones pendientes"
-								value={pendingQuotes.data?.total ?? 0}
+								value={number(pendingQuotes.data?.total ?? 0)}
 								hint="Esperando respuesta del cliente"
 								icon={FileText}
 							/>
@@ -194,10 +234,10 @@ function DashboardPage() {
 							<StatCard
 								interactive
 								label="Recomendaciones"
-								value={pendingRecs.length}
+								value={number(pendingRecs.length)}
 								hint={
 									overdue > 0
-										? `${overdue} vencida${overdue === 1 ? "" : "s"}`
+										? plural(overdue, "vencida", "vencidas")
 										: "Ninguna vencida"
 								}
 								icon={Lightbulb}
@@ -208,8 +248,8 @@ function DashboardPage() {
 							<StatCard
 								interactive
 								label="Clientes por vincular"
-								value={provisional.length}
-								hint={`de ${vlist.length} vehículos registrados`}
+								value={number(provisional.length)}
+								hint={`de ${plural(vlist.length, "vehículo registrado", "vehículos registrados")}`}
 								icon={Car}
 							/>
 						</a>
@@ -270,7 +310,7 @@ function DashboardPage() {
 										className={cn(
 											"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
 											active
-												? "border-seal bg-seal-soft font-semibold text-seal"
+												? "border-seal bg-seal-soft text-seal"
 												: "bg-card text-ink-2 hover:bg-secondary",
 										)}
 									>
@@ -279,7 +319,7 @@ function DashboardPage() {
 										/>
 										{statusLabel(status)}
 										<span className="font-mono text-[11px] opacity-80 tabular-nums">
-											{count}
+											{number(count)}
 										</span>
 									</button>
 								);
@@ -304,32 +344,41 @@ function DashboardPage() {
 												{statusLabel(status)}
 											</p>
 											<span className="ml-auto rounded-full bg-secondary px-1.5 font-mono text-[11px] text-ink-2 tabular-nums">
-												{items.length}
+												{number(items.length)}
 											</span>
 										</div>
 										<ul className="flex flex-col gap-2 px-3 py-3 md:pt-0 md:pb-4">
-											{items.slice(0, 4).map((o) => (
-												<li key={o.id}>
-													<Link
-														to="/taller/ordenes/$orderId"
-														params={{ orderId: o.id }}
-														className="pressable block rounded-md border bg-background/50 p-3 hover:border-seal/40 hover:bg-seal-soft/40"
-													>
-														<div className="flex items-center justify-between gap-2">
-															<Plate value={o.plate} />
-															<span className="font-mono text-[11px] text-ink-3">
-																#{o.number}
-															</span>
-														</div>
-														<p className="mt-2 truncate text-[13px] font-medium">
-															{o.reason}
-														</p>
-														<p className="mt-0.5 truncate text-xs text-ink-3">
-															{o.make} {o.model} · {shortDate(o.received_at)}
-														</p>
-													</Link>
-												</li>
-											))}
+											{items.slice(0, 4).map((o) => {
+												const vehicleLabel = `${o.make} ${o.model} · ${shortDate(o.received_at)}`;
+												return (
+													<li key={o.id}>
+														<Link
+															to="/taller/ordenes/$orderId"
+															params={{ orderId: o.id }}
+															className="pressable block rounded-md border bg-background/50 p-3 hover:border-seal/40 hover:bg-seal-soft/40"
+														>
+															<div className="flex items-center justify-between gap-2">
+																<Plate value={o.plate} />
+																<span className="shrink-0 font-mono text-[11px] text-ink-3 tabular-nums">
+																	#{o.number}
+																</span>
+															</div>
+															<p
+																className="mt-2 truncate text-[13px] font-medium"
+																title={o.reason}
+															>
+																{o.reason}
+															</p>
+															<p
+																className="mt-0.5 truncate text-xs text-ink-3"
+																title={vehicleLabel}
+															>
+																{vehicleLabel}
+															</p>
+														</Link>
+													</li>
+												);
+											})}
 											{items.length === 0 && (
 												<li className="rounded-md border border-dashed px-3 py-5 text-center text-xs text-ink-3">
 													Sin órdenes
@@ -342,7 +391,7 @@ function DashboardPage() {
 														search={{ estado: status }}
 														className="block px-1 py-1 text-xs font-semibold text-seal hover:underline"
 													>
-														+{items.length - 4} más
+														+{number(items.length - 4)} más
 													</Link>
 												</li>
 											)}
@@ -364,7 +413,7 @@ function DashboardPage() {
 					actions={
 						!!pendingRecs.length && (
 							<span className="rounded-full bg-secondary px-2 font-mono text-[11px] text-ink-2 tabular-nums">
-								{pendingRecs.length}
+								{number(pendingRecs.length)}
 							</span>
 						)
 					}
@@ -381,8 +430,9 @@ function DashboardPage() {
 					) : (
 						<>
 							<ul className="divide-y">
-								{(showAllRecs ? pendingRecs : pendingRecs.slice(0, 5)).map(
-									({ rec, level }) => (
+								{pendingRecs.slice(0, visibleRecs).map(({ rec, level }) => {
+									const due = dueText(rec);
+									return (
 										<li key={rec.id}>
 											<Link
 												to="/taller/vehiculos/$vehicleId"
@@ -391,30 +441,49 @@ function DashboardPage() {
 											>
 												<Plate value={rec.plate} />
 												<div className="min-w-0 flex-1">
-													<p className="truncate text-[13px] font-medium">
+													<p
+														className="truncate text-[13px] font-medium"
+														title={rec.description}
+													>
 														{rec.description}
 													</p>
-													<p className="truncate font-mono text-xs text-ink-3">
-														{dueText(rec)}
+													<p
+														className="truncate font-mono text-xs text-ink-3"
+														title={due}
+													>
+														{due}
 													</p>
 												</div>
-												<UrgencyBadge value={level} />
+												<span className="shrink-0">
+													<UrgencyBadge value={level} />
+												</span>
 											</Link>
 										</li>
-									),
-								)}
+									);
+								})}
 							</ul>
 							{pendingRecs.length > 5 && (
-								<div className="border-t px-4 py-2.5 sm:px-5">
-									<button
-										type="button"
-										onClick={() => setShowAllRecs((v) => !v)}
-										className="text-xs font-semibold text-seal hover:underline"
-									>
-										{showAllRecs
-											? "Mostrar menos"
-											: `Ver las ${pendingRecs.length} recomendaciones`}
-									</button>
+								<div className="flex flex-wrap items-center gap-4 border-t px-4 py-2.5 sm:px-5">
+									{visibleRecs < pendingRecs.length && (
+										<button
+											type="button"
+											onClick={() => setVisibleRecs((n) => n + 25)}
+											className="text-xs font-semibold text-seal hover:underline"
+										>
+											Ver más (
+											{number(Math.min(visibleRecs + 25, pendingRecs.length))}{" "}
+											de {number(pendingRecs.length)})
+										</button>
+									)}
+									{visibleRecs > 5 && (
+										<button
+											type="button"
+											onClick={() => setVisibleRecs(5)}
+											className="text-xs font-semibold text-ink-3 hover:text-foreground hover:underline"
+										>
+											Mostrar menos
+										</button>
+									)}
 								</div>
 							)}
 						</>
@@ -429,7 +498,7 @@ function DashboardPage() {
 						provisional.length > 5 ? (
 							<Button asChild variant="ghost" size="sm">
 								<Link to="/taller/vehiculos" search={{ estado: "provisional" }}>
-									Ver todos ({provisional.length})
+									Ver todos ({number(provisional.length)})
 									<ArrowRight className="size-3.5" />
 								</Link>
 							</Button>
@@ -447,29 +516,41 @@ function DashboardPage() {
 						/>
 					) : (
 						<ul className="divide-y">
-							{provisional.slice(0, 5).map((v) => (
-								<li key={v.id}>
-									<Link
-										to="/taller/vehiculos/$vehicleId"
-										params={{ vehicleId: v.id }}
-										className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
-									>
-										<Plate value={v.plate} />
-										<div className="min-w-0 flex-1">
-											<p className="truncate text-[13px] font-medium">
-												{v.make} {v.model} {v.year ?? ""}
-											</p>
-											<p className="truncate text-xs text-ink-3">
-												{v.customer?.full_name || "Sin cliente"}
-											</p>
-										</div>
-										<span className="inline-flex items-center gap-1 text-xs font-semibold text-seal">
-											<Mail className="size-3.5" />
-											Invitar
-										</span>
-									</Link>
-								</li>
-							))}
+							{provisional.slice(0, 5).map((v) => {
+								const vehicleTitle = [v.make, v.model, v.year]
+									.filter(Boolean)
+									.join(" ");
+								const customerName = v.customer?.full_name || "Sin cliente";
+								return (
+									<li key={v.id}>
+										<Link
+											to="/taller/vehiculos/$vehicleId"
+											params={{ vehicleId: v.id }}
+											className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
+										>
+											<Plate value={v.plate} />
+											<div className="min-w-0 flex-1">
+												<p
+													className="truncate text-[13px] font-medium"
+													title={vehicleTitle}
+												>
+													{vehicleTitle}
+												</p>
+												<p
+													className="truncate text-xs text-ink-3"
+													title={customerName}
+												>
+													{customerName}
+												</p>
+											</div>
+											<span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-seal">
+												<Mail className="size-3.5" />
+												Invitar
+											</span>
+										</Link>
+									</li>
+								);
+							})}
 						</ul>
 					)}
 				</SectionCard>

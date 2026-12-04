@@ -5,7 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, isNotFound, unwrap } from "@/lib/api";
-import { date, day, km } from "@/lib/format";
+import { date, day, km, number, plural } from "@/lib/format";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
 async function getReport(token: string) {
@@ -73,7 +73,7 @@ function PublicReport() {
 	const v = r.vehicle;
 	const s = r.stats;
 	const facts: [string, string][] = [
-		["Servicios", String(s.services)],
+		["Servicios", number(s.services)],
 		[
 			"Periodo",
 			s.first_performed_on && s.last_performed_on
@@ -83,9 +83,12 @@ function PublicReport() {
 		["Último kilometraje", km(s.latest_odometer_km)],
 		[
 			"En talleres",
-			`${s.workshop_records}${s.verified_records ? ` (${s.verified_records} verificados)` : ""}`,
+			`${number(s.workshop_records)}${s.verified_records ? ` (${number(s.verified_records)} ${plural(s.verified_records, "verificado", "verificados")})` : ""}`,
 		],
 	];
+	const odometerRows = r.odometer_readings
+		.slice(0, 24)
+		.map((o, i) => ({ ...o, key: `${o.read_at}-${o.km}-${i}` }));
 	return (
 		<main className="mx-auto max-w-2xl space-y-6 px-5 py-8 print:py-0">
 			<header className="flex flex-wrap items-start justify-between gap-4">
@@ -96,10 +99,10 @@ function PublicReport() {
 						</Link>{" "}
 						· HISTORIAL DEL VEHÍCULO
 					</p>
-					<h1 className="mt-3 break-words text-2xl font-bold">
+					<h1 className="mt-3 text-2xl font-bold wrap-anywhere">
 						{[v.make, v.model, v.year].filter(Boolean).join(" ")}
 					</h1>
-					<p className="font-mono text-sm text-ink-3">
+					<p className="font-mono text-sm text-ink-3 wrap-anywhere">
 						{v.plate || "Sin placa"}
 					</p>
 				</div>
@@ -119,14 +122,16 @@ function PublicReport() {
 						<Sparkles className="size-3.5" aria-hidden />
 						Resumen del historial (redactado con IA)
 					</p>
-					<p className="leading-relaxed">{r.summary}</p>
+					<p className="leading-relaxed wrap-anywhere">{r.summary}</p>
 				</Card>
 			) : null}
 			<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-line sm:grid-cols-4">
 				{facts.map(([label, value]) => (
-					<div key={label} className="bg-card px-3 py-3">
+					<div key={label} className="min-w-0 bg-card px-3 py-3">
 						<dt className="text-[11.5px] text-ink-3">{label}</dt>
-						<dd className="mt-0.5 text-sm font-semibold">{value}</dd>
+						<dd className="mt-0.5 text-sm font-semibold tabular-nums wrap-anywhere">
+							{value}
+						</dd>
 					</div>
 				))}
 			</dl>
@@ -134,24 +139,25 @@ function PublicReport() {
 				<h2 className="mb-4 font-semibold">Servicios</h2>
 				<HistoryTimeline records={r.records} />
 			</Card>
-			{r.odometer_readings.length ? (
+			{odometerRows.length ? (
 				<Card className="gap-0 rounded-lg p-5 shadow-none">
 					<h2 className="font-semibold">Lecturas de kilometraje</h2>
 					<ul className="mt-3 divide-y text-sm">
-						{r.odometer_readings.slice(0, 24).map((o) => (
-							<li
-								key={`${o.read_at}-${o.km}`}
-								className="flex justify-between py-1.5"
-							>
-								<span className="font-mono tabular-nums">{km(o.km)}</span>
-								<span className="text-ink-3">{date(o.read_at)}</span>
+						{odometerRows.map((o) => (
+							<li key={o.key} className="flex justify-between gap-3 py-1.5">
+								<span className="shrink-0 font-mono tabular-nums">
+									{km(o.km)}
+								</span>
+								<span className="text-ink-3 tabular-nums">
+									{date(o.read_at)}
+								</span>
 							</li>
 						))}
 					</ul>
 				</Card>
 			) : null}
 			<footer className="space-y-4">
-				<p className="flex items-start gap-1.5 text-xs text-ink-3">
+				<p className="flex items-start gap-1.5 text-xs text-ink-3 tabular-nums">
 					<BadgeCheck className="mt-px size-3.5 shrink-0" aria-hidden />
 					Compartido por el propietario desde Kilora el {date(r.created_at)}.
 					Muestra lo registrado por talleres y por el propietario; no incluye
@@ -159,7 +165,7 @@ function PublicReport() {
 					vehículo. Válido hasta el {date(r.expires_at)}.
 				</p>
 				<aside className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
-					<div className="space-y-1">
+					<div className="min-w-0 space-y-1">
 						<p className="text-sm font-semibold">
 							¿Compraste este vehículo? Continuá su historial gratis
 						</p>

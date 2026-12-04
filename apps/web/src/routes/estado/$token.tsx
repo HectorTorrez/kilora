@@ -122,17 +122,19 @@ function PublicOrderTracking() {
 					</Link>{" "}
 					· SEGUIMIENTO DE REPARACIÓN
 				</p>
-				<h1 className="break-words font-display text-3xl font-bold">
+				<h1 className="font-display text-3xl font-bold wrap-anywhere">
 					{data.vehicle.make} {data.vehicle.model}
 					{data.vehicle.year ? ` ${data.vehicle.year}` : ""}
 				</h1>
-				<p className="break-words text-sm text-ink-3">
-					{data.workshop_name} · {data.branch_name} · Orden #{data.number}
+				<p className="text-sm text-ink-3 tabular-nums wrap-anywhere">
+					{[data.workshop_name, data.branch_name, `Orden #${data.number}`]
+						.filter(Boolean)
+						.join(" · ")}
 				</p>
 			</header>
 			<Card className="gap-5 p-5 shadow-none sm:p-6">
 				<div className="flex flex-wrap items-start justify-between gap-3">
-					<div>
+					<div className="min-w-0">
 						<p className="text-xs text-ink-3">Estado actual</p>
 						<h2 className="mt-1 font-display text-2xl font-bold">
 							{data.status === "listo"
@@ -143,6 +145,7 @@ function PublicOrderTracking() {
 					<Button
 						type="button"
 						variant="outline"
+						className="shrink-0"
 						loading={query.isFetching}
 						disabled={query.isFetching}
 						onClick={() => query.refetch()}
@@ -168,7 +171,7 @@ function PublicOrderTracking() {
 						taller.
 					</p>
 				)}
-				<p className="text-xs text-ink-3">
+				<p className="text-xs text-ink-3 tabular-nums">
 					Última actualización del taller: {trackingDate(data.updated_at)}.
 				</p>
 				<output className="text-xs text-ink-3">
@@ -187,7 +190,7 @@ function PublicOrderTracking() {
 			</Card>
 			<Card className="gap-3 p-5 shadow-none sm:p-6">
 				<h2 className="font-display text-xl font-bold">Mensaje del taller</h2>
-				<p className="break-words text-sm leading-relaxed whitespace-pre-line">
+				<p className="text-sm leading-relaxed whitespace-pre-line wrap-anywhere">
 					{data.customer_update ||
 						"El taller todavía no publicó un mensaje. El estado de la reparación se muestra arriba."}
 				</p>
@@ -198,7 +201,7 @@ function PublicOrderTracking() {
 						<Clock className="size-5 text-seal" aria-hidden />
 						Entrega estimada
 					</h2>
-					<p className="text-lg font-medium">
+					<p className="text-lg font-medium tabular-nums">
 						{trackingDate(data.estimated_ready_at)}
 					</p>
 					<p className="text-xs text-ink-3">
@@ -229,7 +232,7 @@ function PublicOrderTracking() {
 					</div>
 				</Card>
 			)}
-			<footer className="space-y-2 text-xs text-ink-3">
+			<footer className="space-y-2 text-xs text-ink-3 tabular-nums">
 				<p>
 					Ingresó al taller el {trackingDate(data.received_at)}
 					{data.completed_at

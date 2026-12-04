@@ -62,7 +62,7 @@ export function QuoteOutcomePicker({
 			<span className="text-[13px] font-medium">
 				¿Qué respondió el cliente?
 			</span>
-			<fieldset className="inline-flex rounded-md border bg-card p-0.5">
+			<fieldset className="inline-flex max-w-full flex-wrap rounded-md border bg-card p-0.5">
 				<legend className="sr-only">Respuesta del cliente</legend>
 				{quoteOutcomeActions.map(([option, label]) => (
 					<button
@@ -72,7 +72,7 @@ export function QuoteOutcomePicker({
 						disabled={pending}
 						onClick={() => onChange(option)}
 						className={cn(
-							"rounded px-2.5 py-1 text-[12.5px] font-medium text-ink-3 hover:text-foreground disabled:opacity-60",
+							"rounded px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-ink-3 hover:text-foreground disabled:opacity-60",
 							value === option && outcomes[option].className,
 						)}
 					>

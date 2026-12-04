@@ -27,6 +27,7 @@ import {
 	TextField,
 } from "@/components/kilora/form-fields";
 import { emailField, nitLabel } from "@/components/kilora/form-schemas";
+import { ListPagination } from "@/components/kilora/list-pagination";
 import { EditWorkshopDialog } from "@/components/kilora/workshop-form";
 import {
 	DetailList,
@@ -47,18 +48,34 @@ import {
 import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkshopMutation } from "@/features/taller/mutation";
-import { useTallerContext, useWorkshopId } from "@/features/taller/session";
+import {
+	unlessFailed,
+	useTallerContext,
+	useWorkshopId,
+} from "@/features/taller/session";
 import {
 	adminActions,
 	membersQuery,
 	workshopQuery,
 } from "@/features/taller/team";
-import { date } from "@/lib/format";
+import { date, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Role = components["schemas"]["MemberInput"]["role"];
 
 export const Route = createFileRoute("/taller/configuracion")({
+	loader: async ({ context }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		const [workshop, members] = await Promise.all([
+			unlessFailed(
+				context.queryClient.ensureQueryData(workshopQuery(workshopID)),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(membersQuery(workshopID)),
+			),
+		]);
+		return { workshopID, workshop, members };
+	},
 	component: SettingsPage,
 });
 
@@ -94,7 +111,12 @@ const projection = [
 function SettingsPage() {
 	const workshopID = useWorkshopId();
 	const { me } = useTallerContext();
-	const { data, isLoading, error } = useQuery(workshopQuery(workshopID));
+	const initial = Route.useLoaderData();
+	const { data, isLoading, error } = useQuery({
+		...workshopQuery(workshopID),
+		initialData:
+			workshopID === initial.workshopID ? initial.workshop : undefined,
+	});
 	const isAdmin = data?.role === "admin";
 	const verified = data?.workshop.verified_at;
 	const [editing, setEditing] = useState(false);
@@ -137,7 +159,7 @@ function SettingsPage() {
 									<Building2 className="size-5" />
 								</span>
 								<DetailList
-									className="flex-1"
+									className="min-w-0 flex-1"
 									items={[
 										{ label: "Nombre comercial", value: data?.workshop.name },
 										{
@@ -150,9 +172,9 @@ function SettingsPage() {
 								/>
 							</div>
 							{verified ? (
-								<div className="flex items-center gap-3 rounded-md bg-seal-soft p-3 text-seal">
+								<div className="flex items-start gap-3 rounded-md bg-seal-soft p-3 text-seal">
 									<BadgeCheck className="size-5 shrink-0" />
-									<p className="text-[13px] leading-snug">
+									<p className="min-w-0 flex-1 text-[13px] leading-snug wrap-anywhere">
 										<strong className="font-semibold">Taller verificado</strong>
 										<span className="block opacity-80">
 											{date(verified)}
@@ -210,9 +232,11 @@ function SettingsPage() {
 										key={b.id}
 										className="flex items-center gap-3 px-4 py-3 text-[13px] sm:px-5"
 									>
-										<MapPin className="size-4 text-ink-3" />
-										<span className="flex-1 font-medium">{b.name}</span>
-										<span className="text-xs text-ink-3">
+										<MapPin className="size-4 shrink-0 text-ink-3" />
+										<span className="min-w-0 flex-1 font-medium wrap-anywhere">
+											{b.name}
+										</span>
+										<span className="shrink-0 text-xs whitespace-nowrap text-ink-3">
 											Tu rol: {role ? roleLabel[role] : "sin acceso"}
 										</span>
 									</li>
@@ -289,7 +313,7 @@ function SettingsPage() {
 							<li key={p.who} className="flex gap-3 px-4 py-3 sm:px-5">
 								<span
 									className={cn(
-										"h-fit w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-[11.5px] font-semibold",
+										"h-fit min-w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-[11.5px] font-semibold whitespace-nowrap",
 										p.tone,
 									)}
 								>
@@ -313,6 +337,8 @@ const memberSchema = z.object({
 	role: z.enum(["recepcion", "mecanico", "admin"]),
 });
 
+const MEMBERS_PAGE_SIZE = 25;
+
 function TeamCard({
 	workshopID,
 	isAdmin,
@@ -324,18 +350,32 @@ function TeamCard({
 	currentUserID: string;
 	branches: components["schemas"]["Branch"][];
 }) {
-	const { data = [], isLoading, error } = useQuery(membersQuery(workshopID));
+	const initial = Route.useLoaderData();
+	const {
+		data = [],
+		isLoading,
+		error,
+	} = useQuery({
+		...membersQuery(workshopID),
+		initialData:
+			workshopID === initial.workshopID ? initial.members : undefined,
+	});
 	const remove = useWorkshopMutation(
 		workshopID,
 		adminActions(workshopID).removeMember,
 	);
 	const [open, setOpen] = useState(false);
 	const [removing, setRemoving] = useState<Member | null>(null);
+	const [page, setPage] = useState(1);
 	const people = Object.values(
 		data.reduce<Record<string, Member[]>>((acc, m) => {
 			acc[m.user_id] = [...(acc[m.user_id] ?? []), m];
 			return acc;
 		}, {}),
+	);
+	const visiblePeople = people.slice(
+		(page - 1) * MEMBERS_PAGE_SIZE,
+		page * MEMBERS_PAGE_SIZE,
 	);
 
 	return (
@@ -359,68 +399,83 @@ function TeamCard({
 					<AlertDescription>{error.message}</AlertDescription>
 				</Alert>
 			) : (
-				<ul className="divide-y">
-					{people.map((memberships) => {
-						const m = memberships[0];
-						const self = m.user_id === currentUserID;
-						return (
-							<li
-								key={m.user_id}
-								className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5"
-							>
-								<span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[11px] font-semibold text-ink-2">
-									{m.full_name
-										.split(/\s+/)
-										.slice(0, 2)
-										.map((w) => w[0]?.toUpperCase())
-										.join("")}
-								</span>
-								<div className="min-w-0 flex-1">
-									<p className="truncate text-[13px] font-semibold">
-										{m.full_name}
-										{self && (
-											<span className="ml-1.5 font-normal text-ink-3">
-												(vos)
+				<>
+					<ul className="divide-y">
+						{visiblePeople.map((memberships) => {
+							const m = memberships[0];
+							const self = m.user_id === currentUserID;
+							return (
+								<li
+									key={m.user_id}
+									className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5"
+								>
+									<span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[11px] font-semibold text-ink-2">
+										{initials(m.full_name)}
+									</span>
+									<div className="min-w-0 flex-1">
+										<p className="flex items-center gap-1.5 text-[13px] font-semibold">
+											<span title={m.full_name} className="min-w-0 truncate">
+												{m.full_name}
 											</span>
-										)}
-									</p>
-									<p className="truncate text-xs text-ink-3">{m.email}</p>
-								</div>
-								<ul className="flex flex-wrap gap-1.5">
-									{memberships.map((ms) => (
-										<li
-											key={ms.id}
-											className="inline-flex items-center gap-1.5 rounded-full border py-0.5 pr-1 pl-2.5 text-xs"
-										>
-											<span className="text-ink-2">{ms.branch_name}</span>
-											<span
-												className={cn(
-													"rounded-full px-2 py-px text-[11px] font-semibold",
-													ms.role === "admin"
-														? "bg-seal-soft text-seal"
-														: "bg-secondary text-ink-2",
-												)}
-											>
-												{roleLabel[ms.role]}
-											</span>
-											{isAdmin && !self && (
-												<button
-													type="button"
-													className="grid size-7 place-items-center rounded-full text-ink-3 hover:bg-destructive/10 hover:text-destructive sm:size-6"
-													aria-label={`Quitar a ${ms.full_name} de ${ms.branch_name}`}
-													title={`Quitar de ${ms.branch_name}`}
-													onClick={() => setRemoving(ms)}
-												>
-													<X className="size-3.5" />
-												</button>
+											{self && (
+												<span className="shrink-0 font-normal text-ink-3">
+													(vos)
+												</span>
 											)}
-										</li>
-									))}
-								</ul>
-							</li>
-						);
-					})}
-				</ul>
+										</p>
+										<p title={m.email} className="truncate text-xs text-ink-3">
+											{m.email}
+										</p>
+									</div>
+									<ul className="flex max-w-full flex-wrap gap-1.5">
+										{memberships.map((ms) => (
+											<li
+												key={ms.id}
+												className="inline-flex max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-1 pl-2.5 text-xs"
+											>
+												<span
+													title={ms.branch_name}
+													className="min-w-0 truncate text-ink-2"
+												>
+													{ms.branch_name}
+												</span>
+												<span
+													className={cn(
+														"shrink-0 rounded-full px-2 py-px text-[11px] font-semibold whitespace-nowrap",
+														ms.role === "admin"
+															? "bg-seal-soft text-seal"
+															: "bg-secondary text-ink-2",
+													)}
+												>
+													{roleLabel[ms.role]}
+												</span>
+												{isAdmin && !self && (
+													<button
+														type="button"
+														className="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-destructive/10 hover:text-destructive sm:size-6"
+														aria-label={`Quitar a ${ms.full_name} de ${ms.branch_name}`}
+														title={`Quitar de ${ms.branch_name}`}
+														onClick={() => setRemoving(ms)}
+													>
+														<X className="size-3.5" />
+													</button>
+												)}
+											</li>
+										))}
+									</ul>
+								</li>
+							);
+						})}
+					</ul>
+					{people.length > MEMBERS_PAGE_SIZE && (
+						<ListPagination
+							page={page}
+							total={people.length}
+							pageSize={MEMBERS_PAGE_SIZE}
+							onPageChange={setPage}
+						/>
+					)}
+				</>
 			)}
 
 			<FormDialog
@@ -444,7 +499,7 @@ function TeamCard({
 			>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle>
+						<DialogTitle className="wrap-anywhere">
 							¿Quitar a {removing?.full_name} de {removing?.branch_name}?
 						</DialogTitle>
 						<DialogDescription>

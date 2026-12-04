@@ -15,7 +15,7 @@ import {
 	vehicleRecommendationsQuery,
 } from "@/features/taller/recommendations";
 import { categoryLabels } from "@/lib/domain";
-import { day, km } from "@/lib/format";
+import { day, km, number } from "@/lib/format";
 import { dueText, type Urgency, urgency } from "@/lib/recommendations";
 import { cn } from "@/lib/utils";
 import { FormDialog } from "./form-dialog";
@@ -189,22 +189,27 @@ function RecommendationForm({
 	);
 }
 
+const PENDING_STEP = 20;
+
 export function RecommendationsCard({
 	workshopID,
 	vehicleID,
 	workOrderID,
 	currentKm,
 	canWrite = true,
+	initialRecommendations,
 }: {
 	workshopID: string;
 	vehicleID: string;
 	workOrderID?: string;
 	currentKm?: number | null;
 	canWrite?: boolean;
+	initialRecommendations?: components["schemas"]["Recommendation"][];
 }) {
-	const { data = [], isLoading } = useQuery(
-		vehicleRecommendationsQuery(workshopID, vehicleID),
-	);
+	const { data = [], isLoading } = useQuery({
+		...vehicleRecommendationsQuery(workshopID, vehicleID),
+		initialData: initialRecommendations,
+	});
 	const resolve = useWorkshopMutation(
 		workshopID,
 		recommendationActions(workshopID).resolve,
@@ -214,11 +219,14 @@ export function RecommendationsCard({
 	const suggest = useWorkshopMutation(workshopID, actions.suggest);
 	const create = useWorkshopMutation(workshopID, actions.recommend);
 	const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
+	const [visiblePendingCount, setVisiblePendingCount] = useState(PENDING_STEP);
 	const drop = (category: string) =>
 		setSuggestions(
 			(list) => list?.filter((s) => s.category !== category) ?? null,
 		);
 	const pending = data.filter((r) => r.status === "pendiente");
+	const visiblePending = pending.slice(0, visiblePendingCount);
+	const hiddenPendingCount = pending.length - visiblePending.length;
 	const resolved = data.filter((r) => r.status !== "pendiente").slice(0, 3);
 
 	return (
@@ -255,14 +263,17 @@ export function RecommendationsCard({
 			{suggestions ? (
 				<div className="border-b bg-muted/40 px-4 py-3 sm:px-5">
 					<div className="flex items-center justify-between gap-2">
-						<p className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
-							<Sparkles className="size-3.5 text-primary" aria-hidden />
+						<p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-2">
+							<Sparkles
+								className="size-3.5 shrink-0 text-primary"
+								aria-hidden
+							/>
 							Sugerencias según el historial
 						</p>
 						<Button
 							variant="ghost"
 							size="icon"
-							className="size-7 text-ink-3"
+							className="size-7 shrink-0 text-ink-3"
 							aria-label="Cerrar sugerencias"
 							onClick={() => setSuggestions(null)}
 						>
@@ -282,7 +293,9 @@ export function RecommendationsCard({
 									className="flex items-start gap-3 rounded-md border bg-card p-2.5"
 								>
 									<div className="min-w-0 flex-1">
-										<p className="text-[13px] font-medium">{s.description}</p>
+										<p className="text-[13px] font-medium wrap-anywhere">
+											{s.description}
+										</p>
 										<p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
 											<UrgencyBadge value={s.overdue ? "vencida" : "proxima"} />
 											<span>
@@ -349,10 +362,12 @@ export function RecommendationsCard({
 				</p>
 			) : (
 				<ul className="divide-y">
-					{pending.map((r) => (
+					{visiblePending.map((r) => (
 						<li key={r.id} className="flex items-start gap-3 px-4 py-3 sm:px-5">
 							<div className="min-w-0 flex-1">
-								<p className="text-[13px] font-medium">{r.description}</p>
+								<p className="text-[13px] font-medium wrap-anywhere">
+									{r.description}
+								</p>
 								<p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
 									<UrgencyBadge value={urgency(r, currentKm)} />
 									<span>{dueText(r)}</span>
@@ -401,15 +416,34 @@ export function RecommendationsCard({
 							)}
 						</li>
 					))}
+					{hiddenPendingCount > 0 && (
+						<li className="px-4 py-2.5 text-center sm:px-5">
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								onClick={() =>
+									setVisiblePendingCount((count) => count + PENDING_STEP)
+								}
+							>
+								Ver más ({number(hiddenPendingCount)} pendientes)
+							</Button>
+						</li>
+					)}
 					{resolved.map((r) => (
 						<li
 							key={r.id}
 							className="flex items-center gap-3 px-4 py-2.5 text-xs text-ink-3 sm:px-5"
 						>
-							<span className="min-w-0 flex-1 truncate line-through">
+							<span
+								title={r.description}
+								className="min-w-0 flex-1 truncate line-through"
+							>
 								{r.description}
 							</span>
-							<span>{r.status === "hecha" ? "Hecha" : "Descartada"}</span>
+							<span className="shrink-0">
+								{r.status === "hecha" ? "Hecha" : "Descartada"}
+							</span>
 						</li>
 					))}
 				</ul>

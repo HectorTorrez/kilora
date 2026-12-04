@@ -110,21 +110,29 @@ function Page() {
 			) : (
 				<section className="mt-12 space-y-5">
 					<p className="text-sm text-seal">INVITACIÓN AL HISTORIAL</p>
-					<h1 className="font-display text-3xl font-bold">
+					<h1 className="font-display text-3xl font-bold wrap-anywhere">
 						{inv.workshop_name} te invita a Kilora
 					</h1>
 					{inv.workshop_verified_at && (
 						<p className="text-sm text-seal">✓ Taller verificado</p>
 					)}
 					<Card className="gap-0 p-5 shadow-none">
-						<p className="font-mono">{inv.vehicle?.plate || "Sin placa"}</p>
-						<p className="mt-2 text-xl font-bold">
+						<p className="font-mono wrap-anywhere">
+							{inv.vehicle?.plate || "Sin placa"}
+						</p>
+						<p className="mt-2 text-xl font-bold wrap-anywhere">
 							{inv.vehicle?.make} {inv.vehicle?.model} {inv.vehicle?.year}
 						</p>
-						<p className="mt-3 text-sm text-ink-3">
-							Para {inv.email_hint} · Vence{" "}
-							{inv.expires_at ? date(inv.expires_at) : "—"}
-						</p>
+						{(inv.email_hint || inv.expires_at) && (
+							<p className="mt-3 text-sm text-ink-3 tabular-nums wrap-anywhere">
+								{[
+									inv.email_hint ? `Para ${inv.email_hint}` : null,
+									inv.expires_at ? `Vence ${date(inv.expires_at)}` : null,
+								]
+									.filter(Boolean)
+									.join(" · ")}
+							</p>
+						)}
 					</Card>
 					{!me ? (
 						<div className="grid gap-3">
@@ -145,10 +153,10 @@ function Page() {
 								<Checkbox
 									checked={consent}
 									onCheckedChange={(checked) => setConsent(checked === true)}
-									className="mt-1"
+									className="mt-1 shrink-0"
 									aria-required={true}
 								/>
-								<span>
+								<span className="min-w-0 wrap-anywhere">
 									Autorizo que {inv.workshop_name} registre los servicios de
 									este vehículo en mi historial Kilora y acceda a la información
 									compartida con talleres vinculados.

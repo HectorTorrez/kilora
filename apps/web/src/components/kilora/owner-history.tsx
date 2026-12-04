@@ -79,12 +79,15 @@ export function OwnerHistory({
 				<h2 className="font-display text-xl font-bold sm:text-2xl">
 					Historial de servicios
 				</h2>
-				<output className="text-xs text-ink-3 sm:text-sm" aria-live="polite">
+				<output
+					className="text-xs text-ink-3 tabular-nums sm:text-sm"
+					aria-live="polite"
+				>
 					{history.isError
 						? "No se pudo actualizar la búsqueda"
 						: history.isFetching
 							? "Buscando servicios…"
-							: `${plural(total, "servicio", "servicios")}${active ? ` de ${h.unfiltered_total} registrados` : ""}`}
+							: `${plural(total, "servicio", "servicios")}${active ? ` de ${plural(h.unfiltered_total, "registrado", "registrados")}` : ""}`}
 				</output>
 			</div>
 			<OwnerHistoryFiltersForm
@@ -222,7 +225,7 @@ function OwnerHistoryRecord({
 						{day(r.performed_on)}
 						{r.odometer_km != null ? ` · ${formatKm(r.odometer_km)}` : ""}
 					</p>
-					<h3 className="mt-1 font-display text-lg leading-snug font-bold">
+					<h3 className="mt-1 font-display text-lg leading-snug font-bold wrap-anywhere">
 						{r.summary}
 					</h3>
 					<OwnerHistorySource record={r} />
@@ -241,7 +244,7 @@ function OwnerHistoryRecord({
 			<HistoryItems items={r.items} appearance="categorized" />
 
 			{r.workshop_notes && (
-				<p className="mt-3 rounded-md bg-muted/50 px-3 py-2 text-sm text-ink-2">
+				<p className="mt-3 rounded-md bg-muted/50 px-3 py-2 text-sm whitespace-pre-line text-ink-2 wrap-anywhere">
 					<span className="font-medium text-foreground">Notas del taller:</span>{" "}
 					{r.workshop_notes}
 				</p>
@@ -262,11 +265,13 @@ function OwnerHistoryRecord({
 						key={c.id}
 						className="mt-3 rounded-md border border-warn/25 bg-warn-soft/50 px-3 py-2 text-xs text-ink-2"
 					>
-						<p className="font-medium text-foreground">
+						<p className="font-medium text-foreground wrap-anywhere">
 							Corrección del {day(c.created_at)}: {c.reason}
 						</p>
 						{changes.length > 0 && (
-							<p className="mt-0.5 text-ink-3">{changes.join(" · ")}</p>
+							<p className="mt-0.5 text-ink-3 wrap-anywhere">
+								{changes.join(" · ")}
+							</p>
 						)}
 					</div>
 				);
@@ -387,7 +392,10 @@ function OwnerHistorySource({ record }: { record: HistoryRecord }) {
 	const externalWorkshop =
 		record.source === "propietario" &&
 		record.workshop_notes?.startsWith("Realizado en: ")
-			? record.workshop_notes.slice("Realizado en: ".length)
+			? record.workshop_notes
+					.slice("Realizado en: ".length)
+					.split(/\r?\n/)[0]
+					?.trim() || null
 			: null;
 	const sourceName =
 		record.workshop_name ||
@@ -395,10 +403,10 @@ function OwnerHistorySource({ record }: { record: HistoryRecord }) {
 		(record.source === "propietario" ? "Registro personal" : "Taller");
 	return (
 		<div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-			<span className="font-medium text-seal">{sourceName}</span>
+			<span className="font-medium text-seal wrap-anywhere">{sourceName}</span>
 			{record.workshop_verified_at && (
 				<span className="inline-flex items-center gap-1 font-medium text-seal">
-					<BadgeCheck className="size-3.5" aria-hidden />
+					<BadgeCheck className="size-3.5 shrink-0" aria-hidden />
 					Taller verificado
 				</span>
 			)}

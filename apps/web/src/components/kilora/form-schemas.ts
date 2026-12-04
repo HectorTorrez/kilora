@@ -14,7 +14,7 @@ export const optionalText = z
 export const personName = z
 	.string()
 	.trim()
-	.min(2, "Ingresá al menos 2 caracteres")
+	.min(1, "Ingresá el nombre")
 	.max(100, "Usá como máximo 100 caracteres")
 	.regex(
 		/^[\p{L}\p{M}]+\.?(?:[ ’'-][\p{L}\p{M}]+\.?)*$/u,

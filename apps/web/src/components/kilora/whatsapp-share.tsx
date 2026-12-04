@@ -6,9 +6,13 @@ import { Label } from "@/components/ui/label";
 import { PhoneNumberInput } from "./form-fields";
 
 function whatsAppToNumber(whatsAppURL: string, phone: string) {
-	const url = new URL(whatsAppURL);
-	url.pathname = `/${phone.replace(/\D/g, "")}`;
-	return url.toString();
+	try {
+		const url = new URL(whatsAppURL);
+		url.pathname = `/${phone.replace(/\D/g, "")}`;
+		return url.toString();
+	} catch {
+		return whatsAppURL;
+	}
 }
 
 export function WhatsAppShare({

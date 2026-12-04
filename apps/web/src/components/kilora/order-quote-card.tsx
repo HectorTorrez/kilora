@@ -18,7 +18,7 @@ import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { orderActions } from "@/features/taller/orders";
 import { api, unwrap } from "@/lib/api";
-import { date, money } from "@/lib/format";
+import { date, money, number, plural } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
 import { AIQuoteMessage, type Shared } from "./ai-quote-message";
 import {
@@ -181,7 +181,7 @@ export function OrderQuoteCard({
 										className="flex items-start justify-between gap-3 px-3 py-2.5 text-[13px]"
 									>
 										<div className="min-w-0 flex-1">
-											<p className="font-medium break-words">
+											<p className="font-medium wrap-anywhere">
 												{item.description}
 												{item.brand && (
 													<span className="ml-1 font-normal text-ink-3">
@@ -189,9 +189,9 @@ export function OrderQuoteCard({
 													</span>
 												)}
 											</p>
-											<p className="mt-0.5 text-xs text-ink-3">
+											<p className="mt-0.5 text-xs text-ink-3 tabular-nums">
 												{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"}{" "}
-												· {Number(item.quantity)} × {money(item.unit_price)}
+												· {number(item.quantity)} × {money(item.unit_price)}
 											</p>
 										</div>
 										<span className="shrink-0 font-mono tabular-nums">
@@ -238,6 +238,7 @@ export function OrderQuoteCard({
 						<div className="flex flex-wrap gap-2">
 							<Button
 								loading={quote.isPending}
+								loadingLabel="Guardando…"
 								disabled={quote.isPending || (!!order.quote && !isDirty)}
 								onClick={form.handleSubmit(({ items }) =>
 									quote.mutate(
@@ -251,7 +252,7 @@ export function OrderQuoteCard({
 									),
 								)}
 							>
-								{quote.isPending ? "Guardando…" : "Guardar cotización"}
+								Guardar cotización
 							</Button>
 							<Button
 								variant="outline"
@@ -345,15 +346,17 @@ export function OrderQuoteCard({
 							Se agregarán{" "}
 							{[
 								transferPlan.labor.length > 0 &&
-									`${transferPlan.labor.length} trabajo(s) de mano de obra`,
+									`${plural(transferPlan.labor.length, "trabajo", "trabajos")} de mano de obra`,
 								transferPlan.parts.length > 0 &&
-									`${transferPlan.parts.length} pieza(s)`,
+									plural(transferPlan.parts.length, "pieza", "piezas"),
 							]
 								.filter(Boolean)
 								.join(" y ")}{" "}
 							a la sección «Trabajos y piezas» de esta orden.
 							{transferPlan.skipped > 0
-								? ` Se omitirán ${transferPlan.skipped} ítem(s) que ya existen.`
+								? transferPlan.skipped === 1
+									? ` Se omitirá ${plural(1, "ítem", "ítems")} que ya existe.`
+									: ` Se omitirán ${plural(transferPlan.skipped, "ítem", "ítems")} que ya existen.`
 								: ""}
 						</DialogDescription>
 					</DialogHeader>
@@ -374,14 +377,14 @@ export function OrderQuoteCard({
 									onSuccess: ({ jobsAdded, partsAdded, skipped }) => {
 										setTransferOpen(false);
 										const added = [
-											jobsAdded > 0 && `${jobsAdded} trabajo(s)`,
-											partsAdded > 0 && `${partsAdded} pieza(s)`,
+											jobsAdded > 0 && plural(jobsAdded, "trabajo", "trabajos"),
+											partsAdded > 0 && plural(partsAdded, "pieza", "piezas"),
 										]
 											.filter(Boolean)
 											.join(" y ");
 										toast.success(
 											skipped > 0
-												? `Se pasaron ${added} (${skipped} ya existían).`
+												? `Se pasaron ${added} (${number(skipped)} ya existían).`
 												: `Se pasaron ${added} a la orden.`,
 										);
 									},
@@ -403,15 +406,15 @@ function QuoteComparison({
 	dl: NonNullable<S["WorkOrderDetail"]["quote_comparison"]>;
 }) {
 	return (
-		<dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border bg-line text-center">
+		<dl className="grid grid-cols-1 gap-px overflow-hidden rounded-md border bg-line text-center sm:grid-cols-3">
 			{[
 				["Cotizado", dl.quote_total],
 				["Cobrado", dl.charged_total],
 				["Diferencia", dl.difference],
 			].map(([label, value]) => (
-				<div key={label} className="bg-card px-2 py-2.5">
+				<div key={label} className="min-w-0 bg-card px-2 py-2.5">
 					<dt className="text-[11.5px] text-ink-3">{label}</dt>
-					<dd className="font-mono text-[13.5px] font-semibold tabular-nums">
+					<dd className="font-mono text-[13.5px] font-semibold tabular-nums wrap-anywhere">
 						{money(value || 0)}
 					</dd>
 				</div>

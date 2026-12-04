@@ -37,6 +37,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { createOrderAction } from "@/features/taller/orders";
 import {
+	unlessFailed,
 	useActiveBranch,
 	useTallerContext,
 	useWorkshopId,
@@ -49,6 +50,13 @@ export const Route = createFileRoute("/taller/ordenes/nueva")({
 	validateSearch: (search: Record<string, unknown>): { vehiculo?: string } => ({
 		vehiculo: typeof search.vehiculo === "string" ? search.vehiculo : undefined,
 	}),
+	loader: async ({ context }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		const vehicles = await unlessFailed(
+			context.queryClient.ensureQueryData(vehiclesQuery(workshopID)),
+		);
+		return { workshopID, vehicles };
+	},
 	component: NewOrderPage,
 });
 
@@ -90,9 +98,12 @@ function NewOrderPage() {
 		},
 	});
 	const { branch: branchID, reason, km } = form.watch();
+	const initial = Route.useLoaderData();
 	const { data, isLoading, error } = useQuery({
 		...vehiclesQuery(workshopID),
 		enabled: !!workshopID,
+		initialData:
+			workshopID === initial.workshopID ? initial.vehicles : undefined,
 	});
 	const create = useWorkshopMutation(
 		workshopID,

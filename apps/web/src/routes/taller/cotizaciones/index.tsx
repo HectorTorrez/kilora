@@ -41,7 +41,7 @@ import {
 	useWorkshopId,
 } from "@/features/taller/session";
 import { quoteOutcomeLabels } from "@/lib/domain";
-import { date, money, quoteCode, shortDate } from "@/lib/format";
+import { date, money, number, quoteCode, shortDate } from "@/lib/format";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
@@ -221,14 +221,14 @@ function QuotesPage() {
 						className={cn(
 							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
 							outcomes.length === 0
-								? "border-seal bg-seal-soft font-semibold text-seal"
+								? "border-seal bg-seal-soft text-seal"
 								: "bg-card text-ink-2 hover:bg-secondary",
 						)}
 					>
 						Todas
 						{totalCounts !== undefined && (
 							<span className="font-mono text-[11px] opacity-80 tabular-nums">
-								{totalCounts}
+								{number(totalCounts)}
 							</span>
 						)}
 					</button>
@@ -244,7 +244,7 @@ function QuotesPage() {
 								className={cn(
 									"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
 									active
-										? "border-seal bg-seal-soft font-semibold text-seal"
+										? "border-seal bg-seal-soft text-seal"
 										: "bg-card text-ink-2 hover:bg-secondary",
 								)}
 							>
@@ -253,7 +253,7 @@ function QuotesPage() {
 								/>
 								{quoteOutcomeLabels[value]}
 								<span className="font-mono text-[11px] opacity-80 tabular-nums">
-									{data?.counts[value] ?? 0}
+									{number(data?.counts[value] ?? 0)}
 								</span>
 							</button>
 						);
@@ -261,7 +261,7 @@ function QuotesPage() {
 				</div>
 				<ListToolbar>
 					<SearchInput
-						containerClassName="min-w-[220px] flex-1 sm:max-w-sm"
+						containerClassName="min-w-[220px] flex-1 basis-full sm:basis-0 sm:max-w-sm"
 						aria-label="Buscar cotizaciones"
 						placeholder="Buscar por número, cliente, placa o teléfono"
 						value={query}
@@ -334,13 +334,19 @@ function QuotesPage() {
 									className="pressable block space-y-2 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
 								>
 									<div className="flex items-center justify-between gap-2">
-										<span className="font-mono text-[13px] font-semibold text-seal">
+										<span className="shrink-0 font-mono text-[13px] font-semibold text-seal tabular-nums">
 											{quoteCode(row.number)}
 										</span>
-										<QuoteOutcomeBadge outcome={row.outcome} />
+										<QuoteOutcomeBadge
+											outcome={row.outcome}
+											className="shrink-0"
+										/>
 									</div>
 									<div className="flex items-baseline justify-between gap-3">
-										<p className="min-w-0 truncate text-[14px] font-semibold">
+										<p
+											className="min-w-0 truncate text-[14px] font-semibold"
+											title={row.customer_name || undefined}
+										>
 											{row.customer_name || <Missing>Sin nombre</Missing>}
 										</p>
 										<span className="shrink-0 font-mono text-[14px] font-semibold tabular-nums">
@@ -355,7 +361,10 @@ function QuotesPage() {
 													className="text-[11px]"
 												/>
 											)}
-											<span className="truncate">
+											<span
+												className="truncate"
+												title={vehicleName(row) || "Sin vehículo"}
+											>
 												{vehicleName(row) || "Sin vehículo"}
 											</span>
 										</span>
@@ -446,7 +455,10 @@ function QuotesPage() {
 												{quoteCode(row.number)}
 											</Link>
 										</TableCell>
-										<TableCell className="text-[13px] font-medium">
+										<TableCell
+											className="max-w-[220px] truncate text-[13px] font-medium"
+											title={row.customer_name || undefined}
+										>
 											{row.customer_name || <Missing>Sin nombre</Missing>}
 										</TableCell>
 										<TableCell>
@@ -454,7 +466,10 @@ function QuotesPage() {
 												{row.vehicle_plate && (
 													<Plate value={row.vehicle_plate} />
 												)}
-												<span className="text-[13px] text-ink-2">
+												<span
+													className="max-w-[220px] truncate text-[13px] text-ink-2"
+													title={vehicleName(row) || undefined}
+												>
 													{vehicleName(row) || <Missing>Sin vehículo</Missing>}
 												</span>
 											</div>
@@ -463,7 +478,7 @@ function QuotesPage() {
 											{money(row.total)}
 										</TableCell>
 										<TableCell
-											className="hidden text-right text-[12.5px] text-ink-3 lg:table-cell"
+											className="hidden text-right text-[12.5px] text-ink-3 tabular-nums lg:table-cell"
 											title={date(row.created_at)}
 										>
 											{shortDate(row.created_at)}

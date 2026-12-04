@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orderQuery } from "@/features/taller/orders";
 import { vehicleRecommendationsQuery } from "@/features/taller/recommendations";
-import { useWorkshopId } from "@/features/taller/session";
+import { unlessFailed, useWorkshopId } from "@/features/taller/session";
 import { workshopQuery } from "@/features/taller/team";
 import { historyQuery, vehicleQuery } from "@/features/taller/vehicles";
 import { categoryLabels } from "@/lib/domain";
@@ -21,6 +21,48 @@ import { dueText, urgency } from "@/lib/recommendations";
 
 export const Route = createFileRoute("/taller/ordenes/$orderId_/hoja")({
 	head: () => ({ meta: [{ title: "Hoja del mecánico · Kilora" }] }),
+	loader: async ({ context, params }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		const [order, workshop] = await Promise.all([
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					orderQuery(workshopID, params.orderId),
+				),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(workshopQuery(workshopID)),
+			),
+		]);
+		const vehicleID = order?.vehicle_id ?? "";
+		const [vehicle, history, recommendations] = vehicleID
+			? await Promise.all([
+					unlessFailed(
+						context.queryClient.ensureQueryData(
+							vehicleQuery(workshopID, vehicleID),
+						),
+					),
+					unlessFailed(
+						context.queryClient.ensureQueryData(
+							historyQuery(workshopID, vehicleID),
+						),
+					),
+					unlessFailed(
+						context.queryClient.ensureQueryData(
+							vehicleRecommendationsQuery(workshopID, vehicleID),
+						),
+					),
+				])
+			: [];
+		return {
+			workshopID,
+			vehicleID,
+			order,
+			workshop,
+			vehicle,
+			history,
+			recommendations,
+		};
+	},
 	component: MechanicSheet,
 });
 
@@ -31,23 +73,33 @@ export const Route = createFileRoute("/taller/ordenes/$orderId_/hoja")({
 function MechanicSheet() {
 	const { orderId } = Route.useParams();
 	const workshopID = useWorkshopId();
+	const initial = Route.useLoaderData();
+	const loaded = workshopID === initial.workshopID;
 	const order = useQuery({
 		...orderQuery(workshopID, orderId),
 		enabled: !!workshopID,
+		initialData: loaded ? initial.order : undefined,
 	});
 	const vehicleID = order.data?.vehicle_id ?? "";
+	const sameVehicle = loaded && vehicleID === initial.vehicleID;
 	const vehicle = useQuery({
 		...vehicleQuery(workshopID, vehicleID),
 		enabled: !!vehicleID,
+		initialData: sameVehicle ? initial.vehicle : undefined,
 	});
 	const history = useQuery({
 		...historyQuery(workshopID, vehicleID),
 		enabled: !!vehicleID,
+		initialData: sameVehicle ? initial.history : undefined,
 	});
-	const workshop = useQuery(workshopQuery(workshopID));
+	const workshop = useQuery({
+		...workshopQuery(workshopID),
+		initialData: loaded ? initial.workshop : undefined,
+	});
 	const recommendations = useQuery({
 		...vehicleRecommendationsQuery(workshopID, vehicleID),
 		enabled: !!vehicleID,
+		initialData: sameVehicle ? initial.recommendations : undefined,
 	});
 	const [orderUrl, setOrderUrl] = useState("");
 	useEffect(() => {
@@ -142,20 +194,22 @@ function MechanicSheet() {
 						<span className="font-mono">{phone(v.customer?.phone) || "—"}</span>
 					</Field>
 				</dl>
-				{qr && (
-					<figure className="text-center">
+				<figure className="text-center">
+					{qr ? (
 						<img
 							src={qr}
 							alt="QR para abrir la orden"
 							width="96"
 							height="96"
-							className="mx-auto"
+							className="mx-auto size-24"
 						/>
-						<figcaption className="mt-1 text-[10px] text-[#667180]">
-							Abrir la orden
-						</figcaption>
-					</figure>
-				)}
+					) : (
+						<div className="mx-auto size-24" aria-hidden="true" />
+					)}
+					<figcaption className="mt-1 text-[10px] text-[#667180]">
+						Abrir la orden
+					</figcaption>
+				</figure>
 			</section>
 
 			<section className="mt-6 rounded-md border-2 border-[#111827] p-4">
