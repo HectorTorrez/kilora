@@ -251,10 +251,37 @@
   }
 }
 
+@property --drawer-swipe-movement-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-swipe-movement-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-swipe-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --drawer-swipe-strength {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
 @layer components {
   .drawer-popup {
-    transform: translateY(var(--drawer-swipe-movement-y, 0px));
     transition: transform 500ms var(--ease-drawer);
+  }
+  .drawer-popup[data-swipe-direction="down"] {
+    transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  }
+  .drawer-popup[data-swipe-direction="left"] {
+    transform: translateX(var(--drawer-swipe-movement-x, 0px));
+    touch-action: pan-y;
   }
   .drawer-grip {
     touch-action: pan-x;
@@ -266,9 +293,13 @@
     transition-duration: 0ms;
     user-select: none;
   }
-  .drawer-popup[data-starting-style],
-  .drawer-popup[data-ending-style] {
+  .drawer-popup[data-swipe-direction="down"][data-starting-style],
+  .drawer-popup[data-swipe-direction="down"][data-ending-style] {
     transform: translateY(100%);
+  }
+  .drawer-popup[data-swipe-direction="left"][data-starting-style],
+  .drawer-popup[data-swipe-direction="left"][data-ending-style] {
+    transform: translateX(-100%);
   }
   .drawer-popup[data-ending-style] {
     transition-duration: calc(500ms * var(--drawer-swipe-strength, 1));
@@ -288,15 +319,39 @@
     .drawer-popup {
       transition: opacity 200ms var(--ease-out);
     }
-    .drawer-popup[data-starting-style],
-    .drawer-popup[data-ending-style] {
+    .drawer-popup[data-swipe-direction="down"][data-starting-style],
+    .drawer-popup[data-swipe-direction="down"][data-ending-style] {
       transform: translateY(var(--drawer-swipe-movement-y, 0px));
+      opacity: 0;
+    }
+    .drawer-popup[data-swipe-direction="left"][data-starting-style],
+    .drawer-popup[data-swipe-direction="left"][data-ending-style] {
+      transform: translateX(var(--drawer-swipe-movement-x, 0px));
       opacity: 0;
     }
     .drawer-backdrop {
       transition-duration: 200ms;
     }
   }
+}
+
+[data-slot="drawer-body"]:has([data-slot="form-actions"]) {
+  padding-bottom: 0;
+}
+[data-slot="drawer-body"] [data-slot="form-actions"] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex-flow: row wrap-reverse;
+  width: auto;
+  margin-inline: -1.25rem;
+  border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  background: var(--card);
+  padding: 0.75rem 1.25rem max(0.75rem, calc(1.25rem - env(safe-area-inset-bottom, 0px)));
+}
+[data-slot="drawer-body"] [data-slot="form-actions"] > * {
+  flex: 1 1 9rem;
+  min-height: 2.75rem;
 }
 
 @layer utilities {

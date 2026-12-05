@@ -23,6 +23,7 @@ import {
 	Sun,
 	UserRound,
 	Users,
+	X,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { type ReactNode, useEffect, useState } from "react";
@@ -49,6 +50,13 @@ import {
 import { TallerCommand } from "@/components/kilora/taller-command";
 import { Button } from "@/components/ui/button";
 import {
+	Drawer,
+	DrawerClose,
+	DrawerContent,
+	DrawerDescription,
+	DrawerTitle,
+} from "@/components/ui/drawer";
+import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
@@ -57,12 +65,6 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Form } from "@/components/ui/form";
-import {
-	Sheet,
-	SheetContent,
-	SheetDescription,
-	SheetTitle,
-} from "@/components/ui/sheet";
 import {
 	Tooltip,
 	TooltipContent,
@@ -324,18 +326,34 @@ export function AppShell({ children }: { children: ReactNode }) {
 				/>
 			</aside>
 
-			<Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-				<SheetContent
-					side="left"
-					className="w-[272px] max-w-[calc(100vw-2rem)] gap-0 p-0"
-				>
-					<SheetTitle className="sr-only">Navegación</SheetTitle>
-					<SheetDescription className="sr-only">
+			<Drawer
+				open={mobileOpen}
+				onOpenChange={setMobileOpen}
+				swipeDirection="left"
+			>
+				<DrawerContent side="left">
+					<DrawerTitle className="sr-only">Navegación</DrawerTitle>
+					<DrawerDescription className="sr-only">
 						Secciones del panel del taller
-					</SheetDescription>
-					<SidebarContent {...sidebarProps} />
-				</SheetContent>
-			</Sheet>
+					</DrawerDescription>
+					<DrawerClose
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								className="absolute top-3 right-2 z-10 size-11 text-ink-3"
+								aria-label="Cerrar menú"
+							/>
+						}
+					>
+						<X className="size-5" />
+					</DrawerClose>
+					<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+						<SidebarContent {...sidebarProps} />
+					</div>
+				</DrawerContent>
+			</Drawer>
 
 			<div className="flex min-w-0 flex-1 flex-col">
 				<header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur sm:px-4 lg:hidden print:hidden">
@@ -527,7 +545,7 @@ function SidebarContent({
 			{/* En el menú móvil, deja lugar al botón de cerrar de la hoja. */}
 			<div
 				className={cn(
-					"flex items-center gap-2 in-data-[slot=sheet-content]:pr-9",
+					"flex items-center gap-2 in-data-[slot=drawer-content]:pr-10",
 					collapsed ? "justify-center px-0" : "justify-between px-2",
 				)}
 			>

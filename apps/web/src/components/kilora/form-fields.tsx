@@ -591,6 +591,7 @@ export function FormActions({
 }) {
 	return (
 		<div
+			data-slot="form-actions"
 			className={cn(
 				"col-span-full flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
 				className,

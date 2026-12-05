@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { day, money, shortDate } from "@/lib/format";
 import type { SavedServiceDraft } from "@/lib/service-drafts";
 import { FormDialog } from "./form-dialog";
+import { FormActions } from "./form-fields";
 
 type Duplicate = components["schemas"]["DuplicateService"];
 export function ServiceDraftNotice({
@@ -151,7 +152,7 @@ export function DuplicateServiceDialog({
 			<p className="text-sm text-ink-3">
 				Si se trata de otro servicio, podés guardarlo de todos modos.
 			</p>
-			<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+			<FormActions>
 				<Button
 					type="button"
 					variant="outline"
@@ -168,7 +169,7 @@ export function DuplicateServiceDialog({
 				>
 					Guardar de todos modos
 				</Button>
-			</div>
+			</FormActions>
 		</FormDialog>
 	);
 }
