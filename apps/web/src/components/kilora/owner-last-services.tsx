@@ -43,11 +43,8 @@ export function OwnerLastServices({
 		<Card className="gap-3 py-4 shadow-none sm:py-5">
 			<CardHeader className="gap-1.5 px-4 sm:px-5">
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<h2 className="flex items-center gap-2 font-display text-lg font-bold sm:text-xl">
-						<History
-							className="size-4.5 shrink-0 text-seal sm:size-5"
-							aria-hidden
-						/>
+					<h2 className="flex items-center gap-2 font-display text-base font-bold">
+						<History className="size-4 shrink-0 text-seal" aria-hidden />
 						Últimos servicios por categoría
 					</h2>
 					{!plan.isPending && !plan.isError && otherItems.length > 0 && (

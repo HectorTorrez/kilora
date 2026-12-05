@@ -710,8 +710,8 @@ function Page() {
 						{spending && spending.priced_count > 0 && (
 							<Card className="gap-3 p-4 shadow-none sm:p-5">
 								<div className="flex flex-wrap items-center justify-between gap-2">
-									<h2 className="flex items-center gap-2 text-sm font-bold">
-										<Wallet className="size-4 text-seal" aria-hidden />
+									<h2 className="flex items-center gap-2 font-display text-base font-bold">
+										<Wallet className="size-4 shrink-0 text-seal" aria-hidden />
 										Resumen de gastos
 									</h2>
 									<span className="text-xs text-ink-3 tabular-nums">
@@ -776,8 +776,8 @@ function Page() {
 						)}
 					>
 						<Card className="gap-0 p-5 shadow-none">
-							<h2 className="flex items-center gap-2 text-sm font-bold">
-								<Store className="size-4 text-ink-3" aria-hidden />
+							<h2 className="flex items-center gap-2 font-display text-base font-bold">
+								<Store className="size-4 shrink-0 text-seal" aria-hidden />
 								Talleres vinculados
 							</h2>
 							{(v.workshops || []).length ? (
@@ -801,8 +801,8 @@ function Page() {
 						</Card>
 						<Card className="gap-0 p-5 shadow-none">
 							<div className="flex items-center justify-between gap-2">
-								<h2 className="flex items-center gap-2 text-sm font-bold">
-									<Gauge className="size-4 shrink-0 text-ink-3" aria-hidden />
+								<h2 className="flex items-center gap-2 font-display text-base font-bold">
+									<Gauge className="size-4 shrink-0 text-seal" aria-hidden />
 									Lecturas de kilometraje
 								</h2>
 								<Button

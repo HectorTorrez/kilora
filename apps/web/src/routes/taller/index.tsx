@@ -211,6 +211,7 @@ function DashboardPage() {
 								label="Órdenes abiertas"
 								value={number(open.length)}
 								hint={`${number(repairing.length)} en reparación`}
+								quiet={open.length === 0}
 								icon={ClipboardList}
 								tone="seal"
 							/>
@@ -224,6 +225,7 @@ function DashboardPage() {
 								label="Cotizaciones pendientes"
 								value={number(pendingQuotes.data?.total ?? 0)}
 								hint="Esperando respuesta del cliente"
+								quiet={!pendingQuotes.data?.total}
 								icon={FileText}
 							/>
 						</Link>
@@ -241,6 +243,7 @@ function DashboardPage() {
 										: "Ninguna vencida"
 								}
 								icon={Lightbulb}
+								quiet={pendingRecs.length === 0}
 								tone={overdue > 0 ? "warn" : "default"}
 							/>
 						</a>
@@ -250,6 +253,7 @@ function DashboardPage() {
 								label="Clientes por vincular"
 								value={number(provisional.length)}
 								hint={`de ${plural(vlist.length, "vehículo registrado", "vehículos registrados")}`}
+								quiet={provisional.length === 0}
 								icon={Car}
 							/>
 						</a>
@@ -423,6 +427,7 @@ function DashboardPage() {
 						<Skeleton className="m-5 h-24" />
 					) : !pendingRecs.length ? (
 						<EmptyState
+							compact
 							icon={Lightbulb}
 							title="Nada pendiente"
 							description="Registrá recomendaciones desde la orden o la ficha del vehículo."
@@ -510,6 +515,7 @@ function DashboardPage() {
 						<Skeleton className="m-5 h-32" />
 					) : !provisional.length ? (
 						<EmptyState
+							compact
 							icon={CheckCircle2}
 							title="Todo vinculado"
 							description="Cada vehículo tiene a su propietario invitado."

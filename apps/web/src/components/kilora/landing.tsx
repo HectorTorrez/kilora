@@ -27,7 +27,7 @@ import {
 	Wrench,
 	X,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
 	Sheet,
@@ -53,18 +53,56 @@ const NAV = [
 	{ href: "#preguntas", label: "Preguntas" },
 ];
 
+function useHeaderOverDarkBand() {
+	const [overDark, setOverDark] = useState(false);
+	useEffect(() => {
+		const bands = document.querySelectorAll("[data-header-tone='dark']");
+		if (bands.length === 0) return;
+		const headerMidline = 28;
+		let observer: IntersectionObserver | undefined;
+		const observe = () => {
+			observer?.disconnect();
+			const touching = new Set<Element>();
+			observer = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (entry.isIntersecting) touching.add(entry.target);
+						else touching.delete(entry.target);
+					}
+					setOverDark(touching.size > 0);
+				},
+				{
+					rootMargin: `-${headerMidline}px 0px -${Math.max(window.innerHeight - headerMidline - 1, 0)}px 0px`,
+				},
+			);
+			for (const band of bands) observer.observe(band);
+		};
+		observe();
+		window.addEventListener("resize", observe);
+		return () => {
+			window.removeEventListener("resize", observe);
+			observer?.disconnect();
+		};
+	}, []);
+	return overDark;
+}
+
 export function LandingHeader({ audience = "owner" }: AudienceProps) {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const workshop = audience === "workshop";
+	const overDark = useHeaderOverDarkBand();
 	return (
-		<header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/75">
+		<header
+			data-tone={overDark ? "dark" : "light"}
+			className="group/header sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md transition-[background-color,border-color,color] duration-200 ease-out supports-[backdrop-filter]:bg-background/75 data-[tone=dark]:border-white/10 data-[tone=dark]:bg-[#0f141a]/80 data-[tone=dark]:text-[#eef1f4] supports-[backdrop-filter]:data-[tone=dark]:bg-[#0f141a]/70"
+		>
 			<div className="frame flex h-14 items-center justify-between gap-4 px-5 md:px-8">
 				<div className="flex items-center gap-2">
 					<Button
 						type="button"
 						variant="ghost"
 						size="icon"
-						className="-ml-2 size-11 lg:hidden"
+						className="-ml-2 size-11 group-data-[tone=dark]/header:hover:bg-white/10 group-data-[tone=dark]/header:hover:text-white lg:hidden"
 						aria-label="Abrir navegación"
 						onClick={() => setMenuOpen(true)}
 					>
@@ -80,12 +118,12 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 					</a>
 				</div>
 				<nav aria-label="Secciones" className="hidden lg:block">
-					<ul className="flex items-center gap-7 font-mono text-[11px] uppercase tracking-widest text-ink-3">
+					<ul className="flex items-center gap-7 font-mono text-[11px] uppercase tracking-widest text-ink-3 transition-colors duration-200 group-data-[tone=dark]/header:text-white/55">
 						{NAV.map((item) => (
 							<li key={item.href}>
 								<a
 									href={item.href}
-									className="transition-colors hover:text-foreground"
+									className="transition-colors hover:text-foreground group-data-[tone=dark]/header:hover:text-white"
 								>
 									{item.label}
 								</a>
@@ -99,7 +137,7 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 						search={{
 							redirect: workshop ? "/taller" : undefined,
 						}}
-						className={`${buttonVariants({ variant: "ghost" })} px-3 sm:px-4`}
+						className={`${buttonVariants({ variant: "ghost" })} px-3 group-data-[tone=dark]/header:hover:bg-white/10 group-data-[tone=dark]/header:hover:text-white sm:px-4`}
 					>
 						Ingresar
 					</Link>
@@ -225,7 +263,7 @@ function Logo() {
 	return (
 		<svg
 			viewBox="0 0 24 24"
-			className="size-6 text-seal"
+			className="size-6 text-seal transition-colors duration-200 group-data-[tone=dark]/header:text-[#9cc3f0]"
 			aria-hidden="true"
 			focusable="false"
 		>
@@ -283,7 +321,7 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 							? "Administrá órdenes, plantillas de cotización y seguimiento en vivo por WhatsApp desde un solo lugar. Reducí llamadas repetidas, traé clientes de vuelta con recomendaciones y entregá un historial profesional."
 							: "Guardá servicios, repuestos, gastos y comprobantes en foto o PDF, recibí recordatorios de mantenimiento y compartí el historial con tu mecánico o al vender tu carro, aunque tu taller no use Kilora."}
 					</p>
-					<div className="mt-8 flex flex-wrap items-center gap-3">
+					<div className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
 						<Link
 							to="/registro"
 							search={{ redirect: workshop ? "/onboarding" : undefined }}
@@ -790,7 +828,7 @@ function SectionHead({
 	invert?: boolean;
 }) {
 	return (
-		<div className="grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
+		<div className="reveal grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
 			<p
 				className={`font-mono text-[11px] uppercase tracking-widest ${invert ? "text-background/60" : "text-ink-3"}`}
 			>
@@ -851,7 +889,7 @@ export function Problem({ audience = "owner" }: AudienceProps) {
 			];
 	return (
 		<section aria-labelledby="problema-title" className="border-b">
-			<div className="frame px-5 py-20 md:px-8 md:py-28">
+			<div className="frame px-5 py-16 md:px-8 md:py-28">
 				<SectionHead
 					index="01"
 					label="El problema"
@@ -866,7 +904,7 @@ export function Problem({ audience = "owner" }: AudienceProps) {
 						? "Reuní clientes, vehículos, cotizaciones, seguimiento y trabajos para que todo tu equipo trabaje sobre el mismo registro, con permisos claros por sucursal."
 						: "Entre recibos de papel, chats y lo que recordás, es difícil llevar el control de tu carro. Kilora reúne tus servicios, comprobantes y próximos mantenimientos en un solo lugar."}
 				</SectionHead>
-				<ul className="mt-14 grid border-t md:grid-cols-3 lg:ml-[15rem]">
+				<ul className="reveal mt-14 grid border-t md:grid-cols-3 lg:ml-[15rem]">
 					{items.map((it, i) => (
 						<li
 							key={it.k}
@@ -937,7 +975,7 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 			aria-labelledby="como-title"
 			className="scroll-mt-20 border-b"
 		>
-			<div className="frame px-5 py-20 md:px-8 md:py-28">
+			<div className="frame px-5 py-16 md:px-8 md:py-28">
 				<SectionHead
 					index="02"
 					label="Cómo funciona"
@@ -948,7 +986,7 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 							: "El historial de tu carro empieza con vos."
 					}
 				/>
-				<ol className="mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-3">
+				<ol className="reveal mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-3">
 					{steps.map((s, i) => (
 						<li key={s.title} className="flex flex-col bg-card p-6 md:p-8">
 							<div className="flex items-center justify-between">
@@ -1059,7 +1097,7 @@ export function Features({ audience = "owner" }: AudienceProps) {
 			aria-labelledby="funciones-title"
 			className="scroll-mt-20 border-b bg-surface"
 		>
-			<div className="frame px-5 py-20 md:px-8 md:py-28">
+			<div className="frame px-5 py-16 md:px-8 md:py-28">
 				<SectionHead
 					index="03"
 					label="Qué incluye"
@@ -1074,7 +1112,7 @@ export function Features({ audience = "owner" }: AudienceProps) {
 						? "Herramientas diseñadas para talleres independientes en El Salvador: desde la cotización inicial hasta el seguimiento y el regreso del cliente."
 						: "Más que una carpeta de recibos: recordatorios, mapa visual de piezas y enlaces seguros para tu mecánico o comprador."}
 				</SectionHead>
-				<ul className="mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-2 lg:grid-cols-3">
+				<ul className="reveal mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-2 lg:grid-cols-3">
 					{features.map((feature) => (
 						<li key={feature.title} className="bg-card p-6 md:p-8">
 							<div className="flex items-center justify-between gap-4">
@@ -1133,10 +1171,11 @@ export function TwoLayers({ audience = "owner" }: AudienceProps) {
 	return (
 		<section
 			id="dos-capas"
+			data-header-tone="dark"
 			aria-labelledby="capas-title"
 			className="dark-band scroll-mt-20 border-b bg-foreground text-background"
 		>
-			<div className="frame px-5 py-20 md:px-8 md:py-28">
+			<div className="frame px-5 py-16 md:px-8 md:py-28">
 				<SectionHead
 					index="04"
 					label="Privacidad por diseño"
@@ -1148,7 +1187,7 @@ export function TwoLayers({ audience = "owner" }: AudienceProps) {
 						? "Compartí con el propietario los trabajos realizados y lo cobrado. Tus costos internos y notas del mecánico quedan privados. Otro taller vinculado solo recibe el contexto de mantenimiento, sin tus precios ni la identidad de tu taller."
 						: "Consultá tus servicios y lo que pagaste. Otro taller vinculado puede conocer los trabajos anteriores sin ver tus pagos ni notas. Los comprobantes que agregás vos son privados y no se incluyen en el reporte para venta."}
 				</SectionHead>
-				<div className="mt-14 overflow-x-auto lg:ml-[15rem]">
+				<div className="reveal mt-14 overflow-x-auto lg:ml-[15rem]">
 					<table className="w-full border-collapse text-left">
 						<caption className="sr-only">
 							Qué ve cada persona en un registro del historial
@@ -1260,35 +1299,31 @@ export function LocalTrust({ audience = "owner" }: AudienceProps) {
 			aria-labelledby="confianza-sv-title"
 			className="border-b bg-surface"
 		>
-			<div className="frame px-5 py-16 md:px-8 md:py-20">
-				<div className="flex flex-wrap items-end justify-between gap-4">
-					<div>
-						<p className="font-mono text-[11px] uppercase tracking-widest text-seal">
-							Pensado para El Salvador
-						</p>
-						<h2
-							id="confianza-sv-title"
-							className="mt-2 font-display text-2xl font-bold tracking-[-0.02em] md:text-3xl"
-						>
-							{workshop
-								? "Diseñado para cómo trabajan los talleres acá."
-								: "Diseñado para cuidar tu carro sin complicaciones."}
-						</h2>
-					</div>
-					<p className="font-mono text-xs text-ink-3">
-						USD · WhatsApp · Navegador web
-					</p>
-				</div>
-				<ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+			<div className="frame px-5 py-20 md:px-8 md:py-24">
+				<SectionHead
+					index="05"
+					label="Pensado para El Salvador"
+					id="confianza-sv-title"
+					title={
+						workshop
+							? "Diseñado para cómo trabajan los talleres acá."
+							: "Diseñado para cuidar tu carro sin complicaciones."
+					}
+				/>
+				<ul className="reveal mt-12 grid gap-px overflow-hidden rounded-lg border bg-line sm:grid-cols-2 lg:ml-[15rem]">
 					{items.map((item) => (
-						<li key={item.title} className="rounded-lg border bg-card p-5">
-							<item.icon className="size-5 text-seal" aria-hidden="true" />
-							<h3 className="mt-4 font-display text-base font-bold">
-								{item.title}
-							</h3>
-							<p className="mt-1.5 text-sm leading-relaxed text-ink-2">
-								{item.body}
-							</p>
+						<li key={item.title} className="flex gap-4 bg-card p-6">
+							<span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-seal-soft text-seal">
+								<item.icon className="size-4" aria-hidden="true" />
+							</span>
+							<div>
+								<h3 className="font-display text-base font-bold">
+									{item.title}
+								</h3>
+								<p className="mt-1.5 text-sm leading-relaxed text-pretty text-ink-2">
+									{item.body}
+								</p>
+							</div>
 						</li>
 					))}
 				</ul>
@@ -1310,9 +1345,9 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 			aria-labelledby="precios-title"
 			className="scroll-mt-20 border-b"
 		>
-			<div className="frame px-5 py-20 md:px-8 md:py-28">
+			<div className="frame px-5 py-16 md:px-8 md:py-28">
 				<SectionHead
-					index="05"
+					index="06"
 					label="Planes del servicio"
 					id="precios-title"
 					title={
@@ -1559,9 +1594,9 @@ export function FaqSection({ audience = "owner" }: AudienceProps) {
 			aria-labelledby="faq-title"
 			className="scroll-mt-20 border-b"
 		>
-			<div className="frame px-5 py-20 md:px-8 md:py-28">
+			<div className="frame px-5 py-16 md:px-8 md:py-28">
 				<SectionHead
-					index="06"
+					index="07"
 					label="Preguntas frecuentes"
 					id="faq-title"
 					title={
@@ -1601,7 +1636,7 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 			className="relative overflow-hidden border-b"
 		>
 			<div className="grid-bg pointer-events-none absolute inset-0" />
-			<div className="frame relative px-5 py-24 text-center md:px-8 md:py-32">
+			<div className="frame relative px-5 py-20 text-center md:px-8 md:py-28">
 				<p className="eyebrow justify-center">Empezá hoy</p>
 				<h2
 					id="cta-title"
@@ -1614,7 +1649,7 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 							: "Conservá su historia."}
 					</span>
 				</h2>
-				<div className="mt-10 flex flex-wrap justify-center gap-3">
+				<div className="mx-auto mt-10 grid max-w-sm gap-3 sm:flex sm:max-w-none sm:flex-wrap sm:justify-center">
 					<Link
 						to="/registro"
 						search={{ redirect: workshop ? "/onboarding" : undefined }}
@@ -1649,6 +1684,11 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 						</a>
 					)}
 				</div>
+				<p className="mt-6 font-mono text-xs text-ink-3">
+					{workshop
+						? "Piloto gratis ($0 USD) · Sin tarjeta · Soporte directo en El Salvador"
+						: "Gratis para propietarios · Sin tarjeta · Probá la demo en 1 clic"}
+				</p>
 			</div>
 		</section>
 	);

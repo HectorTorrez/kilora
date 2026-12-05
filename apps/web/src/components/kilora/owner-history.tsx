@@ -272,14 +272,14 @@ function OwnerHistoryRecord({
 				);
 			})}
 
-			<div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+			<div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
 				<ServiceExplanation
 					vehicleID={vehicleID}
 					recordID={r.id}
 					corrections={r.corrections?.length ?? 0}
 					summary={r.summary}
 					performedOn={day(r.performed_on)}
-					className="-ml-2 h-9 touch-manipulation px-2.5 text-seal"
+					className="mt-0 -ml-2 h-9 touch-manipulation px-2.5 text-seal"
 				/>
 				{canCorrect && (
 					<Button

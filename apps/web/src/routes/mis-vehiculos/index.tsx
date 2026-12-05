@@ -2,6 +2,7 @@ import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
+	ArrowRight,
 	Car,
 	ChevronRight,
 	Gauge,
@@ -239,7 +240,10 @@ function Page() {
 						className="w-full shrink-0 sm:w-auto"
 						asChild
 					>
-						<Link to="/onboarding">Registrar mi taller →</Link>
+						<Link to="/onboarding">
+							Registrar mi taller
+							<ArrowRight className="size-4" aria-hidden="true" />
+						</Link>
 					</Button>
 				</section>
 			)}
@@ -286,25 +290,34 @@ function VehicleCard({ vehicle }: { vehicle: OwnerVehicle }) {
 				<h2 className="mt-3 font-display text-lg leading-tight font-bold wrap-anywhere sm:text-xl">
 					{vehicle.make} {vehicle.model}
 				</h2>
-				<div className="mt-3 flex-1 rounded-lg bg-muted/60 px-3 py-2.5">
-					<p className="flex items-center justify-between gap-2 text-[11px] font-medium text-ink-3">
-						<span className="flex items-center gap-1.5">
-							<Wrench className="size-3 shrink-0" aria-hidden="true" />
-							<span>Último servicio</span>
-						</span>
-						{serviceDate && (
-							<span className="shrink-0 font-mono text-[10.5px] tabular-nums">
-								{serviceDate}
+				{vehicle.last_service ? (
+					<div className="mt-3 flex-1 rounded-lg bg-muted/60 px-3 py-2.5">
+						<p className="flex items-center justify-between gap-2 text-[11px] font-medium text-ink-3">
+							<span className="flex items-center gap-1.5">
+								<Wrench className="size-3 shrink-0" aria-hidden="true" />
+								<span>Último servicio</span>
 							</span>
-						)}
-					</p>
-					<p
-						className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground wrap-anywhere"
-						title={service}
-					>
-						{service}
-					</p>
-				</div>
+							{serviceDate && (
+								<span className="shrink-0 font-mono text-[10.5px] tabular-nums">
+									{serviceDate}
+								</span>
+							)}
+						</p>
+						<p
+							className="mt-1 line-clamp-2 text-sm leading-snug font-medium text-foreground wrap-anywhere"
+							title={service}
+						>
+							{service}
+						</p>
+					</div>
+				) : (
+					<div className="mt-3 flex flex-1 items-center gap-2.5 rounded-lg border border-dashed border-seal/30 bg-seal-soft/40 px-3 py-2.5 text-seal dark:border-primary/30 dark:bg-accent/40 dark:text-primary">
+						<Plus className="size-4 shrink-0" aria-hidden="true" />
+						<p className="text-sm leading-snug font-medium">
+							Agregá su primer servicio
+						</p>
+					</div>
+				)}
 				<Separator className="my-3.5" />
 				<div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
 					<Stat

@@ -2,7 +2,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bell, BellOff, CalendarClock, Mail, Settings2 } from "lucide-react";
+import {
+	Bell,
+	BellOff,
+	CalendarClock,
+	ChevronDown,
+	Mail,
+	Settings2,
+} from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -83,8 +90,8 @@ export function OwnerMaintenanceCard({
 	return (
 		<Card className="gap-4 py-5 shadow-none">
 			<CardHeader className="gap-1.5 px-5">
-				<h2 className="flex items-center gap-2 font-display text-lg font-bold sm:text-xl">
-					<CalendarClock className="size-5 text-seal" aria-hidden />
+				<h2 className="flex items-center gap-2 font-display text-base font-bold">
+					<CalendarClock className="size-4 shrink-0 text-seal" aria-hidden />
 					Próximo mantenimiento
 				</h2>
 				<p className="text-xs leading-relaxed text-ink-3 sm:text-sm sm:text-ink-2">
@@ -143,9 +150,13 @@ export function OwnerMaintenanceCard({
 					</ul>
 				)}
 				{remaining.length > 0 && (
-					<details className="rounded-lg border px-3">
-						<summary className="cursor-pointer py-2.5 text-sm font-medium">
+					<details className="group rounded-lg border px-3">
+						<summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
 							Ver el resto del plan ({remaining.length}) y ajustar intervalos
+							<ChevronDown
+								className="size-4 shrink-0 text-ink-3 transition-transform duration-200 ease-out group-open:rotate-180"
+								aria-hidden
+							/>
 						</summary>
 						<ul className="divide-y border-t">
 							{remaining.map((item) => (

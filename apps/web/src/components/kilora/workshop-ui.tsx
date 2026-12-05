@@ -1,6 +1,12 @@
 import type { components } from "@kilora/contracts";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Copy, type LucideIcon } from "lucide-react";
+import {
+	ArrowLeft,
+	ArrowUpRight,
+	Check,
+	Copy,
+	type LucideIcon,
+} from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -280,12 +286,32 @@ export function EmptyState({
 	title,
 	description,
 	action,
+	compact = false,
 }: {
 	icon: LucideIcon;
 	title: string;
 	description?: string;
 	action?: ReactNode;
+	compact?: boolean;
 }) {
+	if (compact) {
+		return (
+			<div className="flex items-start gap-3 px-4 py-5 sm:px-5">
+				<div className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-ink-3">
+					<Icon className="size-4" aria-hidden="true" />
+				</div>
+				<div className="min-w-0 pt-0.5">
+					<p className="text-sm font-semibold">{title}</p>
+					{description && (
+						<p className="mt-0.5 text-[13px] leading-relaxed text-pretty text-ink-3">
+							{description}
+						</p>
+					)}
+					{action && <div className="mt-3">{action}</div>}
+				</div>
+			</div>
+		);
+	}
 	return (
 		<div className="flex flex-col items-center px-6 py-14 text-center sm:py-16">
 			<div className="grid size-11 place-items-center rounded-full bg-secondary text-ink-3">
@@ -309,6 +335,7 @@ export function StatCard({
 	icon: Icon,
 	tone = "default",
 	interactive = false,
+	quiet = false,
 }: {
 	label: string;
 	value: ReactNode;
@@ -317,20 +344,25 @@ export function StatCard({
 	tone?: "default" | "warn" | "ok" | "seal";
 	/** Si va envuelta en un link: muestra el hover. */
 	interactive?: boolean;
+	quiet?: boolean;
 }) {
 	return (
 		<Card
 			className={cn(
-				"h-full gap-0 p-4 shadow-none sm:p-5",
+				"relative h-full gap-0 p-4 shadow-none sm:p-5",
 				interactive &&
-					"transition-colors group-hover:border-seal/40 group-hover:bg-seal-soft/30 group-focus-visible:ring-2 group-focus-visible:ring-ring",
+					"transition-colors duration-150 group-hover:border-seal/40 group-hover:bg-seal-soft/30 group-focus-visible:ring-2 group-focus-visible:ring-ring",
 			)}
 		>
-			<div className="flex items-center justify-between gap-2">
-				<p className="text-[12.5px] font-medium text-ink-3">{label}</p>
+			<div className="flex items-start justify-between gap-2">
+				<p className="text-[12.5px] leading-snug font-medium text-ink-3">
+					{label}
+				</p>
 				<span
 					className={cn(
-						"grid size-7 shrink-0 place-items-center rounded-md",
+						"grid size-7 shrink-0 place-items-center rounded-md max-sm:hidden",
+						interactive &&
+							"transition-opacity duration-150 group-hover:opacity-0",
 						tone === "warn" && "bg-warn-soft text-warn",
 						tone === "ok" && "bg-ok-soft text-ok",
 						tone === "seal" && "bg-seal-soft text-seal",
@@ -339,8 +371,19 @@ export function StatCard({
 				>
 					<Icon className="size-3.5" aria-hidden="true" />
 				</span>
+				{interactive && (
+					<ArrowUpRight
+						className="absolute top-5 right-5 size-4 text-seal opacity-0 transition-[opacity,translate] duration-150 ease-out -translate-x-0.5 translate-y-0.5 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100 max-sm:hidden"
+						aria-hidden="true"
+					/>
+				)}
 			</div>
-			<p className="mt-3 font-display text-3xl font-bold tabular-nums">
+			<p
+				className={cn(
+					"mt-3 font-display text-3xl font-bold tabular-nums",
+					quiet && "text-ink-3/70",
+				)}
+			>
 				{value}
 			</p>
 			{hint && <p className="mt-1 text-xs text-ink-3">{hint}</p>}

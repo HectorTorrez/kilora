@@ -421,6 +421,15 @@
   .faq[open] > p {
     animation: soft-fade 220ms var(--ease-out) both;
   }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        animation: reveal-up linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 40%;
+      }
+    }
+  }
 }
 
 .car-map {
@@ -433,6 +442,13 @@
 @keyframes soft-fade {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
 }
 
