@@ -27,7 +27,7 @@ import {
 	Wrench,
 	X,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
 	Sheet,
@@ -43,6 +43,7 @@ import {
 	LANDING_PAGES,
 	type LandingAudience,
 } from "@/lib/site";
+import { usePreviewSwapMotion } from "./use-landing-motion";
 
 type AudienceProps = { audience?: LandingAudience };
 
@@ -296,10 +297,13 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 			aria-labelledby="hero-title"
 			className="relative overflow-hidden border-b"
 		>
-			<div className="grid-bg pointer-events-none absolute inset-0" />
+			<div
+				data-motion="grid-parallax"
+				className="grid-bg pointer-events-none absolute inset-0"
+			/>
 			<div className="frame relative grid gap-12 px-5 pt-14 pb-18 md:px-8 lg:grid-cols-[1.08fr_1fr] lg:items-center lg:gap-10 lg:pt-20 lg:pb-24">
-				<div className="enter">
-					<p className="eyebrow">
+				<div>
+					<p data-motion="hero-item" className="eyebrow">
 						<span className="inline-block size-1.5 rounded-full bg-seal" />
 						{workshop
 							? "Servicio para talleres · El Salvador"
@@ -307,6 +311,7 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 					</p>
 					<h1
 						id="hero-title"
+						data-motion="hero-item"
 						className="mt-6 font-display text-[2.5rem] leading-[1.03] font-bold tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4.25rem]"
 					>
 						{workshop
@@ -316,12 +321,18 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 							{workshop ? "Tus clientes, informados." : "siempre con vos."}
 						</span>
 					</h1>
-					<p className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-ink-2">
+					<p
+						data-motion="hero-item"
+						className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-ink-2"
+					>
 						{workshop
 							? "Administrá órdenes, plantillas de cotización y seguimiento en vivo por WhatsApp desde un solo lugar. Reducí llamadas repetidas, traé clientes de vuelta con recomendaciones y entregá un historial profesional."
 							: "Guardá servicios, repuestos, gastos y comprobantes en foto o PDF, recibí recordatorios de mantenimiento y compartí el historial con tu mecánico o al vender tu carro, aunque tu taller no use Kilora."}
 					</p>
-					<div className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+					<div
+						data-motion="hero-item"
+						className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-center"
+					>
 						<Link
 							to="/registro"
 							search={{ redirect: workshop ? "/onboarding" : undefined }}
@@ -339,13 +350,16 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 							Explorar demo interactiva
 						</Link>
 					</div>
-					<p className="mt-5 font-mono text-xs text-ink-3">
+					<p
+						data-motion="hero-item"
+						className="mt-5 font-mono text-xs text-ink-3"
+					>
 						{workshop
 							? "Piloto gratis ($0 USD) · Sin tarjeta · Soporte directo en El Salvador"
 							: "Gratis para propietarios · Sin tarjeta · Probá la demo en 1 clic"}
 					</p>
 				</div>
-				<div className="enter [animation-delay:120ms]" data-nosnippet>
+				<div data-motion="hero-card" data-nosnippet>
 					{workshop ? <WorkshopOrderPreview /> : <HistoryCard />}
 				</div>
 			</div>
@@ -358,8 +372,12 @@ type WorkshopPreviewTab = "orden" | "seguimiento" | "cotizacion";
 
 function WorkshopOrderPreview() {
 	const [tab, setTab] = useState<WorkshopPreviewTab>("orden");
+	const previewRef = useRef<HTMLElement>(null);
+	usePreviewSwapMotion(previewRef, tab);
+
 	return (
 		<figure
+			ref={previewRef}
 			className="relative"
 			aria-label="Vista previa interactiva de Kilora para talleres"
 		>
@@ -381,7 +399,10 @@ function WorkshopOrderPreview() {
 							</span>
 						</p>
 					</div>
-					<span className="shrink-0 rounded-full bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn">
+					<span
+						data-motion="swap-badge"
+						className="shrink-0 rounded-full bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn"
+					>
 						{tab === "cotizacion" ? "Enviada" : "En reparación"}
 					</span>
 				</div>
@@ -428,8 +449,9 @@ function WorkshopOrderPreview() {
 
 				<div className="space-y-4 p-5" aria-live="polite">
 					{tab === "orden" && (
-						<div className="fade-swap space-y-4">
+						<div className="space-y-4">
 							<ol
+								data-motion="swap-item"
 								className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4"
 								aria-label="Estados de la orden"
 							>
@@ -444,7 +466,10 @@ function WorkshopOrderPreview() {
 									),
 								)}
 							</ol>
-							<ul className="divide-y rounded-md border px-4 text-sm">
+							<ul
+								data-motion="swap-item"
+								className="divide-y rounded-md border px-4 text-sm"
+							>
 								{[
 									["Cambio de aceite sintético 5W-30 + filtro", "$48.00"],
 									["Juego de pastillas delanteras · Brembo", "$65.00"],
@@ -467,7 +492,10 @@ function WorkshopOrderPreview() {
 									</li>
 								))}
 							</ul>
-							<div className="flex items-start gap-2.5 rounded-md bg-muted p-3.5 text-xs">
+							<div
+								data-motion="swap-item"
+								className="flex items-start gap-2.5 rounded-md bg-muted p-3.5 text-xs"
+							>
 								<Lock
 									className="mt-0.5 size-3.5 shrink-0 text-ink-3"
 									aria-hidden="true"
@@ -484,8 +512,11 @@ function WorkshopOrderPreview() {
 					)}
 
 					{tab === "seguimiento" && (
-						<div className="fade-swap space-y-4">
-							<div className="rounded-md border bg-background/60 p-4">
+						<div className="space-y-4">
+							<div
+								data-motion="swap-item"
+								className="rounded-md border bg-background/60 p-4"
+							>
 								<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
 									<span className="font-mono uppercase tracking-wider">
 										Mensaje del taller
@@ -501,7 +532,10 @@ function WorkshopOrderPreview() {
 									por la tarde.»
 								</p>
 							</div>
-							<div className="grid grid-cols-2 gap-2.5 text-xs">
+							<div
+								data-motion="swap-item"
+								className="grid grid-cols-2 gap-2.5 text-xs"
+							>
 								<div className="rounded-md border p-3">
 									<p className="text-ink-3">Qué ve el cliente</p>
 									<p className="mt-1 font-medium">
@@ -515,7 +549,10 @@ function WorkshopOrderPreview() {
 									</p>
 								</div>
 							</div>
-							<p className="flex items-center gap-2 text-xs text-ink-3">
+							<p
+								data-motion="swap-item"
+								className="flex items-center gap-2 text-xs text-ink-3"
+							>
 								<MessageCircle
 									className="size-3.5 shrink-0 text-seal"
 									aria-hidden="true"
@@ -527,15 +564,21 @@ function WorkshopOrderPreview() {
 					)}
 
 					{tab === "cotizacion" && (
-						<div className="fade-swap space-y-4">
-							<div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-seal-soft/60 px-3.5 py-2.5 text-xs text-seal">
+						<div className="space-y-4">
+							<div
+								data-motion="swap-item"
+								className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-seal-soft/60 px-3.5 py-2.5 text-xs text-seal"
+							>
 								<span className="inline-flex items-center gap-1.5 font-medium">
 									<LayoutTemplate className="size-3.5" aria-hidden="true" />
 									Armada desde plantilla «Servicio 5,000 km»
 								</span>
 								<span className="font-mono">Válida 15 días</span>
 							</div>
-							<ul className="divide-y rounded-md border px-4 text-sm">
+							<ul
+								data-motion="swap-item"
+								className="divide-y rounded-md border px-4 text-sm"
+							>
 								{[
 									["Aceite 5W-30 sintético (4 qt)", "$36.00"],
 									["Filtro de aceite original", "$12.00"],
@@ -552,7 +595,10 @@ function WorkshopOrderPreview() {
 									</li>
 								))}
 							</ul>
-							<div className="flex items-center justify-between rounded-md bg-secondary/60 px-4 py-2.5">
+							<div
+								data-motion="swap-item"
+								className="flex items-center justify-between rounded-md bg-secondary/60 px-4 py-2.5"
+							>
 								<span className="text-xs font-medium text-ink-2">
 									Total estimado · lista para WhatsApp o impresión
 								</span>
@@ -564,7 +610,10 @@ function WorkshopOrderPreview() {
 					)}
 				</div>
 			</div>
-			<figcaption className="mt-4 flex items-start gap-2 font-mono text-xs leading-relaxed text-ink-3">
+			<figcaption
+				data-motion="swap-badge"
+				className="mt-4 flex items-start gap-2 font-mono text-xs leading-relaxed text-ink-3"
+			>
 				<BadgeCheck
 					className="mt-0.5 size-3.5 shrink-0 text-seal"
 					aria-hidden="true"
@@ -616,9 +665,11 @@ const RECORDS = [
 
 function HistoryCard() {
 	const [viewer, setViewer] = useState<Viewer>("propietario");
+	const cardRef = useRef<HTMLElement>(null);
+	usePreviewSwapMotion(cardRef, viewer);
 	const blind = viewer === "taller";
 	return (
-		<figure className="relative">
+		<figure ref={cardRef} className="relative">
 			<Corners />
 			<div className="relative rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)]">
 				<div className="flex items-center justify-between gap-4 border-b px-5 py-4">
@@ -638,7 +689,14 @@ function HistoryCard() {
 							Kilometraje
 						</p>
 						<p className="mt-1 font-mono text-lg font-semibold whitespace-nowrap tabular-nums">
-							84 210<span className="ml-1 text-xs text-ink-3">km</span>
+							<span
+								data-motion="odometer"
+								data-start="78400"
+								data-target="84210"
+							>
+								84 210
+							</span>
+							<span className="ml-1 text-xs text-ink-3">km</span>
 						</p>
 					</div>
 				</div>
@@ -735,7 +793,10 @@ function HistoryCard() {
 					))}
 				</ol>
 			</div>
-			<figcaption className="mt-4 flex items-start gap-2 font-mono text-xs leading-relaxed text-ink-3">
+			<figcaption
+				data-motion="swap-badge"
+				className="mt-4 flex items-start gap-2 font-mono text-xs leading-relaxed text-ink-3"
+			>
 				<EyeOff className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
 				{blind
 					? "Otro taller ve qué se hizo, cuándo y con qué kilometraje. Nada más."
@@ -746,9 +807,12 @@ function HistoryCard() {
 }
 
 function Field({ hidden, children }: { hidden: boolean; children: ReactNode }) {
-	if (!hidden) return <span className="fade-swap">{children}</span>;
+	if (!hidden) return <span data-motion="swap-item">{children}</span>;
 	return (
-		<span className="inline-flex items-center gap-1.5 text-ink-3">
+		<span
+			data-motion="swap-item"
+			className="inline-flex items-center gap-1.5 text-ink-3"
+		>
 			<span
 				aria-hidden="true"
 				className="redacted inline-block h-2.5 w-20 rounded-sm"
@@ -764,10 +828,22 @@ function Corners() {
 			aria-hidden="true"
 			className="pointer-events-none absolute -inset-3 hidden sm:block"
 		>
-			<span className="absolute top-0 left-0 size-3 border-t border-l border-ink-3/60" />
-			<span className="absolute top-0 right-0 size-3 border-t border-r border-ink-3/60" />
-			<span className="absolute bottom-0 left-0 size-3 border-b border-l border-ink-3/60" />
-			<span className="absolute right-0 bottom-0 size-3 border-r border-b border-ink-3/60" />
+			<span
+				data-motion="hero-corner"
+				className="absolute top-0 left-0 size-3 border-t border-l border-ink-3/60"
+			/>
+			<span
+				data-motion="hero-corner"
+				className="absolute top-0 right-0 size-3 border-t border-r border-ink-3/60"
+			/>
+			<span
+				data-motion="hero-corner"
+				className="absolute bottom-0 left-0 size-3 border-b border-l border-ink-3/60"
+			/>
+			<span
+				data-motion="hero-corner"
+				className="absolute right-0 bottom-0 size-3 border-r border-b border-ink-3/60"
+			/>
 		</div>
 	);
 }
@@ -794,6 +870,7 @@ function SpecStrip({ audience = "owner" }: AudienceProps) {
 				{specs.map((s, i) => (
 					<div
 						key={s.label}
+						data-motion="hero-spec"
 						className={`px-5 py-6 md:px-8 ${i % 2 === 1 ? "border-l" : ""} ${i > 1 ? "border-t md:border-t-0" : ""} ${i === 2 ? "md:border-l" : ""}`}
 					>
 						<dt className="sr-only">{s.label}</dt>
@@ -828,8 +905,12 @@ function SectionHead({
 	invert?: boolean;
 }) {
 	return (
-		<div className="reveal grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
+		<div
+			data-motion="section-head"
+			className="grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10"
+		>
 			<p
+				data-motion="section-head-item"
 				className={`font-mono text-[11px] uppercase tracking-widest ${invert ? "text-background/60" : "text-ink-3"}`}
 			>
 				<span className={invert ? "text-background" : "text-seal"}>
@@ -840,12 +921,14 @@ function SectionHead({
 			<div>
 				<h2
 					id={id}
+					data-motion="section-head-item"
 					className="max-w-3xl font-display text-3xl leading-[1.08] font-bold tracking-[-0.02em] text-balance md:text-5xl"
 				>
 					{title}
 				</h2>
 				{children && (
 					<p
+						data-motion="section-head-item"
 						className={`mt-5 max-w-2xl text-lg leading-relaxed text-pretty ${invert ? "text-background/70" : "text-ink-2"}`}
 					>
 						{children}
@@ -904,10 +987,14 @@ export function Problem({ audience = "owner" }: AudienceProps) {
 						? "Reuní clientes, vehículos, cotizaciones, seguimiento y trabajos para que todo tu equipo trabaje sobre el mismo registro, con permisos claros por sucursal."
 						: "Entre recibos de papel, chats y lo que recordás, es difícil llevar el control de tu carro. Kilora reúne tus servicios, comprobantes y próximos mantenimientos en un solo lugar."}
 				</SectionHead>
-				<ul className="reveal mt-14 grid border-t md:grid-cols-3 lg:ml-[15rem]">
+				<ul
+					data-motion="stagger-group"
+					className="mt-14 grid border-t md:grid-cols-3 lg:ml-[15rem]"
+				>
 					{items.map((it, i) => (
 						<li
 							key={it.k}
+							data-motion="stagger-item"
 							className={`border-b py-6 md:border-b-0 md:py-8 ${i > 0 ? "md:border-l md:pl-6" : ""} ${i < 2 ? "md:pr-6" : ""}`}
 						>
 							<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
@@ -986,9 +1073,16 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 							: "El historial de tu carro empieza con vos."
 					}
 				/>
-				<ol className="reveal mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-3">
+				<ol
+					data-motion="stagger-group"
+					className="mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-3"
+				>
 					{steps.map((s, i) => (
-						<li key={s.title} className="flex flex-col bg-card p-6 md:p-8">
+						<li
+							key={s.title}
+							data-motion="stagger-item"
+							className="flex flex-col bg-card p-6 md:p-8"
+						>
 							<div className="flex items-center justify-between">
 								<span className="flex size-10 items-center justify-center rounded-md border bg-seal-soft text-seal">
 									<s.icon className="size-5" aria-hidden="true" />
@@ -1112,9 +1206,16 @@ export function Features({ audience = "owner" }: AudienceProps) {
 						? "Herramientas diseñadas para talleres independientes en El Salvador: desde la cotización inicial hasta el seguimiento y el regreso del cliente."
 						: "Más que una carpeta de recibos: recordatorios, mapa visual de piezas y enlaces seguros para tu mecánico o comprador."}
 				</SectionHead>
-				<ul className="reveal mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-2 lg:grid-cols-3">
+				<ul
+					data-motion="stagger-group"
+					className="mt-14 grid gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-2 lg:grid-cols-3"
+				>
 					{features.map((feature) => (
-						<li key={feature.title} className="bg-card p-6 md:p-8">
+						<li
+							key={feature.title}
+							data-motion="stagger-item"
+							className="bg-card p-6 md:p-8"
+						>
 							<div className="flex items-center justify-between gap-4">
 								<feature.icon
 									className="size-5 shrink-0 text-seal"
@@ -1131,7 +1232,10 @@ export function Features({ audience = "owner" }: AudienceProps) {
 						</li>
 					))}
 				</ul>
-				<div className="mt-6 flex flex-col gap-4 rounded-lg border bg-seal-soft p-6 dark:bg-accent sm:flex-row sm:items-start md:p-8">
+				<div
+					data-motion="rise"
+					className="mt-6 flex flex-col gap-4 rounded-lg border bg-seal-soft p-6 dark:bg-accent sm:flex-row sm:items-start md:p-8"
+				>
 					<Sparkles
 						className="size-5 shrink-0 text-seal dark:text-primary"
 						aria-hidden="true"
@@ -1187,7 +1291,10 @@ export function TwoLayers({ audience = "owner" }: AudienceProps) {
 						? "Compartí con el propietario los trabajos realizados y lo cobrado. Tus costos internos y notas del mecánico quedan privados. Otro taller vinculado solo recibe el contexto de mantenimiento, sin tus precios ni la identidad de tu taller."
 						: "Consultá tus servicios y lo que pagaste. Otro taller vinculado puede conocer los trabajos anteriores sin ver tus pagos ni notas. Los comprobantes que agregás vos son privados y no se incluyen en el reporte para venta."}
 				</SectionHead>
-				<div className="reveal mt-14 overflow-x-auto lg:ml-[15rem]">
+				<div
+					data-motion="table-rows"
+					className="mt-14 overflow-x-auto lg:ml-[15rem]"
+				>
 					<table className="w-full border-collapse text-left">
 						<caption className="sr-only">
 							Qué ve cada persona en un registro del historial
@@ -1310,9 +1417,16 @@ export function LocalTrust({ audience = "owner" }: AudienceProps) {
 							: "Diseñado para cuidar tu carro sin complicaciones."
 					}
 				/>
-				<ul className="reveal mt-12 grid gap-px overflow-hidden rounded-lg border bg-line sm:grid-cols-2 lg:ml-[15rem]">
+				<ul
+					data-motion="stagger-group"
+					className="mt-12 grid gap-px overflow-hidden rounded-lg border bg-line sm:grid-cols-2 lg:ml-[15rem]"
+				>
 					{items.map((item) => (
-						<li key={item.title} className="flex gap-4 bg-card p-6">
+						<li
+							key={item.title}
+							data-motion="stagger-item"
+							className="flex gap-4 bg-card p-6"
+						>
 							<span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-seal-soft text-seal">
 								<item.icon className="size-4" aria-hidden="true" />
 							</span>
@@ -1362,8 +1476,14 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 				</SectionHead>
 
 				{workshop ? (
-					<div className="mt-14 grid gap-6 lg:ml-[15rem] lg:grid-cols-2">
-						<div className="flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8">
+					<div
+						data-motion="stagger-group"
+						className="mt-14 grid gap-6 lg:ml-[15rem] lg:grid-cols-2"
+					>
+						<div
+							data-motion="stagger-item"
+							className="flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8"
+						>
 							<div className="flex items-center justify-between gap-3">
 								<p className="font-mono text-[11px] uppercase tracking-widest text-seal">
 									Taller independiente · Piloto
@@ -1410,7 +1530,10 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 							</Link>
 						</div>
 
-						<div className="flex flex-col rounded-lg border bg-card p-6 md:p-8">
+						<div
+							data-motion="stagger-item"
+							className="flex flex-col rounded-lg border bg-card p-6 md:p-8"
+						>
 							<div className="flex items-center justify-between gap-3">
 								<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
 									Multi-sucursal y acompañamiento
@@ -1465,8 +1588,14 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 						</div>
 					</div>
 				) : (
-					<div className="mt-14 grid gap-6 lg:ml-[15rem] lg:grid-cols-[1.2fr_1fr]">
-						<div className="flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8">
+					<div
+						data-motion="stagger-group"
+						className="mt-14 grid gap-6 lg:ml-[15rem] lg:grid-cols-[1.2fr_1fr]"
+					>
+						<div
+							data-motion="stagger-item"
+							className="flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8"
+						>
 							<div className="flex items-center justify-between gap-3">
 								<p className="font-mono text-[11px] uppercase tracking-widest text-seal">
 									Plan Propietario
@@ -1512,7 +1641,10 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 							</Link>
 						</div>
 
-						<div className="flex flex-col justify-between rounded-lg border bg-surface/70 p-6 md:p-8">
+						<div
+							data-motion="stagger-item"
+							className="flex flex-col justify-between rounded-lg border bg-surface/70 p-6 md:p-8"
+						>
 							<div>
 								<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
 									¿Por qué es gratis?
@@ -1558,7 +1690,10 @@ export function OtherAudience({ audience = "owner" }: AudienceProps) {
 			aria-labelledby="otra-experiencia-title"
 			className="border-b bg-surface"
 		>
-			<div className="frame flex flex-col gap-5 px-5 py-10 sm:flex-row sm:items-center sm:justify-between md:px-8">
+			<div
+				data-motion="rise"
+				className="frame flex flex-col gap-5 px-5 py-10 sm:flex-row sm:items-center sm:justify-between md:px-8"
+			>
 				<div>
 					<h2
 						id="otra-experiencia-title"
@@ -1605,9 +1740,16 @@ export function FaqSection({ audience = "owner" }: AudienceProps) {
 							: "Preguntas sobre el historial de tu carro."
 					}
 				/>
-				<div className="mt-14 border-t lg:ml-[15rem]">
+				<div
+					data-motion="stagger-group"
+					className="mt-14 border-t lg:ml-[15rem]"
+				>
 					{faqs.map((f) => (
-						<details key={f.q} className="faq group border-b">
+						<details
+							key={f.q}
+							data-motion="stagger-item"
+							className="faq group border-b"
+						>
 							<summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-lg font-semibold [&::-webkit-details-marker]:hidden">
 								<h3>{f.q}</h3>
 								<Plus
@@ -1635,8 +1777,14 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 			aria-labelledby="cta-title"
 			className="relative overflow-hidden border-b"
 		>
-			<div className="grid-bg pointer-events-none absolute inset-0" />
-			<div className="frame relative px-5 py-20 text-center md:px-8 md:py-28">
+			<div
+				data-motion="grid-parallax"
+				className="grid-bg pointer-events-none absolute inset-0"
+			/>
+			<div
+				data-motion="rise"
+				className="frame relative px-5 py-20 text-center md:px-8 md:py-28"
+			>
 				<p className="eyebrow justify-center">Empezá hoy</p>
 				<h2
 					id="cta-title"

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { LandingAudience } from "@/lib/site";
 import {
 	AudienceBar,
@@ -14,10 +15,14 @@ import {
 	ServicePlans,
 	TwoLayers,
 } from "./landing";
+import { useLandingMotion } from "./use-landing-motion";
 
 export function LandingPage({ audience }: { audience: LandingAudience }) {
+	const pageRef = useRef<HTMLDivElement>(null);
+	useLandingMotion(pageRef, audience);
+
 	return (
-		<div className="min-h-dvh bg-background">
+		<div ref={pageRef} className="min-h-dvh bg-background">
 			<a
 				href="#contenido"
 				className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:shadow"
