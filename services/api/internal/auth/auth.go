@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strings"
+	"testing"
 	"time"
 
 	"golang.org/x/crypto/argon2"
@@ -20,12 +21,24 @@ const (
 
 	MinPasswordLength = 8
 
-	argonMemoryKiB = 64 * 1024
-	argonTime      = 3
-	argonThreads   = 2
 	argonKeyLength = 32
 	saltLength     = 16
 )
+
+var (
+	argonMemoryKiB uint32 = 64 * 1024
+	argonTime      uint32 = 3
+	argonThreads   uint8  = 2
+)
+
+func UseFastHashForTesting() {
+	if !testing.Testing() {
+		panic("UseFastHashForTesting solo puede ejecutarse en pruebas")
+	}
+	argonMemoryKiB = 64
+	argonTime = 1
+	argonThreads = 1
+}
 
 const (
 	DemoEmailDomain   = "demo.kilora.app"

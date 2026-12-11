@@ -15,11 +15,31 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"kilora/api/internal/auth"
 	"kilora/api/internal/database/sqlc"
 	"kilora/api/internal/notifications"
 )
 
 const testOrigin = "http://localhost:3300"
+
+var sharedTestDB *pgxpool.Pool
+
+func TestMain(m *testing.M) {
+	auth.UseFastHashForTesting()
+	if url := os.Getenv("TEST_DATABASE_URL"); url != "" {
+		pool, err := pgxpool.New(context.Background(), url)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		sharedTestDB = pool
+	}
+	code := m.Run()
+	if sharedTestDB != nil {
+		sharedTestDB.Close()
+	}
+	os.Exit(code)
+}
 
 type testAPI struct {
 	t    *testing.T
@@ -33,19 +53,13 @@ func newTestAPI(t *testing.T) *testAPI { return newTestAPIWithWhatsApp(t, notifi
 
 func newTestAPIWithWhatsApp(t *testing.T, whatsapp notifications.Config) *testAPI {
 	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
+	if sharedTestDB == nil {
 		t.Skip("TEST_DATABASE_URL no definida")
 	}
-	db, err := pgxpool.New(context.Background(), url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
 	mail := &fakeMailer{}
-	srv := httptest.NewServer(NewRouter(Deps{WhatsApp: whatsapp, DB: db, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), WebOrigin: testOrigin, Mailer: mail}))
+	srv := httptest.NewServer(NewRouter(Deps{WhatsApp: whatsapp, DB: sharedTestDB, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), WebOrigin: testOrigin, Mailer: mail}))
 	t.Cleanup(srv.Close)
-	return &testAPI{t: t, db: db, q: sqlc.New(db), srv: srv, mail: mail}
+	return &testAPI{t: t, db: sharedTestDB, q: sqlc.New(sharedTestDB), srv: srv, mail: mail}
 }
 
 func (a *testAPI) client() *http.Client {

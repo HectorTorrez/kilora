@@ -1,15 +1,16 @@
 FROM node:24-alpine AS build
+RUN corepack enable
 WORKDIR /app
-RUN npm install --global pnpm@11.23.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --filter web...
 COPY apps/web apps/web
 COPY packages/contracts packages/contracts
 ARG VITE_SITE_URL
 ENV VITE_SITE_URL=$VITE_SITE_URL VITE_API_URL=""
-RUN pnpm build
+RUN pnpm --filter web build
 
 FROM node:24-alpine
 WORKDIR /app

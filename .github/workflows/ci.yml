@@ -1,0 +1,293 @@
+name: CI & Deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      demo_mode:
+        description: Public demo access in Dokploy
+        type: choice
+        default: unchanged
+        options:
+          - unchanged
+          - 'true'
+          - 'false'
+      rebuild:
+        description: Rebuild and push Docker images
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'deploy-production' || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PREFIX: ghcr.io/hectortorrez
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      api: ${{ steps.filter.outputs.api }}
+      deploy_cfg: ${{ steps.filter.outputs.deploy_cfg }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          fetch-depth: 0
+      - id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.demo_mode }}" != "unchanged" ] && [ "${{ inputs.rebuild }}" != "true" ]; then
+              echo "web=false" >> "$GITHUB_OUTPUT"
+              echo "api=false" >> "$GITHUB_OUTPUT"
+              echo "deploy_cfg=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "web=true" >> "$GITHUB_OUTPUT"
+              echo "api=true" >> "$GITHUB_OUTPUT"
+              echo "deploy_cfg=false" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+          fi
+
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+            echo "api=true" >> "$GITHUB_OUTPUT"
+            echo "deploy_cfg=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CHANGED=$(git diff --name-only "$BASE" HEAD)
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          has_match() {
+            echo "$CHANGED" | grep -Eq "$1" && echo "true" || echo "false"
+          }
+
+          echo "web=$(has_match '^(apps/web/|packages/contracts/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.dockerignore$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "api=$(has_match '^(services/api/|db/migrations/|go\.work(\.sum)?$|packages/contracts/openapi\.yaml$|\.dockerignore$|\.github/workflows/ci\.yml$)')" >> "$GITHUB_OUTPUT"
+          echo "deploy_cfg=$(has_match '^(compose\.production\.yaml$|deploy/|scripts/production/)')" >> "$GITHUB_OUTPUT"
+
+  web:
+    name: Web
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm contracts:check
+      - run: pnpm check
+      - run: pnpm --filter web test:drafts
+      - name: Build web
+        env:
+          VITE_SITE_URL: ${{ vars.SITE_URL || 'https://kilora.dev' }}
+          VITE_API_URL: ''
+        run: pnpm build
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push web image
+        if: github.event_name != 'pull_request'
+        run: |
+          docker buildx build \
+            --file apps/web/Dockerfile \
+            --target prebuilt \
+            --build-context output=apps/web/.output \
+            --tag "${IMAGE_PREFIX}/kilora-web:latest" \
+            --tag "${IMAGE_PREFIX}/kilora-web:${GITHUB_SHA}" \
+            --push \
+            .
+
+  api:
+    name: API
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: kilora
+          POSTGRES_PASSWORD: kilora
+          POSTGRES_DB: kilora_test
+        ports: ['5432:5432']
+        options: >-
+          --tmpfs /var/lib/postgresql/data:rw,size=512m
+          --health-cmd "pg_isready -U kilora -d kilora_test"
+          --health-interval 1s
+          --health-timeout 2s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://kilora:kilora@localhost:5432/kilora_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - name: Apply migrations to fresh database
+        working-directory: services/api
+        run: go tool goose -dir ../../db/migrations postgres "$TEST_DATABASE_URL" up
+      - name: Test API including database-backed flows
+        working-directory: services/api
+        run: go test -race ./...
+      - name: Vet API
+        working-directory: services/api
+        run: go vet ./...
+      - name: Build release binaries
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p bin/release
+          cd services/api
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../bin/release/api ./cmd/api &
+          p1=$!
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../bin/release/seed ./cmd/seed &
+          p2=$!
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../../bin/release/goose github.com/pressly/goose/v3/cmd/goose &
+          p3=$!
+          wait $p1 && wait $p2 && wait $p3
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push API image
+        if: github.event_name != 'pull_request'
+        run: |
+          docker buildx build \
+            --file services/api/Dockerfile \
+            --target prebuilt \
+            --build-context binaries=bin/release \
+            --tag "${IMAGE_PREFIX}/kilora-api:latest" \
+            --tag "${IMAGE_PREFIX}/kilora-api:${GITHUB_SHA}" \
+            --push \
+            .
+
+  deployment:
+    name: Deployment config
+    needs: changes
+    if: needs.changes.outputs.deploy_cfg == 'true'
+    runs-on: ubuntu-latest
+    env:
+      DOMAIN: release-test.example
+      POSTGRES_PASSWORD: testonly0123456789abcdef
+      SESSION_SECRET: test-only-session-secret-at-least-32-characters
+      RESEND_API_KEY: test-only-not-a-real-key
+      EMAIL_FROM: no-reply@release-test.example
+      RELEASE_TAG: ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production configuration
+        run: docker compose -f compose.production.yaml config --quiet
+      - name: Check production scripts
+        run: |
+          bash -n scripts/production/*.sh
+          python3 -c "from pathlib import Path; compile(Path('scripts/production/smoke.py').read_text(), 'smoke.py', 'exec')"
+
+  deploy:
+    name: Deploy to Dokploy
+    needs: [changes, web, api, deployment]
+    if: >-
+      always() &&
+      github.event_name != 'pull_request' &&
+      (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true' || needs.changes.outputs.api == 'true')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Trigger Dokploy compose deploy
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
+          DEMO_MODE_OVERRIDE: ${{ inputs.demo_mode || 'unchanged' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          mode = os.environ['DEMO_MODE_OVERRIDE']
+          if mode == 'unchanged':
+              raise SystemExit(0)
+          if mode not in ('true', 'false'):
+              raise SystemExit('Invalid demo mode')
+          base = os.environ['DOKPLOY_URL'].rstrip('/')
+          compose_id = os.environ['DOKPLOY_COMPOSE_ID']
+          headers = {'x-api-key': os.environ['DOKPLOY_API_KEY'], 'Content-Type': 'application/json'}
+
+          def call(path, body=None):
+              data = None if body is None else json.dumps(body).encode()
+              req = urllib.request.Request(base + '/api/' + path, data=data, headers=headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as error:
+                  raise SystemExit(f'Dokploy request failed: HTTP {error.code}') from None
+
+          compose = call('compose.one?' + urllib.parse.urlencode({'composeId': compose_id}))
+          print('Dokploy compose source: ' + str(compose.get('sourceType')))
+          if compose.get('sourceType') == 'raw':
+              compose_file = compose.get('composeFile') or ''
+              pattern = r'''(?m)^([ \t]+DEMO_MODE:[ \t]*)(?:"(?:true|false)"|'(?:true|false)'|true|false)([ \t]*(?:#.*)?)$'''
+              updated, count = re.subn(pattern, lambda match: match[1] + '${DEMO_MODE:-false}' + match[2], compose_file)
+              if count:
+                  call('compose.update', {'composeId': compose_id, 'composeFile': updated})
+                  print('Updated stored Compose to read DEMO_MODE from the environment')
+          env = compose.get('env') or ''
+          pattern = r'(?m)^(?:export[ \t]+)?DEMO_MODE[ \t]*=.*$'
+          setting = 'DEMO_MODE=' + mode
+          env = re.sub(pattern, setting, env) if re.search(pattern, env) else env.rstrip('\n') + '\n' + setting + '\n'
+          call('compose.saveEnvironment', {'composeId': compose_id, 'env': env, 'createEnvFile': compose.get('createEnvFile', False)})
+          print('Updated DEMO_MODE=' + mode + ' in Dokploy')
+          PY
+          curl -fsS -X POST "${DOKPLOY_URL%/}/api/compose.deploy" \
+            -H "x-api-key: ${DOKPLOY_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "{\"composeId\": \"${DOKPLOY_COMPOSE_ID}\"}"
