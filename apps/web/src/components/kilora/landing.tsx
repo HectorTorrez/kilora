@@ -149,7 +149,7 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 						}}
 						className={`${buttonVariants()} px-3 sm:px-4`}
 					>
-						<span className="sm:hidden">Empezar</span>
+						<span className="sm:hidden">Registrarse</span>
 						<span className="hidden sm:inline">Crear cuenta</span>
 					</Link>
 				</div>

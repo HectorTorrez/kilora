@@ -39,7 +39,7 @@
   --radius: 0.5rem;
   --surface: #e9edf2;
   --ink-2: #3f4a58;
-  --ink-3: #667180;
+  --ink-3: #5d6876;
 
   --background: #eef1f4;
   --foreground: #111827;
@@ -53,7 +53,7 @@
   --secondary: #e9edf2;
   --secondary-foreground: #111827;
   --muted: #e9edf2;
-  --muted-foreground: #667180;
+  --muted-foreground: #5d6876;
   --accent: #e3ebf6;
   --accent-foreground: #163c6e;
   --destructive: #b42318;
