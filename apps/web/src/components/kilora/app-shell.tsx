@@ -865,7 +865,7 @@ function WorkshopSwitcher({
 							collapsed ? "justify-center p-1.5" : "gap-2.5",
 						)}
 					>
-						<span className="grid size-8 shrink-0 place-items-center rounded-md bg-seal text-[11px] font-bold text-white">
+						<span className="grid size-8 shrink-0 place-items-center rounded-md bg-seal text-[11px] font-bold text-primary-foreground">
 							{initials(name)}
 						</span>
 						{!collapsed && (

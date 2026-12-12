@@ -50,40 +50,24 @@ export const OWNER_FAQS: Faq[] = [
 
 export const WORKSHOP_FAQS: Faq[] = [
 	{
-		q: "¿Qué es Kilora para talleres?",
-		a: "Es un servicio web para talleres automotrices independientes en El Salvador. Permite organizar clientes, vehículos, órdenes de trabajo, plantillas de cotización y seguimiento en vivo por sucursal, y compartir el historial de los servicios terminados con sus propietarios.",
-	},
-	{
-		q: "¿Cómo empiezo y cuánto cuesta para mi taller?",
-		a: "Durante el piloto inicial el acceso para talleres independientes es de $0 USD al mes, sin tarjeta de crédito ni contratos forzosos. Para talleres con varias sucursales o que buscan puesta en marcha guiada y carga de plantillas, cotizamos un plan de acompañamiento según el número de sucursales.",
-	},
-	{
-		q: "¿Puedo trabajar antes de que mi cliente cree su cuenta?",
-		a: "Sí. Registra al cliente y su vehículo, prepara la cotización y abre la orden. Puedes enviarle un enlace de seguimiento por WhatsApp sin que cree cuenta, e invitarlo después para que consulte su historial permanente.",
-	},
-	{
-		q: "¿Cómo comparto una cotización o el avance de una orden por WhatsApp?",
-		a: "Desde cada cotización u orden generas un enlace de solo lectura para enviar por WhatsApp. En las cotizaciones el cliente ve el detalle sin registrarse; en el seguimiento de orden solo ve el estado, tu mensaje y la entrega estimada, sin precios ni notas internas.",
+		q: "¿Puedo trabajar antes de que mi cliente cree cuenta?",
+		a: "Sí. Registra al cliente y su vehículo, prepara la cotización y abre la orden. Puedes enviar el enlace de seguimiento por WhatsApp sin que cree cuenta e invitarlo después a su historial.",
 	},
 	{
 		q: "¿Otro taller puede ver mis precios o notas privadas?",
-		a: "No. Otro taller vinculado al vehículo solo ve el contexto de mantenimiento: trabajos, piezas, fechas y kilometraje. No ve tus precios, costos, notas, marcas de repuestos ni el nombre de tu taller. Los costos internos y las notas del mecánico tampoco se comparten con el propietario.",
+		a: "No. Otro taller vinculado solo ve trabajos, piezas, fechas y kilometraje. Tus precios, costos internos, notas del mecánico, marcas y nombre del taller quedan ocultos.",
 	},
 	{
-		q: "¿Puedo organizar varias sucursales y miembros del equipo?",
-		a: "Sí. Kilora permite gestionar sucursales y asignar miembros con roles de administración, recepción o mecánico. El acceso depende de su rol y de las sucursales asignadas, y cada cambio sensible queda en la bitácora de actividad.",
+		q: "¿Puedo manejar varias sucursales y roles del equipo?",
+		a: "Sí. Puedes crear sucursales y asignar roles de administración, recepción o mecánico. Cada cambio sensible queda registrado en la bitácora con autor y hora.",
 	},
 	{
-		q: "¿Qué pasa con los datos de mi taller si dejo de usar el servicio?",
-		a: "Tus clientes, cotizaciones y órdenes son de tu taller. No hay permanencia obligatoria y puedes imprimir tus hojas y cotizaciones cuando lo necesites; los servicios ya publicados en el historial del propietario permanecen con el dueño del vehículo.",
+		q: "¿Kilora reemplaza mi facturación o inventario?",
+		a: "No. Kilora se enfoca en órdenes, cotizaciones, seguimiento e historial del vehículo. No incluye facturación fiscal DTE, inventario de bodega ni contabilidad.",
 	},
 	{
-		q: "¿Kilora reemplaza mi sistema de facturación o inventario?",
-		a: "Kilora se enfoca en órdenes, cotizaciones, seguimiento e historial del vehículo. Actualmente no incluye facturación fiscal, inventario, contabilidad ni sincronización con otros sistemas.",
-	},
-	{
-		q: "¿Necesito instalar un programa?",
-		a: "No. Abres Kilora en el navegador de tu computadora o teléfono. Está en español, los montos se registran en dólares estadounidenses y cuenta con soporte directo en El Salvador.",
+		q: "¿Necesito instalar un programa o firmar permanencia?",
+		a: "No. Funciona en el navegador de tu computadora o teléfono, en español y USD, sin contratos forzosos. Tus datos siguen siendo de tu taller.",
 	},
 ];
 

@@ -165,7 +165,7 @@ function AssistantAvatar({ className }: { className?: string }) {
 		<span
 			aria-hidden
 			className={cn(
-				"grid size-7 shrink-0 place-items-center rounded-full bg-seal text-white",
+				"grid size-7 shrink-0 place-items-center rounded-full bg-seal text-primary-foreground",
 				className,
 			)}
 		>
@@ -629,7 +629,7 @@ export function AssistantChat({
 					type="button"
 					onClick={() => setOpen(true)}
 					className={cn(
-						"fixed right-4 z-40 h-11 touch-manipulation select-none gap-2 rounded-xl border border-white/15 bg-seal px-3.5 text-white shadow-lg shadow-seal/25 transition-colors hover:bg-seal/90 print:hidden sm:right-6 sm:h-12 sm:px-4",
+						"fixed right-4 z-40 h-11 touch-manipulation select-none gap-2 rounded-xl border border-white/15 bg-seal px-3.5 text-primary-foreground shadow-lg shadow-seal/25 transition-colors hover:bg-seal/90 print:hidden sm:right-6 sm:h-12 sm:px-4",
 						mode === "taller"
 							? hasMobileStickyBar
 								? "bottom-[calc(9rem+env(safe-area-inset-bottom,0px))] lg:bottom-6"
@@ -770,7 +770,7 @@ export function AssistantChat({
 											key={i}
 											className="flex justify-end"
 										>
-											<p className="max-w-[85%] rounded-2xl rounded-br-md bg-seal px-3.5 py-2 whitespace-pre-wrap text-white">
+											<p className="max-w-[85%] rounded-2xl rounded-br-md bg-seal px-3.5 py-2 whitespace-pre-wrap text-primary-foreground">
 												{m.content}
 											</p>
 										</div>
@@ -850,7 +850,7 @@ export function AssistantChat({
 								<Button
 									type="submit"
 									size="icon-sm"
-									className="size-11 shrink-0 touch-manipulation rounded-xl bg-seal text-white hover:bg-seal/90"
+									className="size-11 shrink-0 touch-manipulation rounded-xl bg-seal text-primary-foreground hover:bg-seal/90"
 									aria-label="Enviar"
 									disabled={!draft.trim() || saving}
 								>

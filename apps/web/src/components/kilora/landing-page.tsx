@@ -1,19 +1,6 @@
 import { useRef } from "react";
 import type { LandingAudience } from "@/lib/site";
-import {
-	FaqSection,
-	Features,
-	FinalCta,
-	Hero,
-	HowItWorks,
-	LandingFooter,
-	LandingHeader,
-	LocalTrust,
-	OtherAudience,
-	Problem,
-	ServicePlans,
-	TwoLayers,
-} from "./landing";
+import { LandingFooter, LandingHeader } from "./landing";
 import {
 	OwnerClosing,
 	OwnerFaq,
@@ -23,6 +10,14 @@ import {
 	OwnerShare,
 } from "./owner-landing";
 import { useLandingMotion } from "./use-landing-motion";
+import {
+	WorkshopClosing,
+	WorkshopFaq,
+	WorkshopFlow,
+	WorkshopHero,
+	WorkshopPricing,
+	WorkshopPrivacy,
+} from "./workshop-landing";
 
 export function LandingPage({
 	audience,
@@ -47,7 +42,7 @@ export function LandingPage({
 				{audience === "owner" ? (
 					<OwnerSections demoEnabled={demoEnabled} />
 				) : (
-					<WorkshopSections />
+					<WorkshopSections demoEnabled={demoEnabled} />
 				)}
 			</main>
 			<LandingFooter audience={audience} />
@@ -68,19 +63,15 @@ function OwnerSections({ demoEnabled }: { demoEnabled: boolean }) {
 	);
 }
 
-function WorkshopSections() {
+function WorkshopSections({ demoEnabled }: { demoEnabled: boolean }) {
 	return (
 		<>
-			<Hero audience="workshop" />
-			<Problem audience="workshop" />
-			<HowItWorks audience="workshop" />
-			<Features audience="workshop" />
-			<TwoLayers audience="workshop" />
-			<LocalTrust audience="workshop" />
-			<ServicePlans audience="workshop" />
-			<FaqSection audience="workshop" />
-			<FinalCta audience="workshop" />
-			<OtherAudience audience="workshop" />
+			<WorkshopHero demoEnabled={demoEnabled} />
+			<WorkshopFlow />
+			<WorkshopPrivacy />
+			<WorkshopPricing />
+			<WorkshopFaq />
+			<WorkshopClosing demoEnabled={demoEnabled} />
 		</>
 	);
 }

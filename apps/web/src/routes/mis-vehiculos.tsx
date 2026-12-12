@@ -277,7 +277,7 @@ function Layout() {
 									>
 										<span
 											aria-hidden
-											className="grid size-8 shrink-0 place-items-center rounded-full bg-seal text-[11px] font-semibold tracking-wide text-white"
+											className="grid size-8 shrink-0 place-items-center rounded-full bg-seal text-[11px] font-semibold tracking-wide text-primary-foreground"
 										>
 											{initials(me.user.full_name)}
 										</span>
@@ -420,7 +420,7 @@ function Layout() {
 								>
 									<span
 										aria-hidden
-										className="grid size-7 place-items-center rounded-full bg-seal text-white shadow-xs"
+										className="grid size-7 place-items-center rounded-full bg-seal text-primary-foreground shadow-xs"
 									>
 										<Plus className="size-4" />
 									</span>

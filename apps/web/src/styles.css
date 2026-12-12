@@ -41,6 +41,16 @@
   --surface: #e9edf2;
   --ink-2: #3f4a58;
   --ink-3: #5d6876;
+  --seal: #1e4f8f;
+  --seal-soft: #e3ebf6;
+  --ok: #13704f;
+  --ok-soft: #e2f2ea;
+  --info: #5b3fa0;
+  --info-soft: #ece7f7;
+  --warn: #9a5a0b;
+  --warn-soft: #fbefdc;
+  --paper: #eef1f4;
+  --line: #dce2e8;
 
   --background: #eef1f4;
   --foreground: #111827;
@@ -87,6 +97,16 @@
   --surface: #222a33;
   --ink-2: #c2cbd6;
   --ink-3: #a4afbd;
+  --seal: #7aa7e0;
+  --seal-soft: #1c2b40;
+  --ok: #52c79a;
+  --ok-soft: #122b23;
+  --info: #b49ef0;
+  --info-soft: #251d3a;
+  --warn: #f0b254;
+  --warn-soft: #2f2312;
+  --paper: #0f141a;
+  --line: #2a333d;
   --background: #0f141a;
   --foreground: #eef1f4;
   --card: #161c23;
@@ -120,21 +140,19 @@
   --font-display: "Archivo Variable", "Archivo Fallback", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Marca: azul acero. Úsalo para acciones, links y el sello de verificado. */
-  --color-seal: #1e4f8f;
-  --color-seal-soft: #e3ebf6;
-  /* Estados semánticos: no son color de marca. */
-  --color-ok: #13704f;
-  --color-ok-soft: #e2f2ea;
-  --color-info: #5b3fa0;
-  --color-info-soft: #ece7f7;
-  --color-warn: #9a5a0b;
-  --color-warn-soft: #fbefdc;
-  --color-paper: #eef1f4;
+  --color-seal: var(--seal);
+  --color-seal-soft: var(--seal-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
-  --color-line: #dce2e8;
+  --color-line: var(--line);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: calc(var(--radius) - 1px);
@@ -404,6 +422,9 @@
     --foreground: #0f141a;
     --background: #eef1f4;
     --border: #2a333d;
+  }
+  .dark .dark-band {
+    --foreground: #131a24;
   }
   .redacted {
     background: repeating-linear-gradient(

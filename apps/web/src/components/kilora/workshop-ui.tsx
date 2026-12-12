@@ -448,7 +448,7 @@ export function StepTitle({
 			<span
 				className={cn(
 					"grid size-5 shrink-0 place-items-center rounded-full font-mono text-[11px] font-semibold",
-					done ? "bg-seal text-white" : "bg-secondary text-ink-2",
+					done ? "bg-seal text-primary-foreground" : "bg-secondary text-ink-2",
 				)}
 			>
 				{done ? <Check className="size-3" /> : n}

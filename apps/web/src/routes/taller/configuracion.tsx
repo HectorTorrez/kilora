@@ -155,7 +155,7 @@ function SettingsPage() {
 					) : (
 						<div className="space-y-4">
 							<div className="flex items-start gap-4">
-								<span className="grid size-12 shrink-0 place-items-center rounded-lg bg-seal text-white">
+								<span className="grid size-12 shrink-0 place-items-center rounded-lg bg-seal text-primary-foreground">
 									<Building2 className="size-5" />
 								</span>
 								<DetailList

@@ -158,7 +158,7 @@ export function OwnerHero({ demoEnabled }: { demoEnabled: boolean }) {
 								search={{ redirect: undefined }}
 								className={cn(
 									buttonVariants({ size: "lg", variant: "outline" }),
-									"h-11 border-0 bg-transparent text-base text-seal underline decoration-seal/35 underline-offset-4 shadow-none hover:bg-transparent md:h-12 md:border md:bg-card md:text-foreground md:no-underline md:shadow-xs md:hover:bg-surface",
+									"h-11 border-0 bg-transparent text-base text-seal underline decoration-seal/35 underline-offset-4 shadow-none hover:bg-transparent dark:bg-transparent dark:hover:bg-transparent md:h-12 md:border md:bg-card md:text-foreground md:no-underline md:shadow-xs md:hover:bg-surface md:dark:bg-card md:dark:hover:bg-surface",
 								)}
 							>
 								<Play className="size-4" aria-hidden="true" />
@@ -219,7 +219,7 @@ function HistoryPreview() {
 		<figure
 			ref={cardRef}
 			aria-label="Ejemplo de historial de un vehículo"
-			className="rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)]"
+			className="rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04),0_24px_48px_-24px_rgba(0,0,0,0.6)]"
 		>
 			<div className="flex items-end justify-between gap-4 border-b px-4 py-3 max-[361px]:py-2 md:px-5 md:py-4 short-desktop:py-3">
 				<div className="min-w-0">
@@ -268,7 +268,7 @@ function HistoryPreview() {
 				/>
 			</dl>
 
-			<div className="flex items-center gap-3 border-b bg-[#f7f9fb] px-4 py-1 max-[361px]:py-0.5 md:px-5 md:py-1.5 short-desktop:py-1">
+			<div className="flex items-center gap-3 border-b bg-[#f7f9fb] px-4 py-1 max-[361px]:py-0.5 dark:bg-surface/50 md:px-5 md:py-1.5 short-desktop:py-1">
 				<span
 					id="ver-como"
 					className="hidden font-mono text-xs uppercase tracking-[0.12em] text-ink-3 md:inline"
@@ -334,7 +334,7 @@ function HistoryPreview() {
 			<figcaption
 				data-motion="swap-badge"
 				aria-live="polite"
-				className="flex min-h-[66px] items-start gap-2 rounded-b-lg border-t bg-[#f7f9fb] px-4 py-3 text-[13px] text-ink-2 max-[361px]:min-h-[84px] md:px-5"
+				className="flex min-h-[66px] items-start gap-2 rounded-b-lg border-t bg-[#f7f9fb] px-4 py-3 text-[13px] text-ink-2 max-[361px]:min-h-[84px] dark:bg-surface/50 md:px-5"
 			>
 				<Eye className="mt-0.5 size-4 shrink-0 text-seal" aria-hidden="true" />
 				{view.caption}
@@ -614,24 +614,24 @@ function ScanExample() {
 		<div
 			role="img"
 			aria-label="Ejemplo: un recibo del Taller Mecánico Ruiz convertido en el borrador de un servicio de $48.00"
-			className="grid grid-cols-1 overflow-hidden rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)] md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
+			className="grid grid-cols-1 overflow-hidden rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04),0_24px_48px_-24px_rgba(0,0,0,0.6)] md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
 		>
-			<div className="flex items-center gap-3 border-b bg-[#fbfaf6] px-4 py-3 font-mono text-[11.5px] leading-relaxed text-[#3a3a3a] md:relative md:block md:border-r md:border-b-0 md:px-[18px] md:pt-6 md:pb-14">
+			<div className="flex items-center gap-3 border-b bg-[#fbfaf6] px-4 py-3 font-mono text-[11.5px] leading-relaxed text-[#3a3a3a] dark:bg-[#1a212b] dark:text-[#d5dce4] md:relative md:block md:border-r md:border-b-0 md:px-[18px] md:pt-6 md:pb-14">
 				<span
 					aria-hidden="true"
-					className="h-[72px] w-[52px] shrink-0 rounded border bg-[repeating-linear-gradient(180deg,#fbfaf6_0_7px,#e7e3d8_7px_8px)] md:hidden"
+					className="h-[72px] w-[52px] shrink-0 rounded border bg-[repeating-linear-gradient(180deg,#fbfaf6_0_7px,#e7e3d8_7px_8px)] dark:bg-[repeating-linear-gradient(180deg,#1a212b_0_7px,#2a333d_7px_8px)] md:hidden"
 				/>
 				<div aria-hidden="true" className="hidden md:block">
 					<p className="text-center text-[12.5px] font-bold">
 						TALLER MECÁNICO RUIZ
 					</p>
-					<p className="text-center text-[#6b6b6b]">
+					<p className="text-center text-[#6b6b6b] dark:text-ink-3">
 						Col. Escalón, San Salvador
 					</p>
-					<hr className="my-2.5 border-dashed border-[#b9b4a8]" />
+					<hr className="my-2.5 border-dashed border-[#b9b4a8] dark:border-border" />
 					<ReceiptRow label="Fecha" value="14/10/2026" />
 					<ReceiptRow label="Km" value="84,210" />
-					<hr className="my-2.5 border-dashed border-[#b9b4a8]" />
+					<hr className="my-2.5 border-dashed border-[#b9b4a8] dark:border-border" />
 					{RECEIPT_ITEMS.map((item) => (
 						<ReceiptRow
 							key={item.label}
@@ -639,7 +639,7 @@ function ScanExample() {
 							value={item.amount}
 						/>
 					))}
-					<hr className="my-2.5 border-dashed border-[#b9b4a8]" />
+					<hr className="my-2.5 border-dashed border-[#b9b4a8] dark:border-border" />
 					<ReceiptRow label="TOTAL $" value="48.00" strong />
 				</div>
 				<p className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border bg-card px-2 py-1.5 font-sans text-xs text-ink-3 md:absolute md:right-3 md:bottom-3 md:left-3">
@@ -799,7 +799,7 @@ export function OwnerShare() {
 						className="w-full border-separate border-spacing-0 overflow-hidden rounded-lg border bg-card text-[15px] max-md:table-fixed max-md:text-sm max-[361px]:text-[13px]!"
 					>
 						<thead>
-							<tr className="bg-[#f7f9fb] align-bottom">
+							<tr className="bg-[#f7f9fb] align-bottom dark:bg-surface/50">
 								<th
 									scope="col"
 									className="w-[36%] border-b px-5 py-3.5 text-left max-md:w-[34%] max-md:px-2 max-[361px]:px-1! max-[340px]:w-[40%]!"
@@ -965,7 +965,7 @@ export function OwnerPricing() {
 					</div>
 					<div
 						data-motion="stagger-item"
-						className="rounded-lg bg-seal-soft p-6 md:p-8"
+						className="rounded-lg border border-transparent bg-seal-soft p-6 dark:border-border md:p-8"
 					>
 						<h3 className="text-lg font-semibold text-accent-foreground">
 							Lo que Kilora es, y lo que no
@@ -1046,7 +1046,7 @@ export function OwnerClosing({ demoEnabled }: { demoEnabled: boolean }) {
 		<section
 			aria-labelledby="cierre-title"
 			data-header-tone="dark"
-			className="bg-[#111827] text-[#eef1f4]"
+			className="bg-[#111827] text-[#eef1f4] dark:border-b dark:border-border dark:bg-[#131a24]"
 		>
 			<div className="frame px-5 max-[361px]:px-4 md:px-8 xl:border-white/10">
 				<div
@@ -1060,7 +1060,7 @@ export function OwnerClosing({ demoEnabled }: { demoEnabled: boolean }) {
 						>
 							Empieza con el último recibo que tengas a mano.
 						</h2>
-						<p className="mt-3.5 text-[17px] text-input">
+						<p className="mt-3.5 text-[17px] text-[#c7d0da]">
 							Gratis y sin tarjeta.
 						</p>
 					</div>
@@ -1070,7 +1070,7 @@ export function OwnerClosing({ demoEnabled }: { demoEnabled: boolean }) {
 							search={{ redirect: undefined }}
 							className={cn(
 								buttonVariants({ size: "lg" }),
-								"h-12 bg-white text-base text-seal hover:bg-accent",
+								"h-12 bg-white text-base text-[#1e4f8f] hover:bg-[#e3ebf6] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90",
 							)}
 						>
 							Crear mi historial gratis
@@ -1081,14 +1081,14 @@ export function OwnerClosing({ demoEnabled }: { demoEnabled: boolean }) {
 								search={{ redirect: undefined }}
 								className={cn(
 									buttonVariants({ size: "lg", variant: "outline" }),
-									"h-11 border-0 bg-transparent text-base text-[#eef1f4] underline decoration-white/30 underline-offset-4 shadow-none hover:bg-white/5 hover:text-white md:h-12 md:border md:border-white/25 md:no-underline",
+									"h-11 border-0 bg-transparent text-base text-[#eef1f4] underline decoration-white/30 underline-offset-4 shadow-none hover:bg-white/5 hover:text-white dark:bg-transparent dark:hover:bg-white/5 md:h-12 md:border md:border-white/25 md:no-underline md:dark:border-white/25",
 								)}
 							>
 								Ver la demo
 							</Link>
 						)}
 					</div>
-					<p className="border-t border-white/10 pt-6 text-[15px] text-input lg:col-span-2">
+					<p className="border-t border-white/10 pt-6 text-[15px] text-[#c7d0da] lg:col-span-2">
 						¿Tienes un taller?{" "}
 						<Link
 							to="/talleres"

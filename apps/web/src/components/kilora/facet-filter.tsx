@@ -68,7 +68,7 @@ export function FacetFilter<T extends string>({
 					>
 						<ListFilter className="size-3.5" />
 						{chosen.length > 0 && (
-							<span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-seal font-mono text-[9.5px] font-semibold text-white">
+							<span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-seal font-mono text-[9.5px] font-semibold text-primary-foreground">
 								{chosen.length}
 							</span>
 						)}
@@ -124,7 +124,7 @@ export function FacetFilter<T extends string>({
 										className={cn(
 											"grid size-4 shrink-0 place-items-center border border-input",
 											multiple ? "rounded-[4px]" : "rounded-full",
-											on && "border-seal bg-seal text-white",
+											on && "border-seal bg-seal text-primary-foreground",
 										)}
 									>
 										{on && <Check className="size-3" />}

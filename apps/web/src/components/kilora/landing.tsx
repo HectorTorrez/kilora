@@ -51,7 +51,7 @@ type AudienceProps = { audience?: LandingAudience };
 
 const WORKSHOP_NAV = [
 	{ href: "#como-funciona", label: "Cómo funciona" },
-	{ href: "#funciones", label: "Qué incluye" },
+	{ href: "#privacidad", label: "Privacidad" },
 	{ href: "#precios", label: "Planes" },
 	{ href: "#preguntas", label: "Preguntas" },
 ];
@@ -420,7 +420,7 @@ function WorkshopOrderPreview() {
 			aria-label="Vista previa interactiva de Kilora para talleres"
 		>
 			<Corners />
-			<div className="relative rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)]">
+			<div className="relative rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04),0_24px_48px_-24px_rgba(0,0,0,0.6)]">
 				<div className="flex items-center justify-between gap-4 border-b px-5 py-4">
 					<div>
 						<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
@@ -709,7 +709,7 @@ function HistoryCard() {
 	return (
 		<figure ref={cardRef} className="relative">
 			<Corners />
-			<div className="relative rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)]">
+			<div className="relative rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04),0_24px_48px_-24px_rgba(0,0,0,0.6)]">
 				<div className="flex items-center justify-between gap-4 border-b px-5 py-4">
 					<div>
 						<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">

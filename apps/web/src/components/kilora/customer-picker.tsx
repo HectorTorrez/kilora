@@ -210,7 +210,7 @@ export function CustomerPicker({
 					<FormLabel>Cliente</FormLabel>
 					{id && selected ? (
 						<div className="flex items-center gap-3 rounded-md border border-seal/30 bg-seal-soft/50 p-3">
-							<span className="grid size-8 shrink-0 place-items-center rounded-full bg-seal text-white">
+							<span className="grid size-8 shrink-0 place-items-center rounded-full bg-seal text-primary-foreground">
 								<Check className="size-4" />
 							</span>
 							<div className="min-w-0 flex-1">
