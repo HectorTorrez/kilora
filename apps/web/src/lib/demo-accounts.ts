@@ -16,3 +16,23 @@ async function getDemo(): Promise<DemoInfo> {
 
 export const demoQuery = () =>
 	queryOptions({ queryKey: ["demo"], queryFn: getDemo, retry: false });
+
+const LANDING_DEMO_TIMEOUT_MS = 800;
+
+async function getDemoAvailability(): Promise<boolean> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<DemoInfo>((resolve) => {
+		timer = setTimeout(() => resolve(disabled), LANDING_DEMO_TIMEOUT_MS);
+	});
+	const demo = await Promise.race([getDemo(), timeout]);
+	clearTimeout(timer);
+	return demo.enabled;
+}
+
+export const demoAvailabilityQuery = () =>
+	queryOptions({
+		queryKey: ["demo", "availability"],
+		queryFn: getDemoAvailability,
+		retry: false,
+		staleTime: 5 * 60_000,
+	});

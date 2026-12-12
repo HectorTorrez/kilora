@@ -4,6 +4,7 @@
 @import "@fontsource-variable/archivo/wght.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant short-desktop (@media (max-height: 820px) and (min-width: 1024px));
 
 @font-face {
   font-family: "Inter Fallback";

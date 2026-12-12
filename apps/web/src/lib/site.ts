@@ -27,44 +27,24 @@ export type Faq = { q: string; a: string };
 // Las preguntas visibles y sus datos estructurados comparten la misma fuente.
 export const OWNER_FAQS: Faq[] = [
 	{
-		q: "¿Cuánto cuesta usar Kilora para mi carro?",
-		a: "La cuenta para propietarios es gratuita y no pide tarjeta de crédito. Podés registrar tus vehículos, escanear comprobantes, ver tus próximos mantenimientos, compartir el historial con tu mecánico y generar reportes para venta sin costo.",
-	},
-	{
-		q: "¿Para qué me sirve Kilora?",
-		a: "Kilora reúne qué le hicieron a tu carro, cuándo y cuánto pagaste. Podés guardar servicios de cualquier taller, tomar una foto o subir una imagen o PDF del comprobante, recibir recordatorios de mantenimiento y conservar todo aunque tu taller no use Kilora.",
-	},
-	{
 		q: "¿Mi taller necesita usar Kilora?",
-		a: "No. Podés crear tu cuenta, registrar tu carro y agregar servicios de cualquier taller. No necesitás una invitación. Si tu taller también usa Kilora, puede invitarte para conectar los servicios que registró.",
+		a: "No. Tú guardas tus servicios con la foto del recibo o a mano. Si tu taller usa Kilora, te invita a vincular tu carro. Desde ahí, sus servicios aparecen en tu historial.",
 	},
 	{
-		q: "¿Puedo compartir mi historial con un mecánico que no usa Kilora?",
-		a: "Sí. Desde tu vehículo podés seleccionar los servicios que querés mostrar y enviar un enlace por WhatsApp válido por 7 días. El mecánico no necesita cuenta, y tus precios, notas y comprobantes se mantienen privados.",
+		q: "¿Puedo agregar servicios de antes?",
+		a: "Sí. Pon la fecha del servicio y, si la tienes, una foto o un PDF del recibo. Queda marcado como agregado por ti.",
 	},
 	{
-		q: "¿Qué pasa con mi historial si cambio de taller?",
-		a: "Lo conservás en tu cuenta y podés seguir agregando servicios, aunque el nuevo taller no use Kilora. Si lo usa, puede invitarte para conectar sus registros a tu cuenta.",
-	},
-	{
-		q: "¿Puedo agregar servicios de antes de usar Kilora?",
-		a: "Sí. Podés anotarlos vos, tomar una foto o subir un comprobante JPG, PNG, WebP o PDF de hasta 4 MB. Revisá los datos antes de guardar. El archivo queda adjunto al servicio y solo vos podés descargarlo.",
+		q: "¿Qué pasa si cambio de taller?",
+		a: "El historial es tuyo y sigue contigo. Lo que registró el taller anterior no se borra.",
 	},
 	{
 		q: "¿Necesito instalar una app?",
-		a: "No. Kilora se abre desde el navegador de tu teléfono o computadora. Creá tu cuenta y registrá tu carro para empezar. También podés aceptar una invitación si tu taller ya registró servicios en Kilora.",
+		a: "No. Funciona en el navegador. Si quieres, la instalas en tu teléfono desde ahí, sin pasar por una tienda.",
 	},
 	{
-		q: "¿Qué puede ver otro taller sobre mi carro?",
-		a: "Un taller vinculado a tu carro puede consultar los trabajos, las piezas, las fechas y el kilometraje. No ve lo que pagaste, las marcas de los repuestos, las fotos, las notas ni qué otro taller hizo el servicio. Los costos internos y las notas privadas quedan solo en el taller que realizó el trabajo.",
-	},
-	{
-		q: "¿Puedo compartir el historial al vender mi carro?",
-		a: "Sí. Desde tu vehículo, creá un Reporte para venta y compartí el enlace con el comprador. Puede ver los servicios, los talleres y el kilometraje durante 30 días, sin ver montos ni notas. También podés imprimirlo o guardarlo como PDF. Si creás otro enlace, el anterior deja de funcionar.",
-	},
-	{
-		q: "¿Está pensado para El Salvador?",
-		a: "Sí. Kilora está pensado para talleres independientes y propietarios de vehículos en El Salvador, con precios en dólares y todo en español.",
+		q: "¿Qué ve otro taller sobre mi carro?",
+		a: "Solo los trabajos, las piezas, las fechas y el kilometraje. No ve quién hizo el servicio, cuánto pagaste, las marcas de los repuestos, las notas ni las fotos.",
 	},
 ];
 
@@ -79,11 +59,11 @@ export const WORKSHOP_FAQS: Faq[] = [
 	},
 	{
 		q: "¿Puedo trabajar antes de que mi cliente cree su cuenta?",
-		a: "Sí. Registrá al cliente y su vehículo, prepará la cotización y abrí la orden. Podés enviarle un enlace de seguimiento por WhatsApp sin que cree cuenta, e invitarlo después para que consulte su historial permanente.",
+		a: "Sí. Registra al cliente y su vehículo, prepara la cotización y abre la orden. Puedes enviarle un enlace de seguimiento por WhatsApp sin que cree cuenta, e invitarlo después para que consulte su historial permanente.",
 	},
 	{
 		q: "¿Cómo comparto una cotización o el avance de una orden por WhatsApp?",
-		a: "Desde cada cotización u orden generás un enlace de solo lectura para enviar por WhatsApp. En las cotizaciones el cliente ve el detalle sin registrarse; en el seguimiento de orden solo ve el estado, tu mensaje y la entrega estimada, sin precios ni notas internas.",
+		a: "Desde cada cotización u orden generas un enlace de solo lectura para enviar por WhatsApp. En las cotizaciones el cliente ve el detalle sin registrarse; en el seguimiento de orden solo ve el estado, tu mensaje y la entrega estimada, sin precios ni notas internas.",
 	},
 	{
 		q: "¿Otro taller puede ver mis precios o notas privadas?",
@@ -95,7 +75,7 @@ export const WORKSHOP_FAQS: Faq[] = [
 	},
 	{
 		q: "¿Qué pasa con los datos de mi taller si dejo de usar el servicio?",
-		a: "Tus clientes, cotizaciones y órdenes son de tu taller. No hay permanencia obligatoria y podés imprimir tus hojas y cotizaciones cuando lo necesités; los servicios ya publicados en el historial del propietario permanecen con el dueño del vehículo.",
+		a: "Tus clientes, cotizaciones y órdenes son de tu taller. No hay permanencia obligatoria y puedes imprimir tus hojas y cotizaciones cuando lo necesites; los servicios ya publicados en el historial del propietario permanecen con el dueño del vehículo.",
 	},
 	{
 		q: "¿Kilora reemplaza mi sistema de facturación o inventario?",
@@ -103,7 +83,7 @@ export const WORKSHOP_FAQS: Faq[] = [
 	},
 	{
 		q: "¿Necesito instalar un programa?",
-		a: "No. Abrís Kilora en el navegador de tu computadora o teléfono. Está en español, los montos se registran en dólares estadounidenses y cuenta con soporte directo en El Salvador.",
+		a: "No. Abres Kilora en el navegador de tu computadora o teléfono. Está en español, los montos se registran en dólares estadounidenses y cuenta con soporte directo en El Salvador.",
 	},
 ];
 
@@ -114,7 +94,7 @@ export const LANDING_PAGES = {
 		path: "/",
 		title: "Kilora | Historial de mantenimiento de tu carro en El Salvador",
 		description:
-			"Guardá servicios, repuestos, gastos y comprobantes de tu carro gratis. Escaneá una foto o PDF, recibí recordatorios y compartí tu historial al venderlo. El Salvador.",
+			"Guarda servicios, repuestos, gastos y comprobantes de tu carro gratis. Escanea una foto o PDF, recibe recordatorios y comparte tu historial al venderlo. El Salvador.",
 		audience: "Propietarios de vehículos en El Salvador",
 		category: "LifestyleApplication",
 		topic: "Historial de mantenimiento del carro",
@@ -135,7 +115,7 @@ export const LANDING_PAGES = {
 		title:
 			"Kilora | Servicio de gestión para talleres automotrices en El Salvador",
 		description:
-			"Organizá clientes, órdenes, plantillas de cotización y seguimiento en vivo por WhatsApp. Servicio web multi-sucursal para talleres en El Salvador.",
+			"Organiza clientes, órdenes, plantillas de cotización y seguimiento en vivo por WhatsApp. Servicio web multi-sucursal para talleres en El Salvador.",
 		audience: "Talleres automotrices independientes en El Salvador",
 		category: "BusinessApplication",
 		topic: "Gestión de talleres automotrices",

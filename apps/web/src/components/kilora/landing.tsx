@@ -31,6 +31,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
 	Sheet,
+	SheetClose,
 	SheetContent,
 	SheetDescription,
 	SheetTitle,
@@ -43,14 +44,22 @@ import {
 	LANDING_PAGES,
 	type LandingAudience,
 } from "@/lib/site";
+import { cn } from "@/lib/utils";
 import { usePreviewSwapMotion } from "./use-landing-motion";
 
 type AudienceProps = { audience?: LandingAudience };
 
-const NAV = [
+const WORKSHOP_NAV = [
 	{ href: "#como-funciona", label: "Cómo funciona" },
 	{ href: "#funciones", label: "Qué incluye" },
 	{ href: "#precios", label: "Planes" },
+	{ href: "#preguntas", label: "Preguntas" },
+];
+
+const OWNER_NAV = [
+	{ href: "#como-funciona", label: "Cómo funciona" },
+	{ href: "#compartir", label: "Compartir" },
+	{ href: "#precios", label: "Precio" },
 	{ href: "#preguntas", label: "Preguntas" },
 ];
 
@@ -88,43 +97,48 @@ function useHeaderOverDarkBand() {
 	return overDark;
 }
 
-export function LandingHeader({ audience = "owner" }: AudienceProps) {
+export function LandingHeader({
+	audience = "owner",
+	demoEnabled,
+}: AudienceProps & { demoEnabled: boolean }) {
 	const [menuOpen, setMenuOpen] = useState(false);
+	const menuButtonRef = useRef<HTMLButtonElement>(null);
 	const workshop = audience === "workshop";
+	const nav = workshop ? WORKSHOP_NAV : OWNER_NAV;
 	const overDark = useHeaderOverDarkBand();
 	return (
 		<header
 			data-tone={overDark ? "dark" : "light"}
 			className="group/header sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md transition-[background-color,border-color,color] duration-200 ease-out supports-[backdrop-filter]:bg-background/75 data-[tone=dark]:border-white/10 data-[tone=dark]:bg-[#0f141a]/80 data-[tone=dark]:text-[#eef1f4] supports-[backdrop-filter]:data-[tone=dark]:bg-[#0f141a]/70"
 		>
-			<div className="frame flex h-14 items-center justify-between gap-4 px-5 md:px-8">
-				<div className="flex items-center gap-2">
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-						className="-ml-2 size-11 group-data-[tone=dark]/header:hover:bg-white/10 group-data-[tone=dark]/header:hover:text-white lg:hidden"
-						aria-label="Abrir navegación"
-						onClick={() => setMenuOpen(true)}
-					>
-						<Menu className="size-5" />
-					</Button>
-					<a
-						href="#inicio"
-						className="flex items-center gap-2.5 font-display text-base font-bold tracking-[0.22em]"
-						aria-label="Kilora, inicio"
-					>
-						<Logo />
-						KILORA
-					</a>
-				</div>
-				<nav aria-label="Secciones" className="hidden lg:block">
-					<ul className="flex items-center gap-7 font-mono text-[11px] uppercase tracking-widest text-ink-3 transition-colors duration-200 group-data-[tone=dark]/header:text-white/55">
-						{NAV.map((item) => (
+			<div className="frame flex h-14 items-center gap-2 px-5 max-[361px]:px-4 md:gap-6 md:px-8">
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					ref={menuButtonRef}
+					className="-ml-2.5 size-11 group-data-[tone=dark]/header:hover:bg-white/10 group-data-[tone=dark]/header:hover:text-white xl:hidden"
+					aria-label="Abrir navegación"
+					onClick={() => setMenuOpen(true)}
+				>
+					<Menu className="size-5" />
+				</Button>
+				<a
+					href="#inicio"
+					className="flex min-h-11 items-center gap-2.5 font-display text-[15px] font-bold tracking-[0.18em]"
+					aria-label="Kilora, inicio"
+				>
+					<Logo />
+					<span className="max-[361px]:hidden">KILORA</span>
+				</a>
+				<AudienceSwitch audience={audience} className="hidden md:inline-flex" />
+				<nav aria-label="Secciones" className="ml-auto hidden xl:block">
+					<ul className="flex items-center gap-1">
+						{nav.map((item) => (
 							<li key={item.href}>
 								<a
 									href={item.href}
-									className="transition-colors hover:text-foreground group-data-[tone=dark]/header:hover:text-white"
+									className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-ink-2 transition-colors hover:bg-surface hover:text-foreground group-data-[tone=dark]/header:text-white/70 group-data-[tone=dark]/header:hover:bg-white/10 group-data-[tone=dark]/header:hover:text-white"
 								>
 									{item.label}
 								</a>
@@ -132,13 +146,16 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 						))}
 					</ul>
 				</nav>
-				<div className="flex items-center gap-1.5 sm:gap-2">
+				<div className="ml-auto flex items-center gap-1.5 md:gap-2 xl:ml-0">
 					<Link
 						to="/login"
 						search={{
 							redirect: workshop ? "/taller" : undefined,
 						}}
-						className={`${buttonVariants({ variant: "ghost" })} px-3 group-data-[tone=dark]/header:hover:bg-white/10 group-data-[tone=dark]/header:hover:text-white sm:px-4`}
+						className={cn(
+							buttonVariants({ variant: "ghost" }),
+							"hidden h-11 px-4 group-data-[tone=dark]/header:hover:bg-white/10 group-data-[tone=dark]/header:hover:text-white md:inline-flex",
+						)}
 					>
 						Ingresar
 					</Link>
@@ -147,45 +164,51 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 						search={{
 							redirect: workshop ? "/onboarding" : undefined,
 						}}
-						className={`${buttonVariants()} px-3 sm:px-4`}
+						className={cn(buttonVariants(), "h-11 px-3 md:px-4")}
 					>
-						<span className="sm:hidden">Registrarse</span>
-						<span className="hidden sm:inline">Crear cuenta</span>
+						Crear cuenta
 					</Link>
 				</div>
 			</div>
 			<Sheet open={menuOpen} onOpenChange={setMenuOpen}>
 				<SheetContent
 					side="left"
+					showCloseButton={false}
+					onCloseAutoFocus={(event) => {
+						event.preventDefault();
+						menuButtonRef.current?.focus();
+					}}
 					className="w-[280px] max-w-[calc(100vw-2rem)] gap-0 p-5"
 				>
-					<SheetTitle className="flex items-center gap-2.5 font-display text-base font-bold tracking-[0.22em]">
-						<Logo />
-						KILORA
-					</SheetTitle>
+					<div className="flex items-center justify-between gap-3">
+						<p
+							aria-hidden="true"
+							className="flex items-center gap-2.5 font-display text-base font-bold tracking-[0.22em]"
+						>
+							<Logo />
+							KILORA
+						</p>
+						<SheetClose
+							aria-label="Cerrar menú"
+							className="-mr-2.5 inline-flex size-11 items-center justify-center rounded-md text-ink-3 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+						>
+							<X className="size-5" aria-hidden="true" />
+						</SheetClose>
+					</div>
+					<SheetTitle className="sr-only">Menú</SheetTitle>
 					<SheetDescription className="sr-only">
 						Navegación principal de Kilora
 					</SheetDescription>
 					<div className="mt-6 space-y-6">
-						<div className="grid grid-cols-2 gap-1.5 rounded-lg border bg-surface p-1">
-							<Link
-								to="/"
-								onClick={() => setMenuOpen(false)}
-								className={`rounded-md px-3 py-2.5 text-center text-xs font-medium ${!workshop ? "bg-card text-foreground shadow-xs" : "text-ink-3"}`}
-							>
-								Propietarios
-							</Link>
-							<Link
-								to="/talleres"
-								onClick={() => setMenuOpen(false)}
-								className={`rounded-md px-3 py-2.5 text-center text-xs font-medium ${workshop ? "bg-card text-foreground shadow-xs" : "text-ink-3"}`}
-							>
-								Talleres
-							</Link>
-						</div>
+						<AudienceSwitch
+							audience={audience}
+							className="flex w-full"
+							itemClassName="min-h-11"
+							onNavigate={() => setMenuOpen(false)}
+						/>
 						<nav aria-label="Secciones de la página">
 							<ul className="space-y-1">
-								{NAV.map((item) => (
+								{nav.map((item) => (
 									<li key={item.href}>
 										<a
 											href={item.href}
@@ -205,7 +228,9 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 								onClick={() => setMenuOpen(false)}
 								className={`${buttonVariants({ size: "lg" })} w-full`}
 							>
-								{workshop ? "Empezar con mi taller" : "Crear cuenta gratis"}
+								{workshop
+									? "Empezar con mi taller"
+									: "Crear mi historial gratis"}
 							</Link>
 							<Link
 								to="/login"
@@ -213,9 +238,19 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 								onClick={() => setMenuOpen(false)}
 								className={`${buttonVariants({ variant: "outline", size: "lg" })} w-full`}
 							>
-								<Play className="size-4" aria-hidden="true" />
-								Explorar demo interactiva
+								Ingresar
 							</Link>
+							{demoEnabled && (
+								<Link
+									to="/login"
+									search={{ redirect: workshop ? "/taller" : undefined }}
+									onClick={() => setMenuOpen(false)}
+									className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full`}
+								>
+									<Play className="size-4" aria-hidden="true" />
+									Ver la demo
+								</Link>
+							)}
 						</div>
 					</div>
 				</SheetContent>
@@ -224,39 +259,42 @@ export function LandingHeader({ audience = "owner" }: AudienceProps) {
 	);
 }
 
-export function AudienceBar({ audience = "owner" }: AudienceProps) {
+function AudienceSwitch({
+	audience = "owner",
+	className,
+	itemClassName = "min-h-[38px]",
+	onNavigate,
+}: AudienceProps & {
+	className: string;
+	itemClassName?: string;
+	onNavigate?: () => void;
+}) {
+	const item = `${itemClassName} inline-flex flex-1 items-center justify-center rounded-md px-3 text-[13px] font-medium transition-colors`;
+	const active = "bg-card text-foreground shadow-xs";
+	const idle =
+		"text-ink-3 hover:text-foreground group-data-[tone=dark]/header:text-white/60 group-data-[tone=dark]/header:hover:text-white";
 	return (
-		<div className="hidden border-b bg-card/60 sm:block">
-			<nav
-				aria-label="Elegir experiencia"
-				className="frame flex items-center justify-between gap-3 px-5 py-2 md:px-8"
+		<nav
+			aria-label="Elegir experiencia"
+			className={`${className} rounded-lg border bg-surface p-[3px] group-data-[tone=dark]/header:border-white/15 group-data-[tone=dark]/header:bg-white/5`}
+		>
+			<Link
+				to="/"
+				aria-current={audience === "owner" ? "page" : undefined}
+				onClick={onNavigate}
+				className={`${item} ${audience === "owner" ? active : idle}`}
 			>
-				<div className="flex gap-1">
-					<Link
-						to="/"
-						aria-current={audience === "owner" ? "page" : undefined}
-						className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${audience === "owner" ? "bg-seal-soft text-seal" : "text-ink-3 hover:text-foreground"}`}
-					>
-						Para propietarios
-					</Link>
-					<Link
-						to="/talleres"
-						aria-current={audience === "workshop" ? "page" : undefined}
-						className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${audience === "workshop" ? "bg-seal-soft text-seal" : "text-ink-3 hover:text-foreground"}`}
-					>
-						Para talleres
-					</Link>
-				</div>
-				<a
-					href="#precios"
-					className="hidden font-mono text-[11px] uppercase tracking-widest text-ink-3 hover:text-foreground sm:inline"
-				>
-					{audience === "owner"
-						? "Gratis para propietarios"
-						: "Servicio web · El Salvador"}
-				</a>
-			</nav>
-		</div>
+				Propietarios
+			</Link>
+			<Link
+				to="/talleres"
+				aria-current={audience === "workshop" ? "page" : undefined}
+				onClick={onNavigate}
+				className={`${item} ${audience === "workshop" ? active : idle}`}
+			>
+				Talleres
+			</Link>
+		</nav>
 	);
 }
 
@@ -301,8 +339,8 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 				data-motion="grid-parallax"
 				className="grid-bg pointer-events-none absolute inset-0"
 			/>
-			<div className="frame relative grid gap-12 px-5 pt-14 pb-18 md:px-8 lg:grid-cols-[1.08fr_1fr] lg:items-center lg:gap-10 lg:pt-20 lg:pb-24">
-				<div>
+			<div className="frame relative grid grid-cols-1 gap-12 px-5 pt-14 pb-18 md:px-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:pt-20 lg:pb-24">
+				<div className="min-w-0">
 					<p data-motion="hero-item" className="eyebrow">
 						<span className="inline-block size-1.5 rounded-full bg-seal" />
 						{workshop
@@ -318,7 +356,7 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 							? "Tu taller en orden."
 							: "Todo lo que le hicieron a tu carro,"}{" "}
 						<span className="text-seal">
-							{workshop ? "Tus clientes, informados." : "siempre con vos."}
+							{workshop ? "Tus clientes, informados." : "siempre contigo."}
 						</span>
 					</h1>
 					<p
@@ -326,8 +364,8 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 						className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-ink-2"
 					>
 						{workshop
-							? "Administrá órdenes, plantillas de cotización y seguimiento en vivo por WhatsApp desde un solo lugar. Reducí llamadas repetidas, traé clientes de vuelta con recomendaciones y entregá un historial profesional."
-							: "Guardá servicios, repuestos, gastos y comprobantes en foto o PDF, recibí recordatorios de mantenimiento y compartí el historial con tu mecánico o al vender tu carro, aunque tu taller no use Kilora."}
+							? "Administra órdenes, plantillas de cotización y seguimiento en vivo por WhatsApp desde un solo lugar. Reduce llamadas repetidas, trae clientes de vuelta con recomendaciones y entrega un historial profesional."
+							: "Guarda servicios, repuestos, gastos y comprobantes en foto o PDF, recibe recordatorios de mantenimiento y comparte el historial con tu mecánico o al vender tu carro, aunque tu taller no use Kilora."}
 					</p>
 					<div
 						data-motion="hero-item"
@@ -356,10 +394,10 @@ export function Hero({ audience = "owner" }: AudienceProps) {
 					>
 						{workshop
 							? "Piloto gratis ($0 USD) · Sin tarjeta · Soporte directo en El Salvador"
-							: "Gratis para propietarios · Sin tarjeta · Probá la demo en 1 clic"}
+							: "Gratis para propietarios · Sin tarjeta · Prueba la demo en 1 clic"}
 					</p>
 				</div>
-				<div data-motion="hero-card" data-nosnippet>
+				<div data-motion="hero-card" data-nosnippet className="min-w-0">
 					{workshop ? <WorkshopOrderPreview /> : <HistoryCard />}
 				</div>
 			</div>
@@ -621,8 +659,8 @@ function WorkshopOrderPreview() {
 				{tab === "orden"
 					? "Al marcar la orden como lista, el servicio se publica en el historial del vehículo."
 					: tab === "seguimiento"
-						? "El cliente consulta el avance sin crear cuenta; podés desactivar el enlace cuando querás."
-						: "Si el cliente acepta la cotización, la convertís en orden de trabajo con un clic."}
+						? "El cliente consulta el avance sin crear cuenta; puedes desactivar el enlace cuando quieras."
+						: "Si el cliente acepta la cotización, la conviertes en orden de trabajo con un clic."}
 			</figcaption>
 		</figure>
 	);
@@ -800,7 +838,7 @@ function HistoryCard() {
 				<EyeOff className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
 				{blind
 					? "Otro taller ve qué se hizo, cuándo y con qué kilometraje. Nada más."
-					: "Consultá qué le hicieron a tu carro, dónde y cuánto pagaste."}
+					: "Consulta qué le hicieron a tu carro, dónde y cuánto pagaste."}
 			</figcaption>
 		</figure>
 	);
@@ -850,14 +888,14 @@ function Corners() {
 
 const OWNER_SPECS = [
 	{ value: "$0 / mes", label: "cuenta gratis para propietarios" },
-	{ value: "Foto o PDF", label: "escaneá y guardá comprobantes" },
+	{ value: "Foto o PDF", label: "escanea y guarda comprobantes" },
 	{ value: "7 y 30 días", label: "enlaces para mecánico y venta" },
-	{ value: "Siempre tuyo", label: "aunque cambiés de taller" },
+	{ value: "Siempre tuyo", label: "aunque cambies de taller" },
 ];
 
 const WORKSHOP_SPECS = [
 	{ value: "En vivo", label: "seguimiento de orden por WhatsApp" },
-	{ value: "Plantillas + IA", label: "cotizá en menos de 2 minutos" },
+	{ value: "Plantillas + IA", label: "cotiza en menos de 2 minutos" },
 	{ value: "Multi-sucursal", label: "roles y bitácora para tu equipo" },
 	{ value: "Privacidad real", label: "costos y notas nunca salen del taller" },
 ];
@@ -980,12 +1018,12 @@ export function Problem({ audience = "owner" }: AudienceProps) {
 					title={
 						workshop
 							? "Cada orden debería tener su información a mano."
-							: "Cuando cambiás de taller, el historial se queda atrás."
+							: "Cuando cambias de taller, el historial se queda atrás."
 					}
 				>
 					{workshop
-						? "Reuní clientes, vehículos, cotizaciones, seguimiento y trabajos para que todo tu equipo trabaje sobre el mismo registro, con permisos claros por sucursal."
-						: "Entre recibos de papel, chats y lo que recordás, es difícil llevar el control de tu carro. Kilora reúne tus servicios, comprobantes y próximos mantenimientos en un solo lugar."}
+						? "Reúne clientes, vehículos, cotizaciones, seguimiento y trabajos para que todo tu equipo trabaje sobre el mismo registro, con permisos claros por sucursal."
+						: "Entre recibos de papel, chats y lo que recuerdas, es difícil llevar el control de tu carro. Kilora reúne tus servicios, comprobantes y próximos mantenimientos en un solo lugar."}
 				</SectionHead>
 				<ul
 					data-motion="stagger-group"
@@ -1019,41 +1057,41 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 		? [
 				{
 					icon: ClipboardList,
-					title: "Recibí al cliente y abrí la orden",
-					body: "Registrá el vehículo, el motivo y el kilometraje en segundos. Podés empezar aunque el propietario todavía no tenga cuenta en Kilora.",
+					title: "Recibe al cliente y abre la orden",
+					body: "Registra el vehículo, el motivo y el kilometraje en segundos. Puedes empezar aunque el propietario todavía no tenga cuenta en Kilora.",
 					meta: "Hoja lista para el mecánico",
 				},
 				{
 					icon: MessageCircle,
-					title: "Cotizá y mantené al cliente al tanto",
-					body: "Usá plantillas o borradores con IA, enviá la cotización o el enlace de seguimiento en vivo por WhatsApp y registrá trabajos y repuestos.",
+					title: "Cotiza y mantén al cliente al tanto",
+					body: "Usa plantillas o borradores con IA, envía la cotización o el enlace de seguimiento en vivo por WhatsApp y registra trabajos y repuestos.",
 					meta: "Menos llamadas, más claridad",
 				},
 				{
 					icon: History,
-					title: "Entregá un historial y programá el regreso",
-					body: "Marcá la orden como lista para publicar el servicio, dejá recomendaciones para el próximo mantenimiento e invitá al propietario.",
+					title: "Entrega un historial y programa el regreso",
+					body: "Marca la orden como lista para publicar el servicio, deja recomendaciones para el próximo mantenimiento e invita al propietario.",
 					meta: "Costos internos siempre privados",
 				},
 			]
 		: [
 				{
 					icon: Plus,
-					title: "Creá tu cuenta y registrá tu carro",
-					body: "Ingresá marca, modelo y kilometraje en menos de un minuto. Empezá por tu cuenta, sin invitación del taller ni tarjeta.",
+					title: "Crea tu cuenta y registra tu carro",
+					body: "Ingresa marca, modelo y kilometraje en menos de un minuto. Empieza por tu cuenta, sin invitación del taller ni tarjeta.",
 					meta: "Gratis desde tu teléfono",
 				},
 				{
 					icon: ScanLine,
-					title: "Escaneá un comprobante o anotá el servicio",
-					body: "Tomá una foto o subí un JPG, PNG, WebP o PDF. Revisá los datos extraídos, evitá duplicados y conservá el archivo privado junto al servicio.",
+					title: "Escanea un comprobante o anota el servicio",
+					body: "Toma una foto o sube un JPG, PNG, WebP o PDF. Revisa los datos extraídos, evita duplicados y conserva el archivo privado junto al servicio.",
 					meta: "De cualquier taller",
 				},
 				{
 					icon: Bell,
-					title: "Controlá tus mantenimientos y compartí fácil",
-					body: "Mirá cuándo fue tu último cambio de aceite o frenos, activá recordatorios por correo y compartí un enlace al mecánico (7 días) o al vender (30 días).",
-					meta: "Siempre con vos",
+					title: "Controla tus mantenimientos y comparte fácil",
+					body: "Mira cuándo fue tu último cambio de aceite o frenos, activa recordatorios por correo y comparte un enlace al mecánico (7 días) o al vender (30 días).",
+					meta: "Siempre contigo",
 				},
 			];
 	return (
@@ -1070,7 +1108,7 @@ export function HowItWorks({ audience = "owner" }: AudienceProps) {
 					title={
 						workshop
 							? "De la recepción a la entrega, en tres pasos."
-							: "El historial de tu carro empieza con vos."
+							: "El historial de tu carro empieza contigo."
 					}
 				/>
 				<ol
@@ -1109,37 +1147,37 @@ const OWNER_FEATURES = [
 		icon: ScanLine,
 		label: "Escaneo y archivo",
 		title: "Foto o PDF convertido en servicio",
-		body: "Subí un comprobante JPG, PNG, WebP o PDF (hasta 4 MB), revisá los datos extraídos y guardá el archivo privado para descargarlo cuando querás. Te avisamos si parece duplicado.",
+		body: "Sube un comprobante JPG, PNG, WebP o PDF (hasta 4 MB), revisa los datos extraídos y guarda el archivo privado para descargarlo cuando quieras. Te avisamos si parece duplicado.",
 	},
 	{
 		icon: Bell,
 		label: "Próximo servicio",
 		title: "Plan de mantenimiento y recordatorios",
-		body: "Visualizá próximas fechas y kilometrajes según tu historial real, ajustá intervalos por vehículo y activá recordatorios opcionales por correo.",
+		body: "Visualiza próximas fechas y kilometrajes según tu historial real, ajusta intervalos por vehículo y activa recordatorios opcionales por correo.",
 	},
 	{
 		icon: Wrench,
 		label: "Anatomía y último cambio",
-		title: "Mirá rápido qué se cambió y cuándo",
-		body: "Consultá de un vistazo aceite, frenos y batería, explorá las piezas trabajadas en el mapa visual de tu carro y leé explicaciones en palabras claras.",
+		title: "Mira rápido qué se cambió y cuándo",
+		body: "Consulta de un vistazo aceite, frenos y batería, explora las piezas trabajadas en el mapa visual de tu carro y lee explicaciones en palabras claras.",
 	},
 	{
 		icon: Share2,
 		label: "Para tu mecánico",
-		title: "Compartí servicios por WhatsApp (7 días)",
-		body: "Elegí qué servicios mostrar antes de llevar tu carro a un nuevo taller. El mecánico ve el contexto técnico sin cuenta, sin tus precios ni tus comprobantes.",
+		title: "Comparte servicios por WhatsApp (7 días)",
+		body: "Elige qué servicios mostrar antes de llevar tu carro a un nuevo taller. El mecánico ve el contexto técnico sin cuenta, sin tus precios ni tus comprobantes.",
 	},
 	{
 		icon: FileText,
 		label: "Al vender tu carro",
 		title: "Reporte para venta listo para imprimir",
-		body: "Generá un enlace de 30 días o PDF con fechas, talleres y kilometraje verificables. Tus montos, notas personales y recibos quedan fuera del reporte.",
+		body: "Genera un enlace de 30 días o PDF con fechas, talleres y kilometraje verificables. Tus montos, notas personales y recibos quedan fuera del reporte.",
 	},
 	{
 		icon: ShieldCheck,
 		label: "Historial trazable",
 		title: "Siempre tuyo, de cualquier taller",
-		body: "Registrá servicios manuales o conectá talleres que usan Kilora. Las correcciones quedan fechadas conservando el historial original.",
+		body: "Registra servicios manuales o conecta talleres que usan Kilora. Las correcciones quedan fechadas conservando el historial original.",
 	},
 ];
 
@@ -1148,37 +1186,37 @@ const WORKSHOP_FEATURES = [
 		icon: LayoutTemplate,
 		label: "Cotizaciones rápidas",
 		title: "Plantillas reutilizables y borrador con IA",
-		body: "Guardá trabajos frecuentes como «Servicio 5,000 km», ajustá precios y marcas de repuestos en segundos, imprimí o enviá el enlace por WhatsApp y convertilo en orden.",
+		body: "Guarda trabajos frecuentes como «Servicio 5,000 km», ajusta precios y marcas de repuestos en segundos, imprime o envía el enlace por WhatsApp y conviértelo en orden.",
 	},
 	{
 		icon: Clock,
 		label: "Seguimiento en vivo",
 		title: "Menos llamadas de «¿ya está mi carro?»",
-		body: "Compartí un enlace por WhatsApp con el estado actual, un mensaje para el cliente y la hora estimada de entrega. Sin mostrar trabajos, precios ni notas internas.",
+		body: "Comparte un enlace por WhatsApp con el estado actual, un mensaje para el cliente y la hora estimada de entrega. Sin mostrar trabajos, precios ni notas internas.",
 	},
 	{
 		icon: Wrench,
 		label: "Control de órdenes",
 		title: "Hoja del mecánico y cotizado vs. cobrado",
-		body: "Seguí cada vehículo desde recibido hasta listo, imprimí la hoja de trabajo para piso, registrá marcas de repuestos y compará lo cotizado contra el cobro final.",
+		body: "Sigue cada vehículo desde recibido hasta listo, imprime la hoja de trabajo para piso, registra marcas de repuestos y compara lo cotizado contra el cobro final.",
 	},
 	{
 		icon: Lightbulb,
 		label: "Retención de clientes",
 		title: "Recomendaciones que traen visitas de vuelta",
-		body: "Anotá trabajos sugeridos por fecha o kilometraje para ver en tu tablero qué clientes tienen mantenimientos próximos o vencidos y contactarlos a tiempo.",
+		body: "Anota trabajos sugeridos por fecha o kilometraje para ver en tu tablero qué clientes tienen mantenimientos próximos o vencidos y contactarlos a tiempo.",
 	},
 	{
 		icon: Building2,
 		label: "Equipo y sucursales",
 		title: "Roles, sucursales y bitácora permanente",
-		body: "Asigná administración, recepción o mecánica por sucursal. Cada cambio sensible queda registrado en la bitácora de actividad con autor y hora.",
+		body: "Asigna administración, recepción o mecánica por sucursal. Cada cambio sensible queda registrado en la bitácora de actividad con autor y hora.",
 	},
 	{
 		icon: BadgeCheck,
 		label: "Confianza y privacidad",
 		title: "Sello verificado y costos protegidos",
-		body: "Verificá tu taller para destacar en el historial de tus clientes. Tus costos internos, precios y notas privadas nunca se comparten con otros talleres.",
+		body: "Verifica tu taller para destacar en el historial de tus clientes. Tus costos internos, precios y notas privadas nunca se comparten con otros talleres.",
 	},
 ];
 
@@ -1199,7 +1237,7 @@ export function Features({ audience = "owner" }: AudienceProps) {
 					title={
 						workshop
 							? "Todo lo que necesita tu taller para operar con orden."
-							: "Guardá el servicio. Entendé tu carro."
+							: "Guarda el servicio. Entiende tu carro."
 					}
 				>
 					{workshop
@@ -1248,8 +1286,8 @@ export function Features({ audience = "owner" }: AudienceProps) {
 						</h3>
 						<p className="mt-2 max-w-3xl leading-relaxed text-ink-2">
 							{workshop
-								? "Preguntale por órdenes abiertas, recomendaciones pendientes o redactá mensajes claros de cotización para WhatsApp respetando los permisos de tu cuenta."
-								: "Preguntale al asistente sobre los servicios y gastos de tus vehículos. Responde con los datos que ya guardaste y te explica los trabajos técnicos en palabras simples."}
+								? "Pregúntale por órdenes abiertas, recomendaciones pendientes o redacta mensajes claros de cotización para WhatsApp respetando los permisos de tu cuenta."
+								: "Pregúntale al asistente sobre los servicios y gastos de tus vehículos. Responde con los datos que ya guardaste y te explica los trabajos técnicos en palabras simples."}
 						</p>
 					</div>
 				</div>
@@ -1284,12 +1322,12 @@ export function TwoLayers({ audience = "owner" }: AudienceProps) {
 					index="04"
 					label="Privacidad por diseño"
 					id="capas-title"
-					title="Compartí el mantenimiento con tranquilidad."
+					title="Comparte el mantenimiento con tranquilidad."
 					invert
 				>
 					{audience === "workshop"
-						? "Compartí con el propietario los trabajos realizados y lo cobrado. Tus costos internos y notas del mecánico quedan privados. Otro taller vinculado solo recibe el contexto de mantenimiento, sin tus precios ni la identidad de tu taller."
-						: "Consultá tus servicios y lo que pagaste. Otro taller vinculado puede conocer los trabajos anteriores sin ver tus pagos ni notas. Los comprobantes que agregás vos son privados y no se incluyen en el reporte para venta."}
+						? "Comparte con el propietario los trabajos realizados y lo cobrado. Tus costos internos y notas del mecánico quedan privados. Otro taller vinculado solo recibe el contexto de mantenimiento, sin tus precios ni la identidad de tu taller."
+						: "Consulta tus servicios y lo que pagaste. Otro taller vinculado puede conocer los trabajos anteriores sin ver tus pagos ni notas. Los comprobantes que agregas tú son privados y no se incluyen en el reporte para venta."}
 				</SectionHead>
 				<div
 					data-motion="table-rows"
@@ -1387,13 +1425,13 @@ export function LocalTrust({ audience = "owner" }: AudienceProps) {
 				},
 				{
 					icon: MessageCircle,
-					title: "Compartí por WhatsApp",
-					body: "Enviá antecedentes a tu mecánico (7 días) o un reporte al vender tu carro (30 días) sin exponer tus montos.",
+					title: "Comparte por WhatsApp",
+					body: "Envía antecedentes a tu mecánico (7 días) o un reporte al vender tu carro (30 días) sin exponer tus montos.",
 				},
 				{
 					icon: Smartphone,
 					title: "Sin apps pesadas",
-					body: "Abrí tu historial desde el navegador de tu teléfono incluso en 4G y guardá recibos con una foto al instante.",
+					body: "Abre tu historial desde el navegador de tu teléfono incluso en 4G y guarda recibos con una foto al instante.",
 				},
 				{
 					icon: ShieldCheck,
@@ -1466,13 +1504,13 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 					id="precios-title"
 					title={
 						workshop
-							? "Empezá gratis en el piloto. Crecé a tu ritmo."
+							? "Empieza gratis en el piloto. Crece a tu ritmo."
 							: "Un servicio gratis para cuidar tu carro."
 					}
 				>
 					{workshop
-						? "Sin contratos forzosos ni tarjeta de crédito. El acceso piloto para talleres independientes es de $0 USD al mes; si necesitás puesta en marcha guiada o varias sucursales, cotizamos según tu equipo."
-						: "Creá tu cuenta sin tarjeta y guardá todos los servicios de tus carros. Los talleres financian sus herramientas profesionales."}
+						? "Sin contratos forzosos ni tarjeta de crédito. El acceso piloto para talleres independientes es de $0 USD al mes; si necesitas puesta en marcha guiada o varias sucursales, cotizamos según tu equipo."
+						: "Crea tu cuenta sin tarjeta y guarda todos los servicios de tus carros. Los talleres financian sus herramientas profesionales."}
 				</SectionHead>
 
 				{workshop ? (
@@ -1500,7 +1538,7 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 							</p>
 							<p className="mt-2 text-sm leading-relaxed text-ink-2">
 								Acceso completo para talleres en el programa piloto inicial, sin
-								tarjeta ni permanencia. Digitalizá recepción, cotizaciones y
+								tarjeta ni permanencia. Digitaliza recepción, cotizaciones y
 								seguimiento desde hoy.
 							</p>
 							<ul className="mt-6 flex-1 space-y-2.5 border-t pt-6 text-sm text-ink-2">
@@ -1672,7 +1710,7 @@ export function ServicePlans({ audience = "owner" }: AudienceProps) {
 										className="size-4 shrink-0 text-seal"
 										aria-hidden="true"
 									/>
-									Respaldado en la nube aunque cambiés de teléfono.
+									Respaldado en la nube aunque cambies de teléfono.
 								</p>
 							</div>
 						</div>
@@ -1700,13 +1738,13 @@ export function OtherAudience({ audience = "owner" }: AudienceProps) {
 						className="font-display text-xl font-bold"
 					>
 						{workshop
-							? "¿Buscás guardar el historial de tu propio carro?"
-							: "¿Tenés un taller automotriz?"}
+							? "¿Buscas guardar el historial de tu propio carro?"
+							: "¿Tienes un taller automotriz?"}
 					</h2>
 					<p className="mt-2 max-w-xl text-sm text-ink-3">
 						{workshop
-							? "Podés empezar gratis como propietario aunque tu mecánico no use Kilora."
-							: "Conocé el servicio para organizar clientes, órdenes, plantillas y seguimiento por WhatsApp en tu taller."}
+							? "Puedes empezar gratis como propietario aunque tu mecánico no use Kilora."
+							: "Conoce el servicio para organizar clientes, órdenes, plantillas y seguimiento por WhatsApp en tu taller."}
 					</p>
 				</div>
 				<Link
@@ -1785,16 +1823,16 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 				data-motion="rise"
 				className="frame relative px-5 py-20 text-center md:px-8 md:py-28"
 			>
-				<p className="eyebrow justify-center">Empezá hoy</p>
+				<p className="eyebrow justify-center">Empieza hoy</p>
 				<h2
 					id="cta-title"
 					className="mx-auto mt-6 max-w-3xl font-display text-4xl leading-[1.05] font-bold tracking-[-0.03em] text-balance md:text-6xl"
 				>
-					{workshop ? "Organizá tu taller." : "Cuidás tu carro."}{" "}
+					{workshop ? "Organiza tu taller." : "Cuidas tu carro."}{" "}
 					<span className="text-seal">
 						{workshop
 							? "Dale continuidad a cada servicio."
-							: "Conservá su historia."}
+							: "Conserva su historia."}
 					</span>
 				</h2>
 				<div className="mx-auto mt-10 grid max-w-sm gap-3 sm:flex sm:max-w-none sm:flex-wrap sm:justify-center">
@@ -1835,7 +1873,7 @@ export function FinalCta({ audience = "owner" }: AudienceProps) {
 				<p className="mt-6 font-mono text-xs text-ink-3">
 					{workshop
 						? "Piloto gratis ($0 USD) · Sin tarjeta · Soporte directo en El Salvador"
-						: "Gratis para propietarios · Sin tarjeta · Probá la demo en 1 clic"}
+						: "Gratis para propietarios · Sin tarjeta · Prueba la demo en 1 clic"}
 				</p>
 			</div>
 		</section>
@@ -1853,8 +1891,8 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 	return (
 		<footer>
 			<div className="frame px-5 py-12 md:px-8">
-				<div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-					<div className="space-y-3">
+				<div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-10">
+					<div className="col-span-2 space-y-3 md:col-span-1">
 						<div className="flex items-center gap-2.5 font-display text-sm font-bold tracking-[0.22em]">
 							<Logo />
 							KILORA
@@ -1867,17 +1905,23 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 					</div>
 
 					<div>
-						<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+						<p className="font-mono text-xs uppercase tracking-widest text-ink-3">
 							Servicio
 						</p>
-						<ul className="mt-3 space-y-2 text-sm text-ink-2">
+						<ul className="mt-2 text-sm text-ink-2 md:mt-3 md:space-y-2">
 							<li>
-								<Link to="/" className="hover:text-foreground">
+								<Link
+									to="/"
+									className="inline-flex min-h-11 items-center hover:text-foreground md:min-h-0"
+								>
 									Para propietarios
 								</Link>
 							</li>
 							<li>
-								<Link to="/talleres" className="hover:text-foreground">
+								<Link
+									to="/talleres"
+									className="inline-flex min-h-11 items-center hover:text-foreground md:min-h-0"
+								>
 									Para talleres
 								</Link>
 							</li>
@@ -1885,16 +1929,16 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 								<Link
 									to={workshop ? "/talleres" : "/"}
 									hash="precios"
-									className="hover:text-foreground"
+									className="inline-flex min-h-11 items-center hover:text-foreground md:min-h-0"
 								>
-									Planes
+									{workshop ? "Planes" : "Precio"}
 								</Link>
 							</li>
 							<li>
 								<Link
 									to={workshop ? "/talleres" : "/"}
 									hash="preguntas"
-									className="hover:text-foreground"
+									className="inline-flex min-h-11 items-center hover:text-foreground md:min-h-0"
 								>
 									Preguntas frecuentes
 								</Link>
@@ -1903,15 +1947,15 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 					</div>
 
 					<div>
-						<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+						<p className="font-mono text-xs uppercase tracking-widest text-ink-3">
 							Cuenta
 						</p>
-						<ul className="mt-3 space-y-2 text-sm text-ink-2">
+						<ul className="mt-2 text-sm text-ink-2 md:mt-3 md:space-y-2">
 							<li>
 								<Link
 									to="/login"
 									search={{ redirect: workshop ? "/taller" : undefined }}
-									className="hover:text-foreground"
+									className="inline-flex min-h-11 items-center hover:text-foreground md:min-h-0"
 								>
 									Ingresar
 								</Link>
@@ -1920,7 +1964,7 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 								<Link
 									to="/registro"
 									search={{ redirect: workshop ? "/onboarding" : undefined }}
-									className="hover:text-foreground"
+									className="inline-flex min-h-11 items-center hover:text-foreground md:min-h-0"
 								>
 									Crear cuenta
 								</Link>
@@ -1928,18 +1972,18 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 						</ul>
 					</div>
 
-					<div>
-						<p className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
+					<div className="col-span-2 md:col-span-1">
+						<p className="font-mono text-xs uppercase tracking-widest text-ink-3">
 							Soporte y legal
 						</p>
-						<ul className="mt-3 space-y-2 text-sm text-ink-2">
+						<ul className="mt-2 grid grid-cols-2 gap-x-6 text-sm text-ink-2 md:mt-3 md:block md:space-y-2">
 							{whatsappSupportHref && (
 								<li>
 									<a
 										href={whatsappSupportHref}
 										target="_blank"
 										rel="noopener noreferrer"
-										className="inline-flex items-center gap-1.5 hover:text-foreground"
+										className="inline-flex min-h-11 items-center gap-1.5 break-all hover:text-foreground md:min-h-0"
 									>
 										<MessageCircle
 											className="size-3.5 text-ink-3"
@@ -1952,19 +1996,25 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 							<li>
 								<a
 									href={`mailto:${CONTACT_EMAIL}`}
-									className="inline-flex items-center gap-1.5 hover:text-foreground"
+									className="inline-flex min-h-11 items-center gap-1.5 break-all hover:text-foreground md:min-h-0"
 								>
 									<Mail className="size-3.5 text-ink-3" aria-hidden="true" />
 									{CONTACT_EMAIL}
 								</a>
 							</li>
 							<li>
-								<Link to="/privacidad" className="hover:text-foreground">
+								<Link
+									to="/privacidad"
+									className="inline-flex min-h-11 items-center hover:text-foreground md:min-h-0"
+								>
 									Política de privacidad
 								</Link>
 							</li>
 							<li>
-								<Link to="/terminos" className="hover:text-foreground">
+								<Link
+									to="/terminos"
+									className="inline-flex min-h-11 items-center hover:text-foreground md:min-h-0"
+								>
 									Términos del servicio
 								</Link>
 							</li>

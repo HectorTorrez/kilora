@@ -18,7 +18,7 @@
     {
       "name": "Escanear recibo",
       "short_name": "Escanear",
-      "description": "Tomá una foto del recibo y guardá el servicio",
+      "description": "Toma una foto del recibo y guarda el servicio",
       "url": "/mis-vehiculos/escanear",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
