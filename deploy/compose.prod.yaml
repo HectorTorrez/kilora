@@ -44,9 +44,9 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:?define RESEND_API_KEY}
       EMAIL_FROM: ${EMAIL_FROM:-no-reply@kilora.com}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
       OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
-      OPENAI_REASONING_EFFORT: ${OPENAI_REASONING_EFFORT:-low}
+      OPENAI_REASONING_EFFORT: ${OPENAI_REASONING_EFFORT:-}
       DEMO_MODE: ${DEMO_MODE:-false}
       # Red de Traefik (dokploy-network): solo se confía en su X-Forwarded-For.
       TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-10.0.1.0/24}

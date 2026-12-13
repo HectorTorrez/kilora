@@ -64,9 +64,9 @@ func Load() (Config, error) {
 		OpenAI: OpenAIConfig{
 			APIKey:          os.Getenv("OPENAI_API_KEY"),
 			BaseURL:         env("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-			Model:           env("OPENAI_MODEL", "gpt-5-mini"),
+			Model:           env("OPENAI_MODEL", "gpt-5.4-mini"),
 			EmbeddingModel:  env("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),
-			ReasoningEffort: envOr("OPENAI_REASONING_EFFORT", "low"),
+			ReasoningEffort: envOr("OPENAI_REASONING_EFFORT", ""),
 		},
 	}
 
