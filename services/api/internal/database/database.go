@@ -62,6 +62,7 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	cfg.MaxConns = maxConns
 	cfg.MinConns = minConns
 	cfg.MaxConnLifetime = time.Hour
+	cfg.MaxConnLifetimeJitter = 5 * time.Minute
 	cfg.MaxConnIdleTime = 15 * time.Minute
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)

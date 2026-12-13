@@ -8,7 +8,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/sync/errgroup"
 	"kilora/api/internal/database/sqlc"
+	"kilora/api/internal/values"
 )
 
 func (s *server) listOrdersPage(w http.ResponseWriter, r *http.Request, wc workshopAccess) error {
@@ -28,14 +30,26 @@ func (s *server) listOrdersPage(w http.ResponseWriter, r *http.Request, wc works
 		}
 		branch = &parsed
 	}
-	from, to, err := dateRange(r)
+	from, to, err := dateRangeBounds(r)
 	if err != nil {
 		return err
 	}
 	search := searchPattern(r.URL.Query().Get("q"))
 	q := sqlc.New(s.db)
-	counts, err := q.CountWorkOrdersByStatus(r.Context(), sqlc.CountWorkOrdersByStatusParams{WorkshopID: wc.workshopID, BranchIds: wc.branchIDs, BranchID: branch, Search: search, DateFrom: from, DateTo: to})
-	if err != nil {
+	var counts []sqlc.CountWorkOrdersByStatusRow
+	var rows []sqlc.ListWorkOrdersPageRow
+	g, gctx := errgroup.WithContext(r.Context())
+	g.Go(func() error {
+		var err error
+		counts, err = q.CountWorkOrdersByStatus(gctx, sqlc.CountWorkOrdersByStatusParams{WorkshopID: wc.workshopID, BranchIds: wc.branchIDs, BranchID: branch, Search: search, DateFrom: from, DateTo: to})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		rows, err = q.ListWorkOrdersPage(gctx, sqlc.ListWorkOrdersPageParams{WorkshopID: wc.workshopID, BranchIds: wc.branchIDs, BranchID: branch, Search: search, Statuses: statuses, DateFrom: from, DateTo: to, RowLimit: limit, RowOffset: offset})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return err
 	}
 	totals := map[string]int64{"": 0}
@@ -43,14 +57,9 @@ func (s *server) listOrdersPage(w http.ResponseWriter, r *http.Request, wc works
 		totals[string(count.Status)] = count.Total
 		totals[""] += count.Total
 	}
-	rows, err := q.ListWorkOrdersPage(r.Context(), sqlc.ListWorkOrdersPageParams{WorkshopID: wc.workshopID, BranchIds: wc.branchIDs, BranchID: branch, Search: search, Statuses: statuses, DateFrom: from, DateTo: to, RowLimit: limit, RowOffset: offset})
-	if err != nil {
-		return err
-	}
 	items := make([]map[string]any, 0, len(rows))
 	for _, row := range rows {
-		v := row.WorkOrder
-		items = append(items, map[string]any{"id": v.ID, "branch_id": v.BranchID, "vehicle_id": v.VehicleID, "number": v.Number, "status": v.Status, "reason": v.Reason, "plate": row.Plate, "make": row.Make, "model": row.Model, "received_at": v.ReceivedAt.Time})
+		items = append(items, map[string]any{"id": row.ID, "branch_id": row.BranchID, "vehicle_id": row.VehicleID, "number": row.Number, "status": row.Status, "reason": row.Reason, "plate": row.Plate, "make": row.Make, "model": row.Model, "received_at": row.ReceivedAt.Time})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": selectedTotal(totals, statuses), "counts": totals})
 	return nil
@@ -73,14 +82,26 @@ func (s *server) listVehiclesPage(w http.ResponseWriter, r *http.Request, wc wor
 		}
 		return r
 	}, strings.TrimSpace(r.URL.Query().Get("q")))
-	from, to, err := dateRange(r)
+	from, to, err := dateRangeBounds(r)
 	if err != nil {
 		return err
 	}
 	search := searchPattern(normalized)
 	q := sqlc.New(s.db)
-	counts, err := q.CountVehiclesByStatus(r.Context(), sqlc.CountVehiclesByStatusParams{WorkshopID: wc.workshopID, Search: search, DateFrom: from, DateTo: to})
-	if err != nil {
+	var counts []sqlc.CountVehiclesByStatusRow
+	var rows []sqlc.ListVehiclesPageRow
+	g, gctx := errgroup.WithContext(r.Context())
+	g.Go(func() error {
+		var err error
+		counts, err = q.CountVehiclesByStatus(gctx, sqlc.CountVehiclesByStatusParams{WorkshopID: wc.workshopID, Search: search, DateFrom: from, DateTo: to})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		rows, err = q.ListVehiclesPage(gctx, sqlc.ListVehiclesPageParams{WorkshopID: wc.workshopID, Search: search, Statuses: statuses, DateFrom: from, DateTo: to, RowLimit: limit, RowOffset: offset})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return err
 	}
 	totals := map[string]int64{"": 0}
@@ -88,21 +109,19 @@ func (s *server) listVehiclesPage(w http.ResponseWriter, r *http.Request, wc wor
 		totals[string(count.Status)] = count.Total
 		totals[""] += count.Total
 	}
-	rows, err := q.ListVehiclesPage(r.Context(), sqlc.ListVehiclesPageParams{WorkshopID: wc.workshopID, Search: search, Statuses: statuses, DateFrom: from, DateTo: to, RowLimit: limit, RowOffset: offset})
-	if err != nil {
-		return err
-	}
-	ids := make([]uuid.UUID, 0, len(rows))
-	for _, row := range rows {
-		ids = append(ids, row.Vehicle.ID)
-	}
-	readings, err := q.ListLatestOdometerForVehicles(r.Context(), sqlc.ListLatestOdometerForVehiclesParams{WorkshopID: wc.workshopID, VehicleIds: ids})
-	if err != nil {
-		return err
-	}
-	latest := make(map[uuid.UUID]*int32, len(readings))
-	for i := range readings {
-		latest[readings[i].VehicleID] = &readings[i].Km
+	latest := make(map[uuid.UUID]*int32, len(rows))
+	if len(rows) > 0 {
+		ids := make([]uuid.UUID, 0, len(rows))
+		for _, row := range rows {
+			ids = append(ids, row.Vehicle.ID)
+		}
+		readings, err := q.ListLatestOdometerForVehicles(r.Context(), sqlc.ListLatestOdometerForVehiclesParams{WorkshopID: wc.workshopID, VehicleIds: ids})
+		if err != nil {
+			return err
+		}
+		for i := range readings {
+			latest[readings[i].VehicleID] = &readings[i].Km
+		}
 	}
 	items := make([]map[string]any, 0, len(rows))
 	for _, row := range rows {
@@ -121,12 +140,20 @@ func (s *server) listAuditPage(w http.ResponseWriter, r *http.Request, wc worksh
 		return err
 	}
 	q := sqlc.New(s.db)
-	total, err := q.CountAuditEvents(r.Context(), &wc.workshopID)
-	if err != nil {
+	var total int64
+	var rows []sqlc.ListAuditEventsPageRow
+	g, gctx := errgroup.WithContext(r.Context())
+	g.Go(func() error {
+		var err error
+		total, err = q.CountAuditEvents(gctx, &wc.workshopID)
 		return err
-	}
-	rows, err := q.ListAuditEventsPage(r.Context(), sqlc.ListAuditEventsPageParams{WorkshopID: &wc.workshopID, RowLimit: limit, RowOffset: offset})
-	if err != nil {
+	})
+	g.Go(func() error {
+		var err error
+		rows, err = q.ListAuditEventsPage(gctx, sqlc.ListAuditEventsPageParams{WorkshopID: &wc.workshopID, RowLimit: limit, RowOffset: offset})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return err
 	}
 	items := make([]map[string]any, 0, len(rows))
@@ -171,8 +198,6 @@ func selectedTotal(totals map[string]int64, selected []string) int64 {
 	return sum
 }
 
-// dateRange lee ?from=AAAA-MM-DD&to=AAAA-MM-DD. Ambos son opcionales e
-// inclusivos, y se comparan con la fecha en hora de El Salvador.
 func dateRange(r *http.Request) (from, to pgtype.Date, err error) {
 	parse := func(key string) (pgtype.Date, error) {
 		raw := strings.TrimSpace(r.URL.Query().Get(key))
@@ -193,6 +218,22 @@ func dateRange(r *http.Request) (from, to pgtype.Date, err error) {
 	}
 	if from.Valid && to.Valid && from.Time.After(to.Time) {
 		err = badRequest("La fecha inicial no puede ser posterior a la final")
+	}
+	return
+}
+
+func dateRangeBounds(r *http.Request) (from, to pgtype.Timestamptz, err error) {
+	fromDate, toDate, err := dateRange(r)
+	if err != nil {
+		return
+	}
+	if fromDate.Valid {
+		t := fromDate.Time
+		from = pgtype.Timestamptz{Time: time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, values.Location), Valid: true}
+	}
+	if toDate.Valid {
+		t := toDate.Time
+		to = pgtype.Timestamptz{Time: time.Date(t.Year(), t.Month(), t.Day()+1, 0, 0, 0, 0, values.Location), Valid: true}
 	}
 	return
 }

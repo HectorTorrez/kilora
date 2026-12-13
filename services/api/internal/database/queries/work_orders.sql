@@ -26,16 +26,19 @@ UPDATE work_order SET reason = sqlc.arg(reason), odometer_km = sqlc.narg(odomete
 -- name: GetHistoryIDByOrder :one
 SELECT id FROM history_record WHERE work_order_id = sqlc.arg(work_order_id);
 
+-- name: GetHistoryMetaByWorkOrder :one
+SELECT id, total::text AS total FROM history_record WHERE work_order_id = sqlc.arg(work_order_id);
+
 -- name: ListWorkOrdersPage :many
-SELECT sqlc.embed(wo), v.plate, v.make, v.model
+SELECT wo.id, wo.branch_id, wo.vehicle_id, wo.number, wo.status, wo.reason, wo.received_at, v.plate, v.make, v.model
 FROM work_order wo JOIN vehicle v ON v.id = wo.vehicle_id
 WHERE wo.workshop_id = sqlc.arg(workshop_id)
   AND wo.branch_id = ANY(sqlc.arg(branch_ids)::uuid[])
   AND (sqlc.narg(branch_id)::uuid IS NULL OR wo.branch_id = sqlc.narg(branch_id))
   AND (sqlc.narg(search)::text IS NULL OR concat_ws(' ', v.plate, wo.reason, v.make, v.model, '#' || wo.number::text) ILIKE sqlc.narg(search) ESCAPE '\')
   AND (cardinality(sqlc.arg(statuses)::text[]) = 0 OR wo.status::text = ANY(sqlc.arg(statuses)::text[]))
-  AND (sqlc.narg(date_from)::date IS NULL OR (wo.received_at AT TIME ZONE 'America/El_Salvador')::date >= sqlc.narg(date_from)::date)
-  AND (sqlc.narg(date_to)::date IS NULL OR (wo.received_at AT TIME ZONE 'America/El_Salvador')::date <= sqlc.narg(date_to)::date)
+  AND (sqlc.narg(date_from)::timestamptz IS NULL OR wo.received_at >= sqlc.narg(date_from)::timestamptz)
+  AND (sqlc.narg(date_to)::timestamptz IS NULL OR wo.received_at < sqlc.narg(date_to)::timestamptz)
 ORDER BY wo.received_at DESC, wo.id DESC
 LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
@@ -46,6 +49,6 @@ WHERE wo.workshop_id = sqlc.arg(workshop_id)
   AND wo.branch_id = ANY(sqlc.arg(branch_ids)::uuid[])
   AND (sqlc.narg(branch_id)::uuid IS NULL OR wo.branch_id = sqlc.narg(branch_id))
   AND (sqlc.narg(search)::text IS NULL OR concat_ws(' ', v.plate, wo.reason, v.make, v.model, '#' || wo.number::text) ILIKE sqlc.narg(search) ESCAPE '\')
-  AND (sqlc.narg(date_from)::date IS NULL OR (wo.received_at AT TIME ZONE 'America/El_Salvador')::date >= sqlc.narg(date_from)::date)
-  AND (sqlc.narg(date_to)::date IS NULL OR (wo.received_at AT TIME ZONE 'America/El_Salvador')::date <= sqlc.narg(date_to)::date)
+  AND (sqlc.narg(date_from)::timestamptz IS NULL OR wo.received_at >= sqlc.narg(date_from)::timestamptz)
+  AND (sqlc.narg(date_to)::timestamptz IS NULL OR wo.received_at < sqlc.narg(date_to)::timestamptz)
 GROUP BY wo.status;

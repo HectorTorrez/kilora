@@ -11,8 +11,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/shopspring/decimal"
+	"golang.org/x/sync/errgroup"
 	"kilora/api/internal/database/sqlc"
 	"kilora/api/internal/history"
 	"kilora/api/internal/maintenance"
@@ -181,37 +183,63 @@ func (s *server) getOwnerVehicle(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	out, readings, rows, err := ownerVehicleSummary(ctx, q, v, user)
-	if err != nil {
+	var readings []sqlc.OdometerReading
+	var rows []sqlc.HistoryRecord
+	var corrections []sqlc.Correction
+	var hasWorkshopData bool
+	var workshops []sqlc.Workshop
+
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		readings, err = q.ListRecentOdometerReadingsForOwner(gctx, sqlc.ListRecentOdometerReadingsForOwnerParams{VehicleID: v.ID, OwnerUserID: &user, RowLimit: maxOwnerReadings})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		rows, err = q.ListHistoryForOwner(gctx, sqlc.ListHistoryForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		corrections, err = q.ListCorrectionsForOwner(gctx, sqlc.ListCorrectionsForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		hasWorkshopData, err = q.OwnerVehicleHasWorkshopData(gctx, sqlc.OwnerVehicleHasWorkshopDataParams{ID: v.ID, OwnerUserID: &user})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		workshops, err = q.ListOwnerWorkshops(gctx, sqlc.ListOwnerWorkshopsParams{ID: v.ID, OwnerUserID: &user})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return err
 	}
-	corrections, err := q.ListCorrectionsForOwner(ctx, sqlc.ListCorrectionsForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
-	if err != nil {
-		return err
+
+	out := ownerBase(v)
+	if len(readings) > 0 {
+		out.LastOdometerKm = &readings[0].Km
 	}
-	records, err := projectHistory(ctx, q, history.Viewer{IsOwner: true}, rows, corrections)
+	count := len(rows)
+	out.HistoryCount = &count
+	if count > 0 {
+		out.LastService = &ownerLastService{PerformedOn: rows[0].PerformedOn.Time.Format(values.DateLayout), Summary: rows[0].Summary}
+	}
+	records, err := projectHistoryLite(history.Viewer{IsOwner: true}, rows, corrections)
 	if err != nil {
 		return err
 	}
 	spending := summarizeSpending(records, values.Today())
 	out.Spending = &spending
-	hasWorkshopData, err := q.OwnerVehicleHasWorkshopData(ctx, sqlc.OwnerVehicleHasWorkshopDataParams{ID: v.ID, OwnerUserID: &user})
-	if err != nil {
-		return err
-	}
 	out.Removal = ownerVehicleRemoval(hasWorkshopData)
-	if len(readings) > maxOwnerReadings {
-		readings = readings[:maxOwnerReadings]
-	}
 	out.OdometerReadings = make([]ownerReading, 0, len(readings))
 	for _, reading := range readings {
 		out.OdometerReadings = append(out.OdometerReadings, ownerReading{Km: reading.Km, ReadAt: reading.ReadAt.Time, Source: reading.Source})
 	}
-	workshops, err := q.ListOwnerWorkshops(ctx, sqlc.ListOwnerWorkshopsParams{ID: v.ID, OwnerUserID: &user})
-	if err != nil {
-		return err
-	}
-	out.Workshops = []ownerWorkshop{}
+	out.Workshops = make([]ownerWorkshop, 0, len(workshops))
 	for _, x := range workshops {
 		out.Workshops = append(out.Workshops, ownerWorkshop{Name: x.Name, VerifiedAt: nullableTime(x.VerifiedAt)})
 	}
@@ -380,12 +408,12 @@ func (s *server) addOdometer(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return auditEvent{}, err
 		}
-		rows, err := q.ListOdometerReadingsForOwner(ctx, sqlc.ListOdometerReadingsForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
-		if err != nil {
+		latest, err := q.GetLatestOdometerReadingForOwner(ctx, sqlc.GetLatestOdometerReadingForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return auditEvent{}, err
 		}
-		if len(rows) > 0 {
-			previous = &rows[0].Km
+		if err == nil {
+			previous = &latest.Km
 		}
 		reading, err = q.CreateOdometerReading(ctx, sqlc.CreateOdometerReadingParams{VehicleID: v.ID, Km: *in.Km, ReadAt: timestamptz(time.Now()), Source: sqlc.OdometerSourcePropietario, RecordedBy: &user})
 		return ownerEvent(user, "odometer_reading", reading.ID, "odometer.create"), err

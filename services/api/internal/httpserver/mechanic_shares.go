@@ -186,12 +186,12 @@ func (s *server) publicMechanicShare(w http.ResponseWriter, r *http.Request) err
 		if err = json.Unmarshal(prefs.Intervals, &overrides); err != nil {
 			return err
 		}
-		readings, err := q.ListOdometerReadingsForOwner(ctx, sqlc.ListOdometerReadingsForOwnerParams{VehicleID: share.VehicleID, OwnerUserID: &share.CreatedBy})
-		if err != nil {
+		latest, err := q.GetLatestOdometerReadingForOwner(ctx, sqlc.GetLatestOdometerReadingForOwnerParams{VehicleID: share.VehicleID, OwnerUserID: &share.CreatedBy})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if len(readings) > 0 {
-			currentKm = &readings[0].Km
+		if err == nil {
+			currentKm = &latest.Km
 		}
 		upcoming = []ownerMaintenanceItem{}
 		// Forecast only the selected services; unshared history cannot leak through maintenance.

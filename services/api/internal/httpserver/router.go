@@ -63,15 +63,16 @@ func NewRouter(d Deps) http.Handler {
 	r.Use(middleware.RequestID)
 	r.Use(trustedClientIP(d.TrustedProxies))
 	r.Use(middleware.Recoverer)
+	r.Use(middleware.Compress(5))
 	r.Use(requestLogger(d.Logger))
 	r.Use(timeouts(30*time.Second, map[string]time.Duration{assistantChatPath: assistantTimeout}, aiPaths, aiTimeout))
 	r.Use(cors(d.WebOrigin))
 	r.Use(security(d.WebOrigin))
-	r.Use(s.loadSession)
 
 	r.Get("/healthz", health(d.DB))
 
 	r.Route("/api/v1", func(r chi.Router) {
+		r.Use(s.loadSession)
 		r.Get("/public/demo", s.handle(s.publicDemo))
 		r.Post("/auth/demo", s.handle(s.demoLogin))
 		r.Get("/public/quotes/{token}", s.handle(s.publicQuote))

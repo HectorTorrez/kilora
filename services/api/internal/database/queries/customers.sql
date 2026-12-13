@@ -15,19 +15,29 @@ WHERE id = sqlc.arg(id) AND workshop_id = sqlc.arg(workshop_id)
 RETURNING *;
 
 -- name: ListCustomersPage :many
-SELECT c.*,
-  (SELECT count(*) FROM vehicle_link l JOIN vehicle v ON v.id = l.vehicle_id
-   WHERE l.customer_id = c.id AND v.status <> 'archivado')::int AS vehicle_count
-FROM customer c
-WHERE c.workshop_id = sqlc.arg(workshop_id)
-  AND (sqlc.narg(search)::text IS NULL OR regexp_replace(lower(concat_ws(' ', c.full_name, c.phone, c.email)), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\')
-ORDER BY lower(c.full_name), c.id
-LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
+WITH paged AS (
+  SELECT c.*
+  FROM customer c
+  WHERE c.workshop_id = sqlc.arg(workshop_id)
+    AND (sqlc.narg(search)::text IS NULL OR regexp_replace(lower(c.full_name || ' ' || coalesce(c.phone, '') || ' ' || coalesce(c.email::text, '')), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\')
+  ORDER BY lower(c.full_name), c.id
+  LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset)
+)
+SELECT p.*,
+  COALESCE(vc.vehicle_count, 0)::int AS vehicle_count
+FROM paged p
+LEFT JOIN LATERAL (
+  SELECT count(*)::int AS vehicle_count
+  FROM vehicle_link l
+  JOIN vehicle v ON v.id = l.vehicle_id
+  WHERE l.customer_id = p.id AND v.status <> 'archivado'
+) vc ON true
+ORDER BY lower(p.full_name), p.id;
 
 -- name: CountCustomers :one
 SELECT count(*) FROM customer c
 WHERE c.workshop_id = sqlc.arg(workshop_id)
-  AND (sqlc.narg(search)::text IS NULL OR regexp_replace(lower(concat_ws(' ', c.full_name, c.phone, c.email)), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\');
+  AND (sqlc.narg(search)::text IS NULL OR regexp_replace(lower(c.full_name || ' ' || coalesce(c.phone, '') || ' ' || coalesce(c.email::text, '')), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\');
 
 -- name: ListCustomerVehicles :many
 SELECT v.* FROM vehicle v JOIN vehicle_link l ON l.vehicle_id = v.id

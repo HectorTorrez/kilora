@@ -15,7 +15,6 @@ import (
 const countCounterQuotesByOutcome = `-- name: CountCounterQuotesByOutcome :many
 SELECT q.outcome, count(*) AS total
 FROM quote q
-LEFT JOIN work_order o ON o.id = q.converted_order_id
 WHERE q.workshop_id = $1
   AND q.branch_id = ANY($2::uuid[])
   AND (q.work_order_id IS NULL OR q.converted_order_id IS NOT NULL)
@@ -27,17 +26,17 @@ WHERE q.workshop_id = $1
     OR q.number::text ILIKE $3 ESCAPE '\'
     OR ('COT-' || lpad(q.number::text, 4, '0')) ILIKE $3 ESCAPE '\'
   )
-  AND ($4::date IS NULL OR (q.created_at AT TIME ZONE 'America/El_Salvador')::date >= $4::date)
-  AND ($5::date IS NULL OR (q.created_at AT TIME ZONE 'America/El_Salvador')::date <= $5::date)
+  AND ($4::timestamptz IS NULL OR q.created_at >= $4::timestamptz)
+  AND ($5::timestamptz IS NULL OR q.created_at < $5::timestamptz)
 GROUP BY q.outcome
 `
 
 type CountCounterQuotesByOutcomeParams struct {
-	WorkshopID uuid.UUID   `json:"workshop_id"`
-	BranchIds  []uuid.UUID `json:"branch_ids"`
-	Search     *string     `json:"search"`
-	DateFrom   pgtype.Date `json:"date_from"`
-	DateTo     pgtype.Date `json:"date_to"`
+	WorkshopID uuid.UUID          `json:"workshop_id"`
+	BranchIds  []uuid.UUID        `json:"branch_ids"`
+	Search     *string            `json:"search"`
+	DateFrom   pgtype.Timestamptz `json:"date_from"`
+	DateTo     pgtype.Timestamptz `json:"date_to"`
 }
 
 type CountCounterQuotesByOutcomeRow struct {
@@ -278,6 +277,44 @@ func (q *Queries) GetCounterQuote(ctx context.Context, arg GetCounterQuoteParams
 	return i, err
 }
 
+const getOrderQuoteData = `-- name: GetOrderQuoteData :one
+SELECT id, number, total::text, currency, outcome, outcome_at, outcome_by, shared_at, share_expires_at FROM quote WHERE work_order_id = $1 AND workshop_id = $2
+`
+
+type GetOrderQuoteDataParams struct {
+	WorkOrderID *uuid.UUID `json:"work_order_id"`
+	WorkshopID  uuid.UUID  `json:"workshop_id"`
+}
+
+type GetOrderQuoteDataRow struct {
+	ID             uuid.UUID          `json:"id"`
+	Number         int32              `json:"number"`
+	Total          string             `json:"total"`
+	Currency       string             `json:"currency"`
+	Outcome        QuoteOutcome       `json:"outcome"`
+	OutcomeAt      pgtype.Timestamptz `json:"outcome_at"`
+	OutcomeBy      *uuid.UUID         `json:"outcome_by"`
+	SharedAt       pgtype.Timestamptz `json:"shared_at"`
+	ShareExpiresAt pgtype.Timestamptz `json:"share_expires_at"`
+}
+
+func (q *Queries) GetOrderQuoteData(ctx context.Context, arg GetOrderQuoteDataParams) (GetOrderQuoteDataRow, error) {
+	row := q.db.QueryRow(ctx, getOrderQuoteData, arg.WorkOrderID, arg.WorkshopID)
+	var i GetOrderQuoteDataRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.Total,
+		&i.Currency,
+		&i.Outcome,
+		&i.OutcomeAt,
+		&i.OutcomeBy,
+		&i.SharedAt,
+		&i.ShareExpiresAt,
+	)
+	return i, err
+}
+
 const getOrderQuoteMeta = `-- name: GetOrderQuoteMeta :one
 SELECT id, number FROM quote WHERE work_order_id = $1 AND workshop_id = $2
 `
@@ -417,7 +454,7 @@ const listCounterQuotes = `-- name: ListCounterQuotes :many
 SELECT
   q.id, q.number, q.customer_name, q.customer_phone, q.vehicle_make, q.vehicle_model, q.vehicle_year, q.vehicle_plate,
   q.total::text AS total, q.currency, q.outcome, q.created_at, q.valid_until,
-  q.converted_order_id, o.number AS converted_order_number, COUNT(*) OVER() AS total_count
+  q.converted_order_id, o.number AS converted_order_number
 FROM quote q
 LEFT JOIN work_order o ON o.id = q.converted_order_id
 WHERE q.workshop_id = $1
@@ -432,21 +469,21 @@ WHERE q.workshop_id = $1
     OR q.number::text ILIKE $4 ESCAPE '\'
     OR ('COT-' || lpad(q.number::text, 4, '0')) ILIKE $4 ESCAPE '\'
   )
-  AND ($5::date IS NULL OR (q.created_at AT TIME ZONE 'America/El_Salvador')::date >= $5::date)
-  AND ($6::date IS NULL OR (q.created_at AT TIME ZONE 'America/El_Salvador')::date <= $6::date)
+  AND ($5::timestamptz IS NULL OR q.created_at >= $5::timestamptz)
+  AND ($6::timestamptz IS NULL OR q.created_at < $6::timestamptz)
 ORDER BY q.created_at DESC, q.number DESC
 LIMIT $8 OFFSET $7
 `
 
 type ListCounterQuotesParams struct {
-	WorkshopID uuid.UUID   `json:"workshop_id"`
-	BranchIds  []uuid.UUID `json:"branch_ids"`
-	Outcomes   []string    `json:"outcomes"`
-	Search     *string     `json:"search"`
-	DateFrom   pgtype.Date `json:"date_from"`
-	DateTo     pgtype.Date `json:"date_to"`
-	RowOffset  int32       `json:"row_offset"`
-	RowLimit   int32       `json:"row_limit"`
+	WorkshopID uuid.UUID          `json:"workshop_id"`
+	BranchIds  []uuid.UUID        `json:"branch_ids"`
+	Outcomes   []string           `json:"outcomes"`
+	Search     *string            `json:"search"`
+	DateFrom   pgtype.Timestamptz `json:"date_from"`
+	DateTo     pgtype.Timestamptz `json:"date_to"`
+	RowOffset  int32              `json:"row_offset"`
+	RowLimit   int32              `json:"row_limit"`
 }
 
 type ListCounterQuotesRow struct {
@@ -465,7 +502,6 @@ type ListCounterQuotesRow struct {
 	ValidUntil           pgtype.Date        `json:"valid_until"`
 	ConvertedOrderID     *uuid.UUID         `json:"converted_order_id"`
 	ConvertedOrderNumber *int32             `json:"converted_order_number"`
-	TotalCount           int64              `json:"total_count"`
 }
 
 func (q *Queries) ListCounterQuotes(ctx context.Context, arg ListCounterQuotesParams) ([]ListCounterQuotesRow, error) {
@@ -502,7 +538,6 @@ func (q *Queries) ListCounterQuotes(ctx context.Context, arg ListCounterQuotesPa
 			&i.ValidUntil,
 			&i.ConvertedOrderID,
 			&i.ConvertedOrderNumber,
-			&i.TotalCount,
 		); err != nil {
 			return nil, err
 		}

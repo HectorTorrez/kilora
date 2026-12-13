@@ -1,6 +1,9 @@
 -- name: GetOrderQuoteMeta :one
 SELECT id, number FROM quote WHERE work_order_id = sqlc.arg(work_order_id) AND workshop_id = sqlc.arg(workshop_id);
 
+-- name: GetOrderQuoteData :one
+SELECT id, number, total::text, currency, outcome, outcome_at, outcome_by, shared_at, share_expires_at FROM quote WHERE work_order_id = sqlc.arg(work_order_id) AND workshop_id = sqlc.arg(workshop_id);
+
 -- name: NextQuoteNumber :one
 SELECT (COALESCE(MAX(number), 0) + 1)::int AS number FROM quote WHERE workshop_id = sqlc.arg(workshop_id);
 
@@ -103,7 +106,7 @@ WHERE q.id = sqlc.arg(id) AND q.workshop_id = sqlc.arg(workshop_id)
 SELECT
   q.id, q.number, q.customer_name, q.customer_phone, q.vehicle_make, q.vehicle_model, q.vehicle_year, q.vehicle_plate,
   q.total::text AS total, q.currency, q.outcome, q.created_at, q.valid_until,
-  q.converted_order_id, o.number AS converted_order_number, COUNT(*) OVER() AS total_count
+  q.converted_order_id, o.number AS converted_order_number
 FROM quote q
 LEFT JOIN work_order o ON o.id = q.converted_order_id
 WHERE q.workshop_id = sqlc.arg(workshop_id)
@@ -118,8 +121,8 @@ WHERE q.workshop_id = sqlc.arg(workshop_id)
     OR q.number::text ILIKE sqlc.narg(search) ESCAPE '\'
     OR ('COT-' || lpad(q.number::text, 4, '0')) ILIKE sqlc.narg(search) ESCAPE '\'
   )
-  AND (sqlc.narg(date_from)::date IS NULL OR (q.created_at AT TIME ZONE 'America/El_Salvador')::date >= sqlc.narg(date_from)::date)
-  AND (sqlc.narg(date_to)::date IS NULL OR (q.created_at AT TIME ZONE 'America/El_Salvador')::date <= sqlc.narg(date_to)::date)
+  AND (sqlc.narg(date_from)::timestamptz IS NULL OR q.created_at >= sqlc.narg(date_from)::timestamptz)
+  AND (sqlc.narg(date_to)::timestamptz IS NULL OR q.created_at < sqlc.narg(date_to)::timestamptz)
 ORDER BY q.created_at DESC, q.number DESC
 LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
@@ -157,7 +160,6 @@ RETURNING id, share_expires_at, total::text;
 -- name: CountCounterQuotesByOutcome :many
 SELECT q.outcome, count(*) AS total
 FROM quote q
-LEFT JOIN work_order o ON o.id = q.converted_order_id
 WHERE q.workshop_id = sqlc.arg(workshop_id)
   AND q.branch_id = ANY(sqlc.arg(branch_ids)::uuid[])
   AND (q.work_order_id IS NULL OR q.converted_order_id IS NOT NULL)
@@ -169,6 +171,6 @@ WHERE q.workshop_id = sqlc.arg(workshop_id)
     OR q.number::text ILIKE sqlc.narg(search) ESCAPE '\'
     OR ('COT-' || lpad(q.number::text, 4, '0')) ILIKE sqlc.narg(search) ESCAPE '\'
   )
-  AND (sqlc.narg(date_from)::date IS NULL OR (q.created_at AT TIME ZONE 'America/El_Salvador')::date >= sqlc.narg(date_from)::date)
-  AND (sqlc.narg(date_to)::date IS NULL OR (q.created_at AT TIME ZONE 'America/El_Salvador')::date <= sqlc.narg(date_to)::date)
+  AND (sqlc.narg(date_from)::timestamptz IS NULL OR q.created_at >= sqlc.narg(date_from)::timestamptz)
+  AND (sqlc.narg(date_to)::timestamptz IS NULL OR q.created_at < sqlc.narg(date_to)::timestamptz)
 GROUP BY q.outcome;

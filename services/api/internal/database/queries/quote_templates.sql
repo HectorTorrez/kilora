@@ -1,12 +1,21 @@
 -- name: ListQuoteTemplates :many
 SELECT id, name, updated_at FROM quote_template WHERE workshop_id = $1 ORDER BY lower(name);
 
+-- name: GetQuoteTemplate :one
+SELECT id, name, updated_at FROM quote_template WHERE id = $1 AND workshop_id = $2;
+
 -- name: ListQuoteTemplateItems :many
 SELECT i.template_id, i.kind, i.description, i.quantity::text AS quantity, i.unit_price::text AS unit_price, i.part, i.brand
 FROM quote_template_item i
 JOIN quote_template t ON t.id = i.template_id
 WHERE t.workshop_id = $1
 ORDER BY i.template_id, i.position;
+
+-- name: ListQuoteTemplateItemsByTemplate :many
+SELECT kind, description, quantity::text AS quantity, unit_price::text AS unit_price, part, brand
+FROM quote_template_item
+WHERE template_id = $1
+ORDER BY position;
 
 -- name: CountQuoteTemplates :one
 SELECT count(*)::int FROM quote_template WHERE workshop_id = $1;
