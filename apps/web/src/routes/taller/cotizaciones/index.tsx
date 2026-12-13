@@ -82,9 +82,23 @@ export const Route = createFileRoute("/taller/cotizaciones/")({
 			pagina,
 		};
 	},
-	loader: async ({ context }) => {
+	loaderDeps: ({ search: { q, estado, desde, hasta, pagina } }) => ({
+		q,
+		estado,
+		desde,
+		hasta,
+		pagina,
+	}),
+	loader: async ({ context, deps }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
-		return context.queryClient.ensureQueryData(counterQuotesQuery(workshopID));
+		const outcomes = (deps.estado ? deps.estado.split(",") : []) as Outcome[];
+		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
+		return context.queryClient.ensureQueryData(
+			counterQuotesQuery(workshopID, (deps.q ?? "").trim(), outcomes, offset, {
+				from: deps.desde,
+				to: deps.hasta,
+			}),
+		);
 	},
 	component: QuotesPage,
 });
@@ -157,12 +171,7 @@ function QuotesPage() {
 		...counterQuotesQuery(workshopID, q, outcomes, offset, range),
 		placeholderData: keepPreviousData,
 		initialData:
-			!q &&
-			!outcomes.length &&
-			!range.from &&
-			!range.to &&
-			page === 1 &&
-			workshopID === me.memberships[0].workshop_id
+			workshopID === me.memberships[0].workshop_id && q === (urlQ ?? "").trim()
 				? initial
 				: undefined,
 	});

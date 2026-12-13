@@ -24,7 +24,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ordersQuery } from "@/features/taller/orders";
+import { ordersPageQuery } from "@/features/taller/orders";
 import { counterQuotesQuery } from "@/features/taller/quotes";
 import { recommendationsQuery } from "@/features/taller/recommendations";
 import {
@@ -34,7 +34,7 @@ import {
 	useTallerContext,
 	useWorkshopId,
 } from "@/features/taller/session";
-import { vehiclesQuery } from "@/features/taller/vehicles";
+import { vehiclesPageQuery } from "@/features/taller/vehicles";
 import {
 	number,
 	plural,
@@ -47,16 +47,38 @@ import { cn } from "@/lib/utils";
 
 type S = components["schemas"];
 
+const DASHBOARD_ORDERS_LIMIT = 50;
+const DASHBOARD_VEHICLES_LIMIT = 10;
+
 export const Route = createFileRoute("/taller/")({
 	loader: async ({ context }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
 		const [orders, vehicles, recommendations, pendingQuotes] =
 			await Promise.all([
 				unlessFailed(
-					context.queryClient.ensureQueryData(ordersQuery(workshopID)),
+					context.queryClient.ensureQueryData(
+						ordersPageQuery(
+							workshopID,
+							"",
+							[],
+							0,
+							undefined,
+							{},
+							DASHBOARD_ORDERS_LIMIT,
+						),
+					),
 				),
 				unlessFailed(
-					context.queryClient.ensureQueryData(vehiclesQuery(workshopID)),
+					context.queryClient.ensureQueryData(
+						vehiclesPageQuery(
+							workshopID,
+							"",
+							["provisional"],
+							0,
+							{},
+							DASHBOARD_VEHICLES_LIMIT,
+						),
+					),
 				),
 				unlessFailed(
 					context.queryClient.ensureQueryData(
@@ -107,22 +129,41 @@ function DashboardPage() {
 	const initial = Route.useLoaderData();
 	const loaded = workshopID === initial.workshopID;
 	const orders = useQuery({
-		...ordersQuery(workshopID, undefined, activeBranch || undefined),
+		...ordersPageQuery(
+			workshopID,
+			"",
+			[],
+			0,
+			activeBranch || undefined,
+			{},
+			DASHBOARD_ORDERS_LIMIT,
+		),
 		enabled: !!workshopID,
 		initialData: loaded && !activeBranch ? initial.orders : undefined,
 	});
 	const vehicles = useQuery({
-		...vehiclesQuery(workshopID),
+		...vehiclesPageQuery(
+			workshopID,
+			"",
+			["provisional"],
+			0,
+			{},
+			DASHBOARD_VEHICLES_LIMIT,
+		),
 		enabled: !!workshopID,
 		initialData: loaded ? initial.vehicles : undefined,
 	});
-	const list = orders.data ?? [];
-	const open = list.filter(
-		(o) => o.status !== "listo" && o.status !== "cancelado",
-	);
-	const repairing = list.filter((o) => o.status === "en_reparacion");
-	const vlist = vehicles.data ?? [];
-	const provisional = vlist.filter((v) => v.status === "provisional");
+	const list = orders.data?.items ?? [];
+	const orderCounts = orders.data?.counts;
+	const openCount =
+		(orderCounts?.recibido ?? 0) +
+		(orderCounts?.diagnostico ?? 0) +
+		(orderCounts?.en_reparacion ?? 0);
+	const repairingCount = orderCounts?.en_reparacion ?? 0;
+	const provisional = vehicles.data?.items ?? [];
+	const provisionalCount =
+		vehicles.data?.counts?.provisional ?? provisional.length;
+	const totalVehiclesCount = vehicles.data?.counts?.[""] ?? provisional.length;
 	const loading = orders.isLoading || vehicles.isLoading;
 	const recs = useQuery({
 		...recommendationsQuery(workshopID, "pendiente"),
@@ -133,12 +174,11 @@ function DashboardPage() {
 		enabled: !!workshopID,
 		initialData: loaded ? initial.pendingQuotes : undefined,
 	});
-	const kmByVehicle = new Map(vlist.map((v) => [v.id, v.last_odometer_km]));
 	const rank = { vencida: 0, proxima: 1, programada: 2 } as const;
 	const pendingRecs = (recs.data ?? [])
 		.map((rec) => ({
 			rec,
-			level: urgency(rec, kmByVehicle.get(rec.vehicle_id)),
+			level: urgency(rec, rec.last_odometer_km),
 		}))
 		.sort((a, b) => rank[a.level] - rank[b.level]);
 	const overdue = pendingRecs.filter((r) => r.level === "vencida").length;
@@ -220,9 +260,9 @@ function DashboardPage() {
 							<StatCard
 								interactive
 								label="Órdenes abiertas"
-								value={number(open.length)}
-								hint={`${number(repairing.length)} en reparación`}
-								quiet={open.length === 0}
+								value={number(openCount)}
+								hint={`${number(repairingCount)} en reparación`}
+								quiet={openCount === 0}
 								icon={ClipboardList}
 								tone="seal"
 							/>
@@ -262,9 +302,9 @@ function DashboardPage() {
 							<StatCard
 								interactive
 								label="Clientes por vincular"
-								value={number(provisional.length)}
-								hint={`de ${plural(vlist.length, "vehículo registrado", "vehículos registrados")}`}
-								quiet={provisional.length === 0}
+								value={number(provisionalCount)}
+								hint={`de ${plural(totalVehiclesCount, "vehículo registrado", "vehículos registrados")}`}
+								quiet={provisionalCount === 0}
 								icon={Car}
 							/>
 						</a>

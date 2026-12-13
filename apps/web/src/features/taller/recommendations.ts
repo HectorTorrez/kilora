@@ -1,6 +1,7 @@
 import type { components } from "@kilora/contracts";
 import { queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
 
 type S = components["schemas"];
 
@@ -9,12 +10,12 @@ export const vehicleRecommendationsQuery = (
 	vehicleID: string,
 ) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "recommendations", "vehicle", vehicleID],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.vehicleRecommendations(workshopID, vehicleID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET(
 					"/api/v1/workshops/{workshopID}/vehicles/{vehicleID}/recommendations",
-					{ params: { path: { workshopID, vehicleID } } },
+					{ params: { path: { workshopID, vehicleID } }, signal },
 				),
 			),
 	});
@@ -23,11 +24,12 @@ export const recommendationsQuery = (
 	status?: S["RecommendationStatus"],
 ) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "recommendations", "all", status],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.recommendations(workshopID, status),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/recommendations", {
 					params: { path: { workshopID }, query: { status } },
+					signal,
 				}),
 			),
 	});

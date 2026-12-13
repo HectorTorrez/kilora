@@ -15,6 +15,7 @@ import {
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { adminActions } from "@/features/taller/team";
+import { queryKeys } from "@/lib/query-keys";
 import {
 	applyFormError,
 	FormActions,
@@ -79,7 +80,10 @@ function WorkshopForm({
 	const update = useWorkshopMutation(
 		workshopID,
 		adminActions(workshopID).updateWorkshop,
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [queryKeys.workshop.detail(workshopID), queryKeys.auth.me()],
+		},
 	);
 	const form = useForm({
 		mode: "onChange",

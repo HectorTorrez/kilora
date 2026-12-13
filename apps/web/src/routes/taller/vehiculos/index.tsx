@@ -75,10 +75,28 @@ export const Route = createFileRoute("/taller/vehiculos/")({
 			pagina,
 		};
 	},
-	loader: async ({ context }) => {
+	loaderDeps: ({ search: { q, estado, desde, hasta, pagina } }) => ({
+		q,
+		estado,
+		desde,
+		hasta,
+		pagina,
+	}),
+	loader: async ({ context, deps }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
+		const statuses = (deps.estado ? deps.estado.split(",") : []) as VStatus[];
+		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
+		const normalizedQ = (deps.q ?? "")
+			.trim()
+			.toLowerCase()
+			.replace(/[\s-]/g, "");
 		const vehicles = await unlessFailed(
-			context.queryClient.ensureQueryData(vehiclesPageQuery(workshopID)),
+			context.queryClient.ensureQueryData(
+				vehiclesPageQuery(workshopID, normalizedQ, statuses, offset, {
+					from: deps.desde,
+					to: deps.hasta,
+				}),
+			),
 		);
 		return { workshopID, vehicles };
 	},
@@ -151,12 +169,8 @@ function VehiclesPage() {
 		placeholderData: keepPreviousData,
 		enabled: !!workshopID,
 		initialData:
-			!q &&
-			!statuses.length &&
-			!desde &&
-			!hasta &&
-			page === 1 &&
-			workshopID === initial.workshopID
+			workshopID === initial.workshopID &&
+			q === (urlQ ?? "").trim().toLowerCase().replace(/[\s-]/g, "")
 				? initial.vehicles
 				: undefined,
 	});

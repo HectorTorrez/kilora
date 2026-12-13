@@ -20,6 +20,7 @@ import { orderActions } from "@/features/taller/orders";
 import { api, unwrap } from "@/lib/api";
 import { date, money, number, plural } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
+import { queryKeys } from "@/lib/query-keys";
 import { AIQuoteMessage, type Shared } from "./ai-quote-message";
 import {
 	blankQuoteItem,
@@ -54,9 +55,16 @@ export function OrderQuoteCard({
 }) {
 	const readOnly = locked || !canWrite;
 	const a = orderActions(workshopID, order.id);
-	const quote = useWorkshopMutation(workshopID, a.quote);
-	const share = useWorkshopMutation(workshopID, a.share);
-	const outcome = useWorkshopMutation(workshopID, a.outcome);
+	const quoteInvalidations = [queryKeys.workshop.order(workshopID, order.id)];
+	const quote = useWorkshopMutation(workshopID, a.quote, {
+		invalidate: quoteInvalidations,
+	});
+	const share = useWorkshopMutation(workshopID, a.share, {
+		invalidate: quoteInvalidations,
+	});
+	const outcome = useWorkshopMutation(workshopID, a.outcome, {
+		invalidate: quoteInvalidations,
+	});
 	const transfer = useWorkshopMutation(
 		workshopID,
 		async (plan: {

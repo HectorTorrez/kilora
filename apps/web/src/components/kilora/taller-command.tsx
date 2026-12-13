@@ -78,11 +78,13 @@ export function TallerCommand({
 			[],
 			0,
 			activeBranch || undefined,
+			{},
+			5,
 		),
 		enabled: searching,
 	});
 	const vehicles = useQuery({
-		...vehiclesPageQuery(workshopID, compactQ, [], 0),
+		...vehiclesPageQuery(workshopID, compactQ, [], 0, {}, 5),
 		enabled: searching,
 	});
 	const customers = useQuery({

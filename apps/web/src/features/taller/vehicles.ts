@@ -1,8 +1,9 @@
 import type { components } from "@kilora/contracts";
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { DateRange } from "@/components/kilora/date-range-filter";
 import { api, unwrap } from "@/lib/api";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { queryKeys } from "@/lib/query-keys";
 
 type S = components["schemas"];
 
@@ -25,43 +26,45 @@ export function matchesVehicle(vehicle: S["Vehicle"], query: string) {
 
 export const vehiclesQuery = (workshopID: string) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "vehicles"],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.vehiclesAll(workshopID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/vehicles", {
 					params: { path: { workshopID } },
+					signal,
 				}),
 			),
 	});
 export const vehicleQuery = (workshopID: string, vehicleID: string) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "vehicle", vehicleID],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.vehicle(workshopID, vehicleID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/vehicles/{vehicleID}", {
 					params: { path: { workshopID, vehicleID } },
+					signal,
 				}),
 			),
 	});
 export const historyQuery = (workshopID: string, vehicleID: string) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "history", vehicleID],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.history(workshopID, vehicleID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET(
 					"/api/v1/workshops/{workshopID}/vehicles/{vehicleID}/history",
-					{ params: { path: { workshopID, vehicleID } } },
+					{ params: { path: { workshopID, vehicleID } }, signal },
 				),
 			),
 	});
 export const invitationsQuery = (workshopID: string, vehicleID: string) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "invitations", vehicleID],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.invitations(workshopID, vehicleID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET(
 					"/api/v1/workshops/{workshopID}/vehicles/{vehicleID}/invitations",
-					{ params: { path: { workshopID, vehicleID } } },
+					{ params: { path: { workshopID, vehicleID } }, signal },
 				),
 			),
 	});
@@ -88,19 +91,19 @@ export const vehiclesPageQuery = (
 	statuses: Exclude<S["VehicleStatus"], "archivado">[] = [],
 	offset = 0,
 	range: DateRange = {},
+	limit = LIST_PAGE_SIZE,
 ) =>
 	queryOptions({
-		queryKey: [
-			"workshop",
+		queryKey: queryKeys.workshop.vehiclesPage(
 			workshopID,
-			"vehicles",
-			"page",
 			q,
 			statuses,
 			offset,
 			range,
-		],
-		queryFn: async () =>
+			limit,
+		),
+		placeholderData: keepPreviousData,
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/vehicles/page", {
 					params: {
@@ -108,12 +111,13 @@ export const vehiclesPageQuery = (
 						query: {
 							q: q || undefined,
 							status: statuses.length ? statuses : undefined,
-							limit: LIST_PAGE_SIZE,
+							limit,
 							offset,
 							from: range.from,
 							to: range.to,
 						},
 					},
+					signal,
 				}),
 			),
 	});

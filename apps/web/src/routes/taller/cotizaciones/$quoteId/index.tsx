@@ -70,6 +70,7 @@ import {
 import { api, unwrap } from "@/lib/api";
 import { date, day, money, number, phone, quoteCode } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
+import { queryKeys } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/taller/cotizaciones/$quoteId/")({
 	component: QuoteDetailPage,
@@ -93,10 +94,27 @@ function QuoteDetailPage() {
 		counterQuoteQuery(workshopID, quoteId),
 	);
 	const actions = counterQuoteActions(workshopID, quoteId);
-	const update = useWorkshopMutation(workshopID, actions.update);
-	const outcome = useWorkshopMutation(workshopID, actions.outcome);
-	const share = useWorkshopMutation(workshopID, actions.share);
-	const convert = useWorkshopMutation(workshopID, actions.convert);
+	const quoteInvalidations = [
+		queryKeys.workshop.counterQuote(workshopID, quoteId),
+		queryKeys.workshop.counterQuotesAll(workshopID),
+	];
+	const update = useWorkshopMutation(workshopID, actions.update, {
+		invalidate: quoteInvalidations,
+	});
+	const outcome = useWorkshopMutation(workshopID, actions.outcome, {
+		invalidate: quoteInvalidations,
+	});
+	const share = useWorkshopMutation(workshopID, actions.share, {
+		invalidate: [queryKeys.workshop.counterQuote(workshopID, quoteId)],
+	});
+	const convert = useWorkshopMutation(workshopID, actions.convert, {
+		invalidate: [
+			...quoteInvalidations,
+			queryKeys.workshop.ordersAll(workshopID),
+			queryKeys.workshop.ordersPages(workshopID),
+			queryKeys.workshop.vehiclesPages(workshopID),
+		],
+	});
 	const items = useTableSort(data?.items ?? [], {
 		description: (item) => item.description,
 		kind: (item) => item.kind,

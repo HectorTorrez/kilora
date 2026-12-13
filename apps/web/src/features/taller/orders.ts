@@ -1,8 +1,9 @@
 import type { components } from "@kilora/contracts";
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { DateRange } from "@/components/kilora/date-range-filter";
 import { api, unwrap } from "@/lib/api";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { queryKeys } from "@/lib/query-keys";
 
 type S = components["schemas"];
 
@@ -10,23 +11,34 @@ export const ordersQuery = (
 	workshopID: string,
 	status?: S["WorkOrderStatus"],
 	branch_id?: string,
+	vehicle_id?: string,
 ) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "orders", status, branch_id],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.orders(
+			workshopID,
+			status,
+			branch_id,
+			vehicle_id,
+		),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/work-orders", {
-					params: { path: { workshopID }, query: { status, branch_id } },
+					params: {
+						path: { workshopID },
+						query: { status, branch_id, vehicle_id },
+					},
+					signal,
 				}),
 			),
 	});
 export const orderQuery = (workshopID: string, orderID: string) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "order", orderID],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.order(workshopID, orderID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/work-orders/{orderID}", {
 					params: { path: { workshopID, orderID } },
+					signal,
 				}),
 			),
 	});
@@ -114,20 +126,20 @@ export const ordersPageQuery = (
 	offset = 0,
 	branch_id?: string,
 	range: DateRange = {},
+	limit = LIST_PAGE_SIZE,
 ) =>
 	queryOptions({
-		queryKey: [
-			"workshop",
+		queryKey: queryKeys.workshop.ordersPage(
 			workshopID,
-			"work-orders",
-			"page",
 			q,
 			statuses,
 			offset,
 			branch_id,
 			range,
-		],
-		queryFn: async () =>
+			limit,
+		),
+		placeholderData: keepPreviousData,
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/work-orders/page", {
 					params: {
@@ -135,13 +147,14 @@ export const ordersPageQuery = (
 						query: {
 							q: q || undefined,
 							status: statuses.length ? statuses : undefined,
-							limit: LIST_PAGE_SIZE,
+							limit,
 							offset,
 							branch_id,
 							from: range.from,
 							to: range.to,
 						},
 					},
+					signal,
 				}),
 			),
 	});

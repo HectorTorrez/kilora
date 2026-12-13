@@ -1,8 +1,9 @@
 import type { components } from "@kilora/contracts";
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { DateRange } from "@/components/kilora/date-range-filter";
 import { api, unwrap } from "@/lib/api";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { queryKeys } from "@/lib/query-keys";
 
 type S = components["schemas"];
 
@@ -14,16 +15,15 @@ export const counterQuotesQuery = (
 	range: DateRange = {},
 ) =>
 	queryOptions({
-		queryKey: [
-			"workshop",
+		queryKey: queryKeys.workshop.counterQuotes(
 			workshopID,
-			"counter-quotes",
 			q,
 			outcomes,
 			offset,
 			range,
-		],
-		queryFn: async () =>
+		),
+		placeholderData: keepPreviousData,
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/quotes", {
 					params: {
@@ -37,16 +37,18 @@ export const counterQuotesQuery = (
 							to: range.to,
 						},
 					},
+					signal,
 				}),
 			),
 	});
 export const counterQuoteQuery = (workshopID: string, quoteID: string) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "counter-quote", quoteID],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.counterQuote(workshopID, quoteID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/quotes/{quoteID}", {
 					params: { path: { workshopID, quoteID } },
+					signal,
 				}),
 			),
 	});

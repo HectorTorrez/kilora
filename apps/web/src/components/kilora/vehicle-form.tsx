@@ -8,6 +8,7 @@ import type { CustomerRef } from "@/features/taller/customers";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { createVehicleAction } from "@/features/taller/vehicles";
 import { bodyTypeLabels } from "@/lib/domain";
+import { queryKeys } from "@/lib/query-keys";
 import {
 	CustomerPicker,
 	customerPickerDefaults,
@@ -62,7 +63,14 @@ export function VehicleForm({
 	const create = useWorkshopMutation(
 		workshopID,
 		createVehicleAction(workshopID),
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [
+				queryKeys.workshop.vehiclesAll(workshopID),
+				queryKeys.workshop.vehiclesPages(workshopID),
+				queryKeys.workshop.customersPages(workshopID),
+			],
+		},
 	);
 	const form = useForm({
 		mode: "onChange",

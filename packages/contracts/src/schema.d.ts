@@ -1518,6 +1518,7 @@ export interface paths {
                 query?: {
                     status?: components["schemas"]["WorkOrderStatus"];
                     branch_id?: string;
+                    vehicle_id?: string;
                 };
                 header?: never;
                 path: {
@@ -8000,6 +8001,7 @@ export interface components {
             plate?: string | null;
             make?: string;
             model?: string;
+            last_odometer_km?: number | null;
         };
         RecommendationInput: {
             description: string;

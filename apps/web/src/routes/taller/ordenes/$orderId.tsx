@@ -64,7 +64,7 @@ import {
 	useCanWriteWorkshop,
 	useWorkshopId,
 } from "@/features/taller/session";
-import { vehicleQuery } from "@/features/taller/vehicles";
+import { invitationsQuery, vehicleQuery } from "@/features/taller/vehicles";
 import { categoryLabels } from "@/lib/domain";
 import {
 	date,
@@ -76,6 +76,7 @@ import {
 	statusLabel,
 } from "@/lib/format";
 import { amountCents, formatCents, lineCents } from "@/lib/money";
+import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
 type S = components["schemas"];
@@ -102,6 +103,11 @@ export const Route = createFileRoute("/taller/ordenes/$orderId")({
 					unlessFailed(
 						context.queryClient.ensureQueryData(
 							vehicleRecommendationsQuery(workshopID, order.vehicle_id),
+						),
+					),
+					unlessFailed(
+						context.queryClient.ensureQueryData(
+							invitationsQuery(workshopID, order.vehicle_id),
 						),
 					),
 				])
@@ -194,7 +200,22 @@ function OrderDetail({
 	initialRecommendations?: S["Recommendation"][];
 }) {
 	const a = orderActions(workshopID, order.id);
-	const status = useWorkshopMutation(workshopID, a.status);
+	const status = useWorkshopMutation(workshopID, a.status, {
+		optimistic: {
+			queryKey: queryKeys.workshop.order(workshopID, order.id),
+			update: (previous, body) =>
+				previous
+					? { ...(previous as S["WorkOrderDetail"]), status: body.status }
+					: previous,
+		},
+		invalidate: [
+			queryKeys.workshop.order(workshopID, order.id),
+			queryKeys.workshop.orderTracking(workshopID, order.id),
+			queryKeys.workshop.ordersAll(workshopID),
+			queryKeys.workshop.ordersPages(workshopID),
+			queryKeys.workshop.history(workshopID, order.vehicle_id),
+		],
+	});
 	const [cancelOpen, setCancelOpen] = useState(false);
 	const [editOpen, setEditOpen] = useState(false);
 	const [readyConfirmOpen, setReadyConfirmOpen] = useState(false);
@@ -546,8 +567,16 @@ function JobsCard({
 	locked: boolean;
 }) {
 	const a = orderActions(workshopID, order.id);
-	const deleteJob = useWorkshopMutation(workshopID, a.deleteJob);
-	const deletePart = useWorkshopMutation(workshopID, a.deletePart);
+	const orderInvalidations = [
+		queryKeys.workshop.order(workshopID, order.id),
+		queryKeys.workshop.ordersPages(workshopID),
+	];
+	const deleteJob = useWorkshopMutation(workshopID, a.deleteJob, {
+		invalidate: orderInvalidations,
+	});
+	const deletePart = useWorkshopMutation(workshopID, a.deletePart, {
+		invalidate: orderInvalidations,
+	});
 	const [jobOpen, setJobOpen] = useState(false);
 	const [partFor, setPartFor] = useState<{
 		id: string;

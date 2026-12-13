@@ -28,14 +28,33 @@ func (s *server) listWorkshopRecommendations(w http.ResponseWriter, r *http.Requ
 		}
 		status = &x
 	}
-	rows, err := sqlc.New(s.db).ListRecommendationsForWorkshop(r.Context(), sqlc.ListRecommendationsForWorkshopParams{WorkshopID: wc.workshopID, Status: status})
+	q := sqlc.New(s.db)
+	rows, err := q.ListRecommendationsForWorkshop(r.Context(), sqlc.ListRecommendationsForWorkshopParams{WorkshopID: wc.workshopID, Status: status})
 	if err != nil {
 		return err
+	}
+	latestKm := make(map[uuid.UUID]*int32)
+	if len(rows) > 0 {
+		seen := make(map[uuid.UUID]struct{}, len(rows))
+		ids := make([]uuid.UUID, 0, len(rows))
+		for _, row := range rows {
+			if _, ok := seen[row.VehicleID]; !ok {
+				seen[row.VehicleID] = struct{}{}
+				ids = append(ids, row.VehicleID)
+			}
+		}
+		readings, err := q.ListLatestOdometerForVehicles(r.Context(), sqlc.ListLatestOdometerForVehiclesParams{WorkshopID: wc.workshopID, VehicleIds: ids})
+		if err != nil {
+			return err
+		}
+		for i := range readings {
+			latestKm[readings[i].VehicleID] = &readings[i].Km
+		}
 	}
 	out := make([]map[string]any, 0, len(rows))
 	for _, row := range rows {
 		item := recommendationDTO(sqlc.Recommendation{ID: row.ID, VehicleID: row.VehicleID, WorkOrderID: row.WorkOrderID, Description: row.Description, Category: row.Category, DueDate: row.DueDate, DueKm: row.DueKm, Status: row.Status, ResolvedAt: row.ResolvedAt, CreatedAt: row.CreatedAt})
-		item["plate"], item["make"], item["model"] = row.Plate, row.Make, row.Model
+		item["plate"], item["make"], item["model"], item["last_odometer_km"] = row.Plate, row.Make, row.Model, latestKm[row.VehicleID]
 		out = append(out, item)
 	}
 	writeJSON(w, http.StatusOK, out)

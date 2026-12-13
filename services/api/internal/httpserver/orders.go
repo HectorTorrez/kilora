@@ -243,7 +243,15 @@ func (s *server) listOrders(w http.ResponseWriter, r *http.Request, wc workshopA
 		}
 		branch = &id
 	}
-	rows, err := sqlc.New(s.db).ListWorkOrdersByWorkshop(r.Context(), sqlc.ListWorkOrdersByWorkshopParams{WorkshopID: wc.workshopID, Status: status, BranchID: branch, BranchIds: wc.branchIDs})
+	var vehicle *uuid.UUID
+	if v := r.URL.Query().Get("vehicle_id"); v != "" {
+		id, err := uuid.Parse(v)
+		if err != nil {
+			return badRequest("Vehículo inválido")
+		}
+		vehicle = &id
+	}
+	rows, err := sqlc.New(s.db).ListWorkOrdersByWorkshop(r.Context(), sqlc.ListWorkOrdersByWorkshopParams{WorkshopID: wc.workshopID, Status: status, BranchID: branch, VehicleID: vehicle, BranchIds: wc.branchIDs})
 	if err != nil {
 		return err
 	}

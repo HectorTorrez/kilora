@@ -233,7 +233,14 @@ func (q *Queries) GetWorkOrder(ctx context.Context, arg GetWorkOrderParams) (Wor
 }
 
 const listWorkOrdersByWorkshop = `-- name: ListWorkOrdersByWorkshop :many
-SELECT wo.id, wo.workshop_id, wo.branch_id, wo.vehicle_id, wo.number, wo.status, wo.reason, wo.odometer_km, wo.internal_notes, wo.received_at, wo.completed_at, wo.cancelled_at, wo.cancel_reason, wo.created_by, wo.created_at, wo.updated_at, wo.public_notes, wo.customer_update, wo.estimated_ready_at, wo.tracking_updated_at, v.plate, v.make, v.model FROM work_order wo JOIN vehicle v ON v.id = wo.vehicle_id WHERE wo.workshop_id = $1 AND wo.branch_id = ANY($2::uuid[]) AND ($3::work_order_status IS NULL OR wo.status = $3) AND ($4::uuid IS NULL OR wo.branch_id = $4) ORDER BY wo.received_at DESC
+SELECT wo.id, wo.branch_id, wo.vehicle_id, wo.number, wo.status, wo.reason, wo.received_at, v.plate, v.make, v.model
+FROM work_order wo JOIN vehicle v ON v.id = wo.vehicle_id
+WHERE wo.workshop_id = $1
+  AND wo.branch_id = ANY($2::uuid[])
+  AND ($3::work_order_status IS NULL OR wo.status = $3)
+  AND ($4::uuid IS NULL OR wo.branch_id = $4)
+  AND ($5::uuid IS NULL OR wo.vehicle_id = $5)
+ORDER BY wo.received_at DESC
 `
 
 type ListWorkOrdersByWorkshopParams struct {
@@ -241,32 +248,20 @@ type ListWorkOrdersByWorkshopParams struct {
 	BranchIds  []uuid.UUID      `json:"branch_ids"`
 	Status     *WorkOrderStatus `json:"status"`
 	BranchID   *uuid.UUID       `json:"branch_id"`
+	VehicleID  *uuid.UUID       `json:"vehicle_id"`
 }
 
 type ListWorkOrdersByWorkshopRow struct {
-	ID                uuid.UUID          `json:"id"`
-	WorkshopID        uuid.UUID          `json:"workshop_id"`
-	BranchID          uuid.UUID          `json:"branch_id"`
-	VehicleID         uuid.UUID          `json:"vehicle_id"`
-	Number            int32              `json:"number"`
-	Status            WorkOrderStatus    `json:"status"`
-	Reason            string             `json:"reason"`
-	OdometerKm        *int32             `json:"odometer_km"`
-	InternalNotes     *string            `json:"internal_notes"`
-	ReceivedAt        pgtype.Timestamptz `json:"received_at"`
-	CompletedAt       pgtype.Timestamptz `json:"completed_at"`
-	CancelledAt       pgtype.Timestamptz `json:"cancelled_at"`
-	CancelReason      *string            `json:"cancel_reason"`
-	CreatedBy         uuid.UUID          `json:"created_by"`
-	CreatedAt         pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
-	PublicNotes       *string            `json:"public_notes"`
-	CustomerUpdate    *string            `json:"customer_update"`
-	EstimatedReadyAt  pgtype.Timestamptz `json:"estimated_ready_at"`
-	TrackingUpdatedAt pgtype.Timestamptz `json:"tracking_updated_at"`
-	Plate             *string            `json:"plate"`
-	Make              string             `json:"make"`
-	Model             string             `json:"model"`
+	ID         uuid.UUID          `json:"id"`
+	BranchID   uuid.UUID          `json:"branch_id"`
+	VehicleID  uuid.UUID          `json:"vehicle_id"`
+	Number     int32              `json:"number"`
+	Status     WorkOrderStatus    `json:"status"`
+	Reason     string             `json:"reason"`
+	ReceivedAt pgtype.Timestamptz `json:"received_at"`
+	Plate      *string            `json:"plate"`
+	Make       string             `json:"make"`
+	Model      string             `json:"model"`
 }
 
 func (q *Queries) ListWorkOrdersByWorkshop(ctx context.Context, arg ListWorkOrdersByWorkshopParams) ([]ListWorkOrdersByWorkshopRow, error) {
@@ -275,6 +270,7 @@ func (q *Queries) ListWorkOrdersByWorkshop(ctx context.Context, arg ListWorkOrde
 		arg.BranchIds,
 		arg.Status,
 		arg.BranchID,
+		arg.VehicleID,
 	)
 	if err != nil {
 		return nil, err
@@ -285,25 +281,12 @@ func (q *Queries) ListWorkOrdersByWorkshop(ctx context.Context, arg ListWorkOrde
 		var i ListWorkOrdersByWorkshopRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.WorkshopID,
 			&i.BranchID,
 			&i.VehicleID,
 			&i.Number,
 			&i.Status,
 			&i.Reason,
-			&i.OdometerKm,
-			&i.InternalNotes,
 			&i.ReceivedAt,
-			&i.CompletedAt,
-			&i.CancelledAt,
-			&i.CancelReason,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.PublicNotes,
-			&i.CustomerUpdate,
-			&i.EstimatedReadyAt,
-			&i.TrackingUpdatedAt,
 			&i.Plate,
 			&i.Make,
 			&i.Model,

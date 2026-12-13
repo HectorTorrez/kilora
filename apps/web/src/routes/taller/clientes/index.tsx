@@ -44,6 +44,18 @@ export const Route = createFileRoute("/taller/clientes/")({
 			Number.isInteger(rawPage) && rawPage > 1 ? rawPage : undefined;
 		return { q, pagina };
 	},
+	loaderDeps: ({ search: { q, pagina } }) => ({ q, pagina }),
+	loader: async ({ context, deps }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		const normalizedQ = (deps.q ?? "")
+			.trim()
+			.toLowerCase()
+			.replace(/[\s-]/g, "");
+		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
+		return context.queryClient.ensureQueryData(
+			customersPageQuery(workshopID, normalizedQ, offset),
+		);
+	},
 	component: CustomersPage,
 });
 
