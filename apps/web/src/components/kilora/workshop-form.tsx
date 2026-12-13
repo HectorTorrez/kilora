@@ -100,7 +100,7 @@ function WorkshopForm({
 		form.clearErrors("root");
 		try {
 			await update.mutateAsync({ name: values.name, nit: values.nit || null });
-			await qc.invalidateQueries({ queryKey: ["me"] });
+			await qc.invalidateQueries({ queryKey: queryKeys.auth.me() });
 			toast.success("Datos del taller actualizados");
 			onDone();
 		} catch (error) {

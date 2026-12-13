@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/estado/$token")({
 	loader: async ({ context, params }) => {
 		try {
-			return await context.queryClient.ensureQueryData(
+			await context.queryClient.ensureQueryData(
 				publicOrderTrackingQuery(params.token),
 			);
 		} catch (error) {
@@ -106,13 +106,10 @@ function TrackingLoadError() {
 }
 function PublicOrderTracking() {
 	const { token } = Route.useParams();
-	const initial = Route.useLoaderData();
-	const query = useQuery({
-		...publicOrderTrackingQuery(token),
-		initialData: initial,
-	});
+	const query = useQuery(publicOrderTrackingQuery(token));
 	if (query.error && isNotFound(query.error)) return <TrackingUnavailable />;
 	const data = query.data;
+	if (!data) return null;
 	return (
 		<main className="mx-auto max-w-2xl space-y-6 px-5 py-8 sm:py-12">
 			<header className="space-y-2">

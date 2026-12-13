@@ -15,6 +15,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { ownerActions } from "@/lib/owner";
+import { queryKeys } from "@/lib/query-keys";
 
 type Removal = components["schemas"]["OwnerVehicleRemoval"];
 
@@ -75,16 +76,16 @@ export function OwnerVehicleRemoval({
 			setOpen(false);
 			toast.success(copy[result.removal].done);
 			await navigate({ to: "/mis-vehiculos" });
-			for (const scope of [
-				"vehicle",
-				"history",
-				"maintenance",
-				"report",
-				"mechanic-share",
+			for (const queryKey of [
+				queryKeys.owner.vehicle(vehicleID),
+				queryKeys.owner.historyAll(vehicleID),
+				queryKeys.owner.maintenance(vehicleID),
+				queryKeys.owner.report(vehicleID),
+				queryKeys.owner.mechanicShare(vehicleID),
 			]) {
-				qc.removeQueries({ queryKey: ["owner", scope, vehicleID] });
+				qc.removeQueries({ queryKey });
 			}
-			await qc.invalidateQueries({ queryKey: ["owner", "vehicles"] });
+			await qc.invalidateQueries({ queryKey: queryKeys.owner.vehicles() });
 		},
 		onError: (error) => toast.error(error.message),
 	});

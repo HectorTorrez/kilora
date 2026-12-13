@@ -7,21 +7,24 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { api, unwrap } from "./api";
+import { queryKeys } from "./query-keys";
 
 type S = components["schemas"];
 
 export const ownerVehiclesQuery = () =>
 	queryOptions({
-		queryKey: ["owner", "vehicles"],
-		queryFn: async () => unwrap(await api.GET("/api/v1/me/vehicles")),
+		queryKey: queryKeys.owner.vehicles(),
+		queryFn: async ({ signal }) =>
+			unwrap(await api.GET("/api/v1/me/vehicles", { signal })),
 	});
 export const ownerVehicleQuery = (vehicleID: string) =>
 	queryOptions({
-		queryKey: ["owner", "vehicle", vehicleID],
-		queryFn: async () =>
+		queryKey: queryKeys.owner.vehicle(vehicleID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/me/vehicles/{vehicleID}", {
 					params: { path: { vehicleID } },
+					signal,
 				}),
 			),
 	});
@@ -39,7 +42,7 @@ export const ownerHistoryQuery = (
 	filters: OwnerHistoryFilters = {},
 ) =>
 	queryOptions({
-		queryKey: ["owner", "history", vehicleID, page, filters],
+		queryKey: queryKeys.owner.history(vehicleID, page, filters),
 		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/me/vehicles/{vehicleID}/history", {
@@ -56,45 +59,48 @@ export const ownerHistoryQuery = (
 			),
 		placeholderData: keepPreviousData,
 	});
-/** Todo el historial (hasta el máximo de la API) para el mapa del vehículo. */
 export const ownerPartsMapQuery = (vehicleID: string) =>
 	queryOptions({
-		queryKey: ["owner", "history", vehicleID, "map"],
-		queryFn: async () =>
+		queryKey: queryKeys.owner.partsMap(vehicleID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/me/vehicles/{vehicleID}/history", {
 					params: { path: { vehicleID }, query: { limit: 100, offset: 0 } },
+					signal,
 				}),
 			),
 	});
 export const invitationQuery = (token: string) =>
 	queryOptions({
-		queryKey: ["invitation", token],
-		queryFn: async () =>
+		queryKey: queryKeys.public.invitation(token),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/public/invitations/{token}", {
 					params: { path: { token } },
+					signal,
 				}),
 			),
 		retry: false,
 	});
 export const ownerReportQuery = (vehicleID: string) =>
 	queryOptions({
-		queryKey: ["owner", "report", vehicleID],
-		queryFn: async () =>
+		queryKey: queryKeys.owner.report(vehicleID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/me/vehicles/{vehicleID}/report", {
 					params: { path: { vehicleID } },
+					signal,
 				}),
 			),
 	});
 export const ownerMaintenanceQuery = (vehicleID: string) =>
 	queryOptions({
-		queryKey: ["owner", "maintenance", vehicleID],
-		queryFn: async () =>
+		queryKey: queryKeys.owner.maintenance(vehicleID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/me/vehicles/{vehicleID}/maintenance", {
 					params: { path: { vehicleID } },
+					signal,
 				}),
 			),
 	});
@@ -219,7 +225,7 @@ export function useOwnerMutation<T, R>(
 	return useMutation({
 		mutationFn: fn,
 		onSuccess: () => {
-			const keys = options?.invalidateKeys ?? [["owner"]];
+			const keys = options?.invalidateKeys ?? [queryKeys.owner.all()];
 			return Promise.all(
 				keys.map((queryKey) => qc.invalidateQueries({ queryKey })),
 			);

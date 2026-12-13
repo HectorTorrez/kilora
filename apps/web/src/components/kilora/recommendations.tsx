@@ -204,19 +204,16 @@ export function RecommendationsCard({
 	workOrderID,
 	currentKm,
 	canWrite = true,
-	initialRecommendations,
 }: {
 	workshopID: string;
 	vehicleID: string;
 	workOrderID?: string;
 	currentKm?: number | null;
 	canWrite?: boolean;
-	initialRecommendations?: components["schemas"]["Recommendation"][];
 }) {
-	const { data = [], isLoading } = useQuery({
-		...vehicleRecommendationsQuery(workshopID, vehicleID),
-		initialData: initialRecommendations,
-	});
+	const { data = [], isLoading } = useQuery(
+		vehicleRecommendationsQuery(workshopID, vehicleID),
+	);
 	const recInvalidations = [
 		queryKeys.workshop.vehicleRecommendations(workshopID, vehicleID),
 		queryKeys.workshop.recommendationsAll(workshopID),

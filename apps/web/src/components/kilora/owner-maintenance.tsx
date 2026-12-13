@@ -27,6 +27,7 @@ import {
 	ownerMaintenanceQuery,
 	useOwnerMutation,
 } from "@/lib/owner";
+import { queryKeys } from "@/lib/query-keys";
 import { useDialogSession } from "@/lib/use-dialog-session";
 import { cn } from "@/lib/utils";
 import { FormDialog } from "./form-dialog";
@@ -204,8 +205,8 @@ function MaintenanceEmailPreferences({
 		(next: boolean) => ownerActions.maintenanceEmail(vehicleID, next),
 		{
 			invalidateKeys: [
-				["owner", "maintenance", vehicleID],
-				["owner", "vehicle", vehicleID],
+				queryKeys.owner.maintenance(vehicleID),
+				queryKeys.owner.vehicle(vehicleID),
 			],
 		},
 	);
@@ -448,8 +449,8 @@ function IntervalDialog({
 		},
 	});
 	const maintenanceKeys = [
-		["owner", "maintenance", vehicleID],
-		["owner", "vehicle", vehicleID],
+		queryKeys.owner.maintenance(vehicleID),
+		queryKeys.owner.vehicle(vehicleID),
 	] as const;
 	const save = useOwnerMutation(
 		(body: components["schemas"]["MaintenanceIntervalInput"]) =>

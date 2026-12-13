@@ -32,7 +32,6 @@ export function OwnerHistory({
 	vehicleID,
 	userID,
 	bodyType,
-	initialHistory,
 	onAddService,
 	onCorrect,
 	onViewPart,
@@ -40,7 +39,6 @@ export function OwnerHistory({
 	vehicleID: string;
 	userID: string;
 	bodyType?: components["schemas"]["BodyType"] | null;
-	initialHistory: components["schemas"]["OwnerHistory"];
 	onAddService: () => void;
 	onCorrect: (record: HistoryRecord) => void;
 	onViewPart: (part: PartKey, record: HistoryRecord) => void;
@@ -63,11 +61,13 @@ export function OwnerHistory({
 		JSON.stringify([vehicleID, filters]),
 	);
 	const historyRef = useRef<HTMLElement>(null);
-	const history = useQuery({
-		...ownerHistoryQuery(vehicleID, historyPage, filters),
-		initialData: historyPage === 1 && !active ? initialHistory : undefined,
-	});
-	const h = history.data ?? { ...initialHistory, records: [], total: 0 };
+	const history = useQuery(ownerHistoryQuery(vehicleID, historyPage, filters));
+	const h = history.data ?? {
+		records: [],
+		total: 0,
+		unfiltered_total: 0,
+		workshops: [],
+	};
 	const total = h.total ?? 0;
 	const changeHistoryPage = (page: number) => {
 		setHistoryPage(page);

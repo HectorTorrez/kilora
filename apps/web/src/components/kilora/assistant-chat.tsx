@@ -37,6 +37,7 @@ import {
 	type AssistantSource,
 	streamAssistant,
 } from "@/lib/assistant";
+import { queryKeys } from "@/lib/query-keys";
 import { useAssistantConfirmation } from "@/lib/use-assistant-confirmation";
 import { cn } from "@/lib/utils";
 import { DuplicateServiceDialog } from "./owner-service-feedback";
@@ -491,13 +492,11 @@ export function AssistantChat({
 				if (service) {
 					update((m) => ({ ...m, steps: ["Leyendo el servicio"] }));
 					const result = await queryClient.fetchQuery({
-						queryKey: [
-							"owner",
-							"explain",
+						queryKey: queryKeys.owner.explain(
 							service.vehicleID,
 							service.recordID,
 							service.corrections,
-						],
+						),
 						queryFn: async () =>
 							unwrap(
 								await api.POST(

@@ -2,6 +2,7 @@ import type { components } from "@kilora/contracts";
 import { queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api";
 import { lineCents } from "@/lib/money";
+import { queryKeys } from "@/lib/query-keys";
 import { useTallerContext } from "./session";
 
 export type QuoteTemplate = components["schemas"]["QuoteTemplate"];
@@ -9,7 +10,7 @@ type Input = components["schemas"]["QuoteTemplateInput"];
 
 export const quoteTemplatesQuery = (workshopID: string) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "quote-templates"],
+		queryKey: queryKeys.workshop.quoteTemplates(workshopID),
 		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/quote-templates", {

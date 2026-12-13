@@ -87,6 +87,7 @@ import { useListPage } from "@/lib/pagination";
 import type { PartKey } from "@/lib/part-catalog";
 import { type ServiceDialogEntry, trackOwnerEvent } from "@/lib/product-events";
 import { installOfferDismissed, useInstallSupport } from "@/lib/pwa";
+import { queryKeys } from "@/lib/query-keys";
 import { useDialogSession } from "@/lib/use-dialog-session";
 import { cn } from "@/lib/utils";
 import {
@@ -144,7 +145,7 @@ function withUniqueKeys<T>(
 export const Route = createFileRoute("/mis-vehiculos/$vehicleId")({
 	loader: async ({ context, params }) => {
 		try {
-			const [history, vehicle, maintenance] = await Promise.all([
+			await Promise.all([
 				context.queryClient.ensureQueryData(
 					ownerHistoryQuery(params.vehicleId),
 				),
@@ -158,9 +159,7 @@ export const Route = createFileRoute("/mis-vehiculos/$vehicleId")({
 					.ensureQueryData(ownerVehiclesQuery())
 					.catch(() => undefined),
 			]);
-			return { history, vehicle, maintenance };
 		} catch (error) {
-			// Vehículo borrado, de otra cuenta o enlace viejo: 404 amable, no un error.
 			if (isNotFound(error)) throw notFound();
 			throw error;
 		}
@@ -193,19 +192,9 @@ function VehicleNotFound() {
 function Page() {
 	const { vehicleId: id } = Route.useParams();
 	const { me } = OwnerLayout.useRouteContext();
-	const initial = Route.useLoaderData();
-	const { data: v } = useQuery({
-		...ownerVehicleQuery(id),
-		initialData: initial.vehicle,
-	});
-	const { data: historySummary } = useQuery({
-		...ownerHistoryQuery(id),
-		initialData: initial.history,
-	});
-	const { data: maintenance } = useQuery({
-		...ownerMaintenanceQuery(id),
-		initialData: initial.maintenance,
-	});
+	const { data: v } = useQuery(ownerVehicleQuery(id));
+	const { data: historySummary } = useQuery(ownerHistoryQuery(id));
+	const { data: maintenance } = useQuery(ownerMaintenanceQuery(id));
 	const [manualOpen, setManualOpen] = useState(false);
 	const [scanFirst, setScanFirst] = useState(false);
 	const [installQueued, setInstallQueued] = useState(false);
@@ -274,18 +263,18 @@ function Page() {
 			ownerActions.manual(id, body),
 		{
 			invalidateKeys: [
-				["owner", "history", id],
-				["owner", "vehicle", id],
-				["owner", "maintenance", id],
-				["owner", "vehicles"],
+				queryKeys.owner.historyAll(id),
+				queryKeys.owner.vehicle(id),
+				queryKeys.owner.maintenance(id),
+				queryKeys.owner.vehicles(),
 			],
 		},
 	);
 	const km = useOwnerMutation((n: number) => ownerActions.odometer(id, n), {
 		invalidateKeys: [
-			["owner", "vehicle", id],
-			["owner", "maintenance", id],
-			["owner", "vehicles"],
+			queryKeys.owner.vehicle(id),
+			queryKeys.owner.maintenance(id),
+			queryKeys.owner.vehicles(),
 		],
 	});
 	const updateVehicle = useOwnerMutation(
@@ -293,9 +282,9 @@ function Page() {
 			ownerActions.update(id, body),
 		{
 			invalidateKeys: [
-				["owner", "vehicle", id],
-				["owner", "history", id],
-				["owner", "vehicles"],
+				queryKeys.owner.vehicle(id),
+				queryKeys.owner.historyAll(id),
+				queryKeys.owner.vehicles(),
 			],
 		},
 	);
@@ -303,10 +292,7 @@ function Page() {
 		(type: Parameters<typeof ownerActions.bodyType>[1]) =>
 			ownerActions.bodyType(id, type),
 		{
-			invalidateKeys: [
-				["owner", "vehicle", id],
-				["owner", "vehicles"],
-			],
+			invalidateKeys: [queryKeys.owner.vehicle(id), queryKeys.owner.vehicles()],
 		},
 	);
 	const correction = useOwnerMutation(
@@ -314,10 +300,10 @@ function Page() {
 			ownerActions.correction(id, body),
 		{
 			invalidateKeys: [
-				["owner", "history", id],
-				["owner", "vehicle", id],
-				["owner", "maintenance", id],
-				["owner", "vehicles"],
+				queryKeys.owner.historyAll(id),
+				queryKeys.owner.vehicle(id),
+				queryKeys.owner.maintenance(id),
+				queryKeys.owner.vehicles(),
 			],
 		},
 	);
@@ -353,10 +339,7 @@ function Page() {
 		(readingsPage - 1) * READINGS_PAGE_SIZE,
 		readingsPage * READINGS_PAGE_SIZE,
 	);
-	const totalHistory =
-		v.history_count ??
-		historySummary?.unfiltered_total ??
-		initial.history.unfiltered_total;
+	const totalHistory = v.history_count ?? historySummary?.unfiltered_total ?? 0;
 	return (
 		<main className="mx-auto max-w-7xl space-y-4 px-4 py-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:space-y-5 sm:px-6 sm:py-6 md:pb-12 lg:px-8">
 			<Link
@@ -756,7 +739,6 @@ function Page() {
 							vehicleID={id}
 							userID={me.user.id}
 							bodyType={v.body_type}
-							initialHistory={initial.history}
 							onAddService={() => openService("history")}
 							onCorrect={setEditing}
 							onViewPart={(part, record) => setViewing({ part, record })}
@@ -922,7 +904,7 @@ function Page() {
 					>
 						<PartHistory
 							part={viewing.part}
-							records={partsMap.data?.records ?? initial.history.records}
+							records={partsMap.data?.records ?? historySummary?.records ?? []}
 						/>
 					</LazyPartDialog>
 				</Suspense>

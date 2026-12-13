@@ -21,7 +21,7 @@ import { invitationQuery, ownerActions, useOwnerMutation } from "@/lib/owner";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 export const Route = createFileRoute("/invitacion/$token")({
 	loader: async ({ context, params }) => {
-		const [inv, me] = await Promise.all([
+		const [inv] = await Promise.all([
 			context.queryClient
 				.ensureQueryData(invitationQuery(params.token))
 				.catch((error) => {
@@ -31,7 +31,6 @@ export const Route = createFileRoute("/invitacion/$token")({
 			context.queryClient.ensureQueryData(meQuery()),
 		]);
 		if (!inv) throw notFound();
-		return { inv, me };
 	},
 	head: () => ({
 		meta: [
@@ -82,12 +81,8 @@ export const Route = createFileRoute("/invitacion/$token")({
 });
 function Page() {
 	const { token } = Route.useParams();
-	const initial = Route.useLoaderData();
-	const { data: inv, isLoading } = useQuery({
-		...invitationQuery(token),
-		initialData: initial.inv,
-	});
-	const { data: me } = useQuery({ ...meQuery(), initialData: initial.me });
+	const { data: inv, isLoading } = useQuery(invitationQuery(token));
+	const { data: me } = useQuery(meQuery());
 	const [consent, setConsent] = useState(false);
 	const accept = useOwnerMutation(ownerActions.accept);
 	const navigate = useNavigate();

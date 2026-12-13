@@ -5,16 +5,23 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { api, apiError } from "./api";
+import { queryKeys } from "./query-keys";
 import { clearServiceDrafts } from "./service-drafts";
 
-async function getMe() {
-	const { data, error, response } = await api.GET("/api/v1/auth/me");
+async function getMe({ signal }: { signal?: AbortSignal }) {
+	const { data, error, response } = await api.GET("/api/v1/auth/me", {
+		signal,
+	});
 	if (response.status === 401) return null;
 	if (error) throw apiError(error, response.status);
 	return data ?? null;
 }
 export const meQuery = () =>
-	queryOptions({ queryKey: ["me"], queryFn: getMe, retry: false });
+	queryOptions({
+		queryKey: queryKeys.auth.me(),
+		queryFn: getMe,
+		retry: false,
+	});
 type Schemas = components["schemas"];
 export function useLogin() {
 	const qc = useQueryClient();
@@ -25,7 +32,7 @@ export function useLogin() {
 			});
 			if (error) throw apiError(error, response.status);
 		},
-		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
 }
 export function useRegister() {
@@ -37,7 +44,7 @@ export function useRegister() {
 			});
 			if (error) throw apiError(error, response.status);
 		},
-		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
 }
 export function useLogout() {
@@ -49,8 +56,10 @@ export function useLogout() {
 		},
 		onSuccess: async () => {
 			await clearServiceDrafts().catch(() => undefined);
-			qc.setQueryData(["me"], null);
-			qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+			qc.setQueryData(queryKeys.auth.me(), null);
+			qc.removeQueries({
+				predicate: (q) => q.queryKey[0] !== queryKeys.auth.me()[0],
+			});
 		},
 	});
 }
@@ -90,7 +99,7 @@ export function useResetPassword() {
 			);
 			if (error) throw apiError(error, response.status);
 		},
-		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
 }
 export function useVerifyEmail() {
@@ -102,7 +111,7 @@ export function useVerifyEmail() {
 			});
 			if (error) throw apiError(error, response.status);
 		},
-		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
 }
 export function useCreateWorkshop() {
@@ -115,7 +124,7 @@ export function useCreateWorkshop() {
 			if (error) throw apiError(error, response.status);
 			return data;
 		},
-		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
 }
 
@@ -126,7 +135,7 @@ export function useUpdateProfile() {
 			const { error, response } = await api.PATCH("/api/v1/auth/me", { body });
 			if (!response.ok) throw apiError(error, response.status);
 		},
-		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
 }
 
@@ -153,8 +162,10 @@ export function useAccountCredentials() {
 		},
 		onSuccess: async () => {
 			await clearServiceDrafts().catch(() => undefined);
-			qc.setQueryData(["me"], null);
-			qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+			qc.setQueryData(queryKeys.auth.me(), null);
+			qc.removeQueries({
+				predicate: (q) => q.queryKey[0] !== queryKeys.auth.me()[0],
+			});
 		},
 	});
 }
@@ -171,6 +182,6 @@ export function useUpdateEmailPreferences() {
 			);
 			if (!response.ok) throw apiError(error, response.status);
 		},
-		onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
 }

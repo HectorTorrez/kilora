@@ -88,31 +88,29 @@ export const Route = createFileRoute("/taller/ordenes/$orderId")({
 				orderQuery(workshopID, params.orderId),
 			),
 		);
-		const [vehicle, tracking, recommendations] = order
-			? await Promise.all([
-					unlessFailed(
-						context.queryClient.ensureQueryData(
-							vehicleQuery(workshopID, order.vehicle_id),
-						),
-					),
-					unlessFailed(
-						context.queryClient.ensureQueryData(
-							orderTrackingQuery(workshopID, order.id),
-						),
-					),
-					unlessFailed(
-						context.queryClient.ensureQueryData(
-							vehicleRecommendationsQuery(workshopID, order.vehicle_id),
-						),
-					),
-					unlessFailed(
-						context.queryClient.ensureQueryData(
-							invitationsQuery(workshopID, order.vehicle_id),
-						),
-					),
-				])
-			: [];
-		return { workshopID, order, vehicle, tracking, recommendations };
+		if (!order) return;
+		await Promise.all([
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					vehicleQuery(workshopID, order.vehicle_id),
+				),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					orderTrackingQuery(workshopID, order.id),
+				),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					vehicleRecommendationsQuery(workshopID, order.vehicle_id),
+				),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					invitationsQuery(workshopID, order.vehicle_id),
+				),
+			),
+		]);
 	},
 	component: OrderPage,
 });
@@ -131,20 +129,13 @@ const next: Partial<Record<S["WorkOrderStatus"], S["WorkOrderStatus"]>> = {
 function OrderPage() {
 	const { orderId } = Route.useParams();
 	const workshopID = useWorkshopId();
-	const initial = Route.useLoaderData();
-	const loaded = workshopID === initial.workshopID;
 	const order = useQuery({
 		...orderQuery(workshopID, orderId),
 		enabled: !!workshopID,
-		initialData: loaded ? initial.order : undefined,
 	});
 	const vehicle = useQuery({
 		...vehicleQuery(workshopID, order.data?.vehicle_id || ""),
 		enabled: !!order.data,
-		initialData:
-			loaded && initial.vehicle?.id === order.data?.vehicle_id
-				? initial.vehicle
-				: undefined,
 	});
 	if (order.isLoading || !workshopID)
 		return (
@@ -172,16 +163,6 @@ function OrderPage() {
 			workshopID={workshopID}
 			order={order.data}
 			vehicle={vehicle.data}
-			initialTracking={
-				loaded && initial.order?.id === order.data.id
-					? initial.tracking
-					: undefined
-			}
-			initialRecommendations={
-				loaded && initial.order?.id === order.data.id
-					? initial.recommendations
-					: undefined
-			}
 		/>
 	);
 }
@@ -190,14 +171,10 @@ function OrderDetail({
 	workshopID,
 	order,
 	vehicle,
-	initialTracking,
-	initialRecommendations,
 }: {
 	workshopID: string;
 	order: S["WorkOrderDetail"];
 	vehicle?: S["Vehicle"];
-	initialTracking?: S["OrderTrackingSettings"];
-	initialRecommendations?: S["Recommendation"][];
 }) {
 	const a = orderActions(workshopID, order.id);
 	const status = useWorkshopMutation(workshopID, a.status, {
@@ -375,11 +352,7 @@ function OrderDetail({
 
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
 				<div className="min-w-0 space-y-6">
-					<OrderTrackingCard
-						workshopID={workshopID}
-						order={order}
-						initialTracking={initialTracking}
-					/>
+					<OrderTrackingCard workshopID={workshopID} order={order} />
 					<JobsCard workshopID={workshopID} order={order} locked={locked} />
 					<OrderQuoteCard
 						workshopID={workshopID}
@@ -470,7 +443,6 @@ function OrderDetail({
 						workOrderID={order.id}
 						currentKm={order.odometer_km ?? vehicle?.last_odometer_km}
 						canWrite={canWrite}
-						initialRecommendations={initialRecommendations}
 					/>
 					<OwnerInvitation
 						workshopID={workshopID}

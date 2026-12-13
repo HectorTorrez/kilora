@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage, unwrap } from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
 
 const labels = {
 	queued: "En cola para enviar por WhatsApp…",
@@ -36,7 +37,8 @@ function NotificationControl({
 	kind,
 }: NotificationProps) {
 	const config = useQuery({
-		queryKey: ["workshop", workshopID, "whatsapp-config"],
+		queryKey: queryKeys.workshop.whatsappConfig(workshopID),
+		staleTime: 5 * 60_000,
 		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET(
@@ -56,7 +58,10 @@ function NotificationControl({
 	});
 	const notificationID = send.data?.id;
 	const status = useQuery({
-		queryKey: ["workshop", workshopID, "whatsapp-notification", notificationID],
+		queryKey: queryKeys.workshop.whatsappNotification(
+			workshopID,
+			notificationID,
+		),
 		enabled: !!notificationID,
 		queryFn: async ({ signal }) => {
 			if (!notificationID) throw new Error("Notificación no disponible");
@@ -67,11 +72,16 @@ function NotificationControl({
 				),
 			);
 		},
-		refetchInterval: (query) =>
-			!query.state.data ||
-			["queued", "sending"].includes(query.state.data.status)
-				? 2000
-				: false,
+		refetchInterval: (query) => {
+			if (query.state.status === "error") return false;
+			if (
+				!query.state.data ||
+				["queued", "sending"].includes(query.state.data.status)
+			) {
+				return 2000;
+			}
+			return false;
+		},
 	});
 	const current = status.data ?? send.data;
 	const direct = config.data?.[kind] === true;

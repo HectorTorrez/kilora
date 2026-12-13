@@ -38,7 +38,8 @@ export function useWorkshopMutation<T, R>(
 			}
 			if (!options?.inlineErrors) toast.error(errorMessage(error));
 		},
-		onSettled: () => {
+		onSettled: (_data, error) => {
+			if (error && !options?.optimistic) return;
 			const keys = options?.invalidate ?? [queryKeys.workshop.all(workshopID)];
 			return Promise.all(
 				keys.map((queryKey) => qc.invalidateQueries({ queryKey })),

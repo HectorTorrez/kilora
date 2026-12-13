@@ -7,6 +7,15 @@ export const queryKeys = {
 	auth: {
 		me: () => ["me"] as const,
 	},
+	demo: {
+		info: () => ["demo"] as const,
+		availability: () => ["demo", "availability"] as const,
+	},
+	public: {
+		invitation: (token: string) => ["invitation", token] as const,
+		mechanicShare: (token: string) => ["public-mechanic-share", token] as const,
+		orderTracking: (token: string) => ["public-order-tracking", token] as const,
+	},
 	owner: {
 		all: () => ["owner"] as const,
 		vehicles: () => ["owner", "vehicles"] as const,
@@ -14,21 +23,24 @@ export const queryKeys = {
 		historyAll: (vehicleID: string) => ["owner", "history", vehicleID] as const,
 		history: (
 			vehicleID: string,
+			page: number,
 			filters: {
 				q?: string;
-				category?: string;
+				category?: S["PartCategory"];
 				workshop?: string;
 				from?: string;
 				to?: string;
-				offset?: number;
 			},
-		) => ["owner", "history", vehicleID, filters] as const,
+		) => ["owner", "history", vehicleID, page, filters] as const,
+		partsMap: (vehicleID: string) =>
+			["owner", "history", vehicleID, "map"] as const,
 		maintenance: (vehicleID: string) =>
 			["owner", "maintenance", vehicleID] as const,
-		mechanicShares: (vehicleID: string) =>
-			["owner", "mechanic-shares", vehicleID] as const,
-		resaleReport: (vehicleID: string) =>
-			["owner", "resale-report", vehicleID] as const,
+		mechanicShare: (vehicleID: string) =>
+			["owner", "mechanic-share", vehicleID] as const,
+		report: (vehicleID: string) => ["owner", "report", vehicleID] as const,
+		explain: (vehicleID: string, recordID: string, corrections: number) =>
+			["owner", "explain", vehicleID, recordID, corrections] as const,
 	},
 	workshop: {
 		all: (workshopID: string) => ["workshop", workshopID] as const,
@@ -143,5 +155,17 @@ export const queryKeys = {
 			["workshop", workshopID, "audit", "page"] as const,
 		auditPage: (workshopID: string, offset: number) =>
 			["workshop", workshopID, "audit", "page", offset] as const,
+		whatsappConfig: (workshopID: string) =>
+			["workshop", workshopID, "whatsapp-config"] as const,
+		whatsappNotification: (
+			workshopID: string,
+			notificationID: string | undefined,
+		) =>
+			[
+				"workshop",
+				workshopID,
+				"whatsapp-notification",
+				notificationID,
+			] as const,
 	},
 } as const;

@@ -53,45 +53,43 @@ const DASHBOARD_VEHICLES_LIMIT = 10;
 export const Route = createFileRoute("/taller/")({
 	loader: async ({ context }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
-		const [orders, vehicles, recommendations, pendingQuotes] =
-			await Promise.all([
-				unlessFailed(
-					context.queryClient.ensureQueryData(
-						ordersPageQuery(
-							workshopID,
-							"",
-							[],
-							0,
-							undefined,
-							{},
-							DASHBOARD_ORDERS_LIMIT,
-						),
+		await Promise.all([
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					ordersPageQuery(
+						workshopID,
+						"",
+						[],
+						0,
+						undefined,
+						{},
+						DASHBOARD_ORDERS_LIMIT,
 					),
 				),
-				unlessFailed(
-					context.queryClient.ensureQueryData(
-						vehiclesPageQuery(
-							workshopID,
-							"",
-							["provisional"],
-							0,
-							{},
-							DASHBOARD_VEHICLES_LIMIT,
-						),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					vehiclesPageQuery(
+						workshopID,
+						"",
+						["provisional"],
+						0,
+						{},
+						DASHBOARD_VEHICLES_LIMIT,
 					),
 				),
-				unlessFailed(
-					context.queryClient.ensureQueryData(
-						recommendationsQuery(workshopID, "pendiente"),
-					),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					recommendationsQuery(workshopID, "pendiente"),
 				),
-				unlessFailed(
-					context.queryClient.ensureQueryData(
-						counterQuotesQuery(workshopID, "", ["pendiente"]),
-					),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					counterQuotesQuery(workshopID, "", ["pendiente"]),
 				),
-			]);
-		return { workshopID, orders, vehicles, recommendations, pendingQuotes };
+			),
+		]);
 	},
 	component: DashboardPage,
 });
@@ -133,8 +131,6 @@ function DashboardPage() {
 	const [mobileStatus, setMobileStatus] =
 		useState<S["WorkOrderStatus"]>("recibido");
 	const [visibleRecs, setVisibleRecs] = useState(5);
-	const initial = Route.useLoaderData();
-	const loaded = workshopID === initial.workshopID;
 	const orders = useQuery({
 		...ordersPageQuery(
 			workshopID,
@@ -146,7 +142,6 @@ function DashboardPage() {
 			DASHBOARD_ORDERS_LIMIT,
 		),
 		enabled: !!workshopID,
-		initialData: loaded && !activeBranch ? initial.orders : undefined,
 	});
 	const vehicles = useQuery({
 		...vehiclesPageQuery(
@@ -158,7 +153,6 @@ function DashboardPage() {
 			DASHBOARD_VEHICLES_LIMIT,
 		),
 		enabled: !!workshopID,
-		initialData: loaded ? initial.vehicles : undefined,
 	});
 	const list = orders.data?.items ?? [];
 	const orderCounts = orders.data?.counts;
@@ -174,12 +168,11 @@ function DashboardPage() {
 	const loading = orders.isLoading || vehicles.isLoading;
 	const recs = useQuery({
 		...recommendationsQuery(workshopID, "pendiente"),
-		initialData: loaded ? initial.recommendations : undefined,
+		enabled: !!workshopID,
 	});
 	const pendingQuotes = useQuery({
 		...counterQuotesQuery(workshopID, "", ["pendiente"]),
 		enabled: !!workshopID,
-		initialData: loaded ? initial.pendingQuotes : undefined,
 	});
 	const pendingRecs = useMemo(() => {
 		const rank = { vencida: 0, proxima: 1, programada: 2 } as const;

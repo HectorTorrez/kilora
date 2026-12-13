@@ -30,6 +30,7 @@ import {
 	useOwnerMutation,
 } from "@/lib/owner";
 import { useListPage } from "@/lib/pagination";
+import { queryKeys } from "@/lib/query-keys";
 import { useDialogSession } from "@/lib/use-dialog-session";
 import { cn } from "@/lib/utils";
 import { OWNER_ADD_VEHICLE_EVENT, Route as OwnerRoute } from "../mis-vehiculos";
@@ -40,9 +41,9 @@ const VEHICLES_PAGE_SIZE = 24;
 export const Route = createFileRoute("/mis-vehiculos/")({
 	loader: async ({ context }) => {
 		try {
-			return await context.queryClient.ensureQueryData(ownerVehiclesQuery());
+			await context.queryClient.ensureQueryData(ownerVehiclesQuery());
 		} catch {
-			return undefined;
+			return;
 		}
 	},
 	component: Page,
@@ -50,11 +51,9 @@ export const Route = createFileRoute("/mis-vehiculos/")({
 
 function Page() {
 	const { me } = OwnerRoute.useRouteContext();
-	const initial = Route.useLoaderData();
-	const { data, error, isFetching, isPending, refetch } = useQuery({
-		...ownerVehiclesQuery(),
-		initialData: initial,
-	});
+	const { data, error, isFetching, isPending, refetch } = useQuery(
+		ownerVehiclesQuery(),
+	);
 	const vehicles = data ?? [];
 	const pending = data == null && (isPending || isFetching);
 	const showEmpty = !pending && !error && vehicles.length === 0;
@@ -62,7 +61,7 @@ function Page() {
 	const vehicleDialog = useDialogSession(open);
 	const [query, setQuery] = useState("");
 	const create = useOwnerMutation(ownerActions.create, {
-		invalidateKeys: [["owner", "vehicles"]],
+		invalidateKeys: [queryKeys.owner.vehicles()],
 	});
 	const navigate = useNavigate();
 	useEffect(() => {

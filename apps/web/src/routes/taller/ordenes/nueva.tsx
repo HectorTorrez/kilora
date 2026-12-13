@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Lock, Plus } from "lucide-react";
@@ -42,20 +43,34 @@ import {
 	useTallerContext,
 	useWorkshopId,
 } from "@/features/taller/session";
-import { matchesVehicle, vehiclesQuery } from "@/features/taller/vehicles";
+import { vehicleQuery, vehiclesPageQuery } from "@/features/taller/vehicles";
 import { km as formatKm } from "@/lib/format";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
+
+const VEHICLE_PICKER_LIMIT = 6;
 
 export const Route = createFileRoute("/taller/ordenes/nueva")({
 	validateSearch: (search: Record<string, unknown>): { vehiculo?: string } => ({
 		vehiculo: typeof search.vehiculo === "string" ? search.vehiculo : undefined,
 	}),
-	loader: async ({ context }) => {
+	loaderDeps: ({ search: { vehiculo } }) => ({ vehiculo }),
+	loader: async ({ context, deps }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
-		const vehicles = await unlessFailed(
-			context.queryClient.ensureQueryData(vehiclesQuery(workshopID)),
-		);
-		return { workshopID, vehicles };
+		await Promise.all([
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					vehiclesPageQuery(workshopID, "", [], 0, {}, VEHICLE_PICKER_LIMIT),
+				),
+			),
+			deps.vehiculo
+				? unlessFailed(
+						context.queryClient.ensureQueryData(
+							vehicleQuery(workshopID, deps.vehiculo),
+						),
+					)
+				: Promise.resolve(),
+		]);
 	},
 	component: NewOrderPage,
 });
@@ -85,7 +100,11 @@ function NewOrderPage() {
 	const navigate = useNavigate();
 
 	const [search, setSearch] = useState("");
+	const debouncedSearch = useDebouncedValue(search, 220);
 	const [vehicle, setVehicle] = useState(vehiculo ?? "");
+	const [picked, setPicked] = useState<
+		components["schemas"]["Vehicle"] | undefined
+	>(undefined);
 	const [creating, setCreating] = useState(false);
 	const form = useForm({
 		mode: "onChange",
@@ -98,24 +117,25 @@ function NewOrderPage() {
 		},
 	});
 	const { branch: branchID, reason, km } = form.watch();
-	const initial = Route.useLoaderData();
+	const q = debouncedSearch.trim().toLowerCase().replace(/[\s-]/g, "");
 	const { data, isLoading, error } = useQuery({
-		...vehiclesQuery(workshopID),
-		enabled: !!workshopID,
-		initialData:
-			workshopID === initial.workshopID ? initial.vehicles : undefined,
+		...vehiclesPageQuery(workshopID, q, [], 0, {}, VEHICLE_PICKER_LIMIT),
+		enabled: !!workshopID && !vehicle,
+	});
+	const selectedVehicleQuery = useQuery({
+		...vehicleQuery(workshopID, vehicle),
+		enabled: !!workshopID && !!vehicle && picked?.id !== vehicle,
 	});
 	const create = useWorkshopMutation(
 		workshopID,
 		createOrderAction(workshopID),
 		{ inlineErrors: true },
 	);
-	const q = search.trim().toLowerCase().replace(/[\s-]/g, "");
-	const all = data ?? [];
-	const matches = all
-		.filter((vehicle) => matchesVehicle(vehicle, q))
-		.slice(0, 6);
-	const chosen = all.find((v) => v.id === vehicle);
+	const matches = data?.items ?? [];
+	const chosen =
+		picked?.id === vehicle
+			? picked
+			: (matches.find((v) => v.id === vehicle) ?? selectedVehicleQuery.data);
 	const lastKm = chosen?.last_odometer_km;
 	const kmBelow = km !== "" && lastKm != null && Number(km) < lastKm;
 	const submit = form.handleSubmit(async (values) => {
@@ -186,7 +206,10 @@ function NewOrderPage() {
 									type="button"
 									variant="ghost"
 									size="sm"
-									onClick={() => setVehicle("")}
+									onClick={() => {
+										setVehicle("");
+										setPicked(undefined);
+									}}
 								>
 									Cambiar
 								</Button>
@@ -211,7 +234,10 @@ function NewOrderPage() {
 											<li key={v.id}>
 												<button
 													type="button"
-													onClick={() => setVehicle(v.id)}
+													onClick={() => {
+														setVehicle(v.id);
+														setPicked(v);
+													}}
 													className="pressable flex w-full items-center gap-3 rounded-md border bg-background/50 p-2.5 text-left hover:border-seal/40 hover:bg-seal-soft/40"
 												>
 													<Plate value={v.plate} />
@@ -345,6 +371,7 @@ function NewOrderPage() {
 						workshopID={workshopID}
 						onCreated={(created) => {
 							setVehicle(created.id);
+							setPicked(undefined);
 							setCreating(false);
 							setSearch("");
 						}}

@@ -13,6 +13,7 @@ import {
 import { errorMessage } from "@/lib/api";
 import { date } from "@/lib/format";
 import { ownerActions, ownerReportQuery, useOwnerMutation } from "@/lib/owner";
+import { queryKeys } from "@/lib/query-keys";
 import { WhatsAppShare } from "./whatsapp-share";
 import { CopyField } from "./workshop-ui";
 
@@ -38,7 +39,7 @@ export function ResaleReport({
 	const setOpen = onOpenChange ?? setInternalOpen;
 	const [created, setCreated] = useState<Created | null>(null);
 	const status = useQuery({ ...ownerReportQuery(vehicleID), enabled: open });
-	const reportKeys = [["owner", "report", vehicleID]] as const;
+	const reportKeys = [queryKeys.owner.report(vehicleID)] as const;
 	const create = useOwnerMutation(() => ownerActions.createReport(vehicleID), {
 		invalidateKeys: reportKeys,
 	});

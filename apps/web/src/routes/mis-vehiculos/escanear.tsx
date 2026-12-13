@@ -21,18 +21,13 @@ export const Route = createFileRoute("/mis-vehiculos/escanear")({
 		if (vehicles.length === 0) {
 			throw redirect({ to: "/mis-vehiculos", replace: true });
 		}
-		return vehicles;
 	},
 	head: () => ({ meta: [{ title: "Escanear recibo · Kilora" }] }),
 	component: Page,
 });
 
 function Page() {
-	const initial = Route.useLoaderData();
-	const { data: vehicles = initial } = useQuery({
-		...ownerVehiclesQuery(),
-		initialData: initial,
-	});
+	const { data: vehicles = [] } = useQuery(ownerVehiclesQuery());
 
 	return (
 		<main className="mx-auto max-w-xl space-y-5 px-4 py-6 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:py-10 md:pb-12">

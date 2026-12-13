@@ -1,10 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "./api";
 import { TIME_ZONE } from "./format";
+import { queryKeys } from "./query-keys";
 
 export const publicOrderTrackingQuery = (token: string) =>
 	queryOptions({
-		queryKey: ["public-order-tracking", token],
+		queryKey: queryKeys.public.orderTracking(token),
 		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/public/order-tracking/{token}", {

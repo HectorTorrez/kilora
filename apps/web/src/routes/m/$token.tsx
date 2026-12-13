@@ -19,7 +19,7 @@ import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 export const Route = createFileRoute("/m/$token")({
 	loader: async ({ context, params }) => {
 		try {
-			return await context.queryClient.ensureQueryData(
+			await context.queryClient.ensureQueryData(
 				publicMechanicShareQuery(params.token),
 			);
 		} catch (error) {
@@ -96,14 +96,11 @@ function LoadError() {
 
 function PublicMechanicShare() {
 	const { token } = Route.useParams();
-	const initial = Route.useLoaderData();
-	const query = useQuery({
-		...publicMechanicShareQuery(token),
-		initialData: initial,
-	});
+	const query = useQuery(publicMechanicShareQuery(token));
 	if (query.isError)
 		return isNotFound(query.error) ? <Unavailable /> : <LoadError />;
 	const share = query.data;
+	if (!share) return null;
 	const v = share.vehicle;
 	return (
 		<main className="mx-auto max-w-3xl space-y-6 px-5 py-8 print:py-0">

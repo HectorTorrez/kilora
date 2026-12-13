@@ -13,9 +13,10 @@ import {
 	type CustomerRef,
 	customersPageQuery,
 } from "@/features/taller/customers";
-import { matchesVehicle, vehiclesQuery } from "@/features/taller/vehicles";
+import { vehiclesPageQuery } from "@/features/taller/vehicles";
 import { money, phone, todayISO } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import {
 	applyFormError,
 	NumberField,
@@ -153,10 +154,12 @@ export function CounterQuoteForm({
 	const searchId = useId();
 	const intent = useRef(false);
 	const [search, setSearch] = useState("");
+	const debouncedSearch = useDebouncedValue(search, 220);
 	const [openSearch, setOpenSearch] = useState(false);
-	const { data: vehicles = [], isLoading } = useQuery({
-		...vehiclesQuery(workshopID),
-		enabled: openSearch,
+	const query = debouncedSearch.trim().toLowerCase().replace(/[\s-]/g, "");
+	const { data: vehiclesPage, isLoading } = useQuery({
+		...vehiclesPageQuery(workshopID, query, [], 0, {}, 8),
+		enabled: openSearch && !!query,
 	});
 	const form = useForm({
 		mode: "onChange",
@@ -181,10 +184,7 @@ export function CounterQuoteForm({
 		});
 		setCustomerSearch("");
 	};
-	const query = search.trim().toLowerCase();
-	const matches = query
-		? vehicles.filter((vehicle) => matchesVehicle(vehicle, query)).slice(0, 8)
-		: [];
+	const matches = query ? (vehiclesPage?.items ?? []) : [];
 	const submit = form.handleSubmit(async (values) => {
 		const branch_id = values.branch_id || branches[0]?.branch_id;
 		if (!branch_id) {

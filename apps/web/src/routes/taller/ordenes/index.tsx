@@ -90,7 +90,7 @@ export const Route = createFileRoute("/taller/ordenes/")({
 		const workshopID = context.me.memberships[0].workshop_id;
 		const statuses = (deps.estado ? deps.estado.split(",") : []) as Status[];
 		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
-		return context.queryClient.ensureQueryData(
+		await context.queryClient.ensureQueryData(
 			ordersPageQuery(
 				workshopID,
 				(deps.q ?? "").trim().toLowerCase(),
@@ -106,7 +106,6 @@ export const Route = createFileRoute("/taller/ordenes/")({
 
 function OrdersPage() {
 	const workshopID = useWorkshopId();
-	const initial = Route.useLoaderData();
 	const { q: urlQ, estado, desde, hasta, pagina } = Route.useSearch();
 	const range = { from: desde, to: hasta };
 	const statuses = (estado ? estado.split(",") : []) as Status[];
@@ -152,12 +151,6 @@ function OrdersPage() {
 			range,
 		),
 		placeholderData: keepPreviousData,
-		initialData:
-			!branch &&
-			workshopID === me.memberships[0].workshop_id &&
-			q === (urlQ ?? "").trim().toLowerCase()
-				? initial
-				: undefined,
 	});
 	const { rows, sort, toggle } = useTableSort(data?.items ?? [], {
 		number: (o) => o.number,

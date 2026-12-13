@@ -90,7 +90,7 @@ export const Route = createFileRoute("/taller/vehiculos/")({
 			.trim()
 			.toLowerCase()
 			.replace(/[\s-]/g, "");
-		const vehicles = await unlessFailed(
+		await unlessFailed(
 			context.queryClient.ensureQueryData(
 				vehiclesPageQuery(workshopID, normalizedQ, statuses, offset, {
 					from: deps.desde,
@@ -98,7 +98,6 @@ export const Route = createFileRoute("/taller/vehiculos/")({
 				}),
 			),
 		);
-		return { workshopID, vehicles };
 	},
 	component: VehiclesPage,
 });
@@ -163,16 +162,10 @@ function VehiclesPage() {
 			replace: true,
 		});
 
-	const initial = Route.useLoaderData();
 	const { data, isLoading, error, isFetching } = useQuery({
 		...vehiclesPageQuery(workshopID, q, statuses, offset, range),
 		placeholderData: keepPreviousData,
 		enabled: !!workshopID,
-		initialData:
-			workshopID === initial.workshopID &&
-			q === (urlQ ?? "").trim().toLowerCase().replace(/[\s-]/g, "")
-				? initial.vehicles
-				: undefined,
 	});
 	const { rows, sort, toggle } = useTableSort(data?.items ?? [], {
 		plate: (v) => v.plate,

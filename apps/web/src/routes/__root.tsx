@@ -2,6 +2,7 @@ import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-wght-
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import {
 	createRootRouteWithContext,
 	HeadContent,
@@ -124,19 +125,23 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 							}}
 						/>
 						{import.meta.env.DEV && <BreakUiToggle />}
+						{import.meta.env.DEV && (
+							<TanStackDevtools
+								config={{ position: "bottom-right" }}
+								plugins={[
+									{
+										name: "TanStack Router",
+										render: <TanStackRouterDevtoolsPanel />,
+									},
+									{
+										name: "TanStack Query",
+										render: <ReactQueryDevtoolsPanel />,
+									},
+								]}
+							/>
+						)}
 					</QueryClientProvider>
 				</ThemeProvider>
-				{import.meta.env.DEV && (
-					<TanStackDevtools
-						config={{ position: "bottom-right" }}
-						plugins={[
-							{
-								name: "Tanstack Router",
-								render: <TanStackRouterDevtoolsPanel />,
-							},
-						]}
-					/>
-				)}
 				<Scripts />
 			</body>
 		</html>

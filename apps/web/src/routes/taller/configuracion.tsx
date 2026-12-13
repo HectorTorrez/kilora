@@ -66,7 +66,7 @@ type Role = components["schemas"]["MemberInput"]["role"];
 export const Route = createFileRoute("/taller/configuracion")({
 	loader: async ({ context }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
-		const [workshop, members] = await Promise.all([
+		await Promise.all([
 			unlessFailed(
 				context.queryClient.ensureQueryData(workshopQuery(workshopID)),
 			),
@@ -74,7 +74,6 @@ export const Route = createFileRoute("/taller/configuracion")({
 				context.queryClient.ensureQueryData(membersQuery(workshopID)),
 			),
 		]);
-		return { workshopID, workshop, members };
 	},
 	component: SettingsPage,
 });
@@ -111,12 +110,7 @@ const projection = [
 function SettingsPage() {
 	const workshopID = useWorkshopId();
 	const { me } = useTallerContext();
-	const initial = Route.useLoaderData();
-	const { data, isLoading, error } = useQuery({
-		...workshopQuery(workshopID),
-		initialData:
-			workshopID === initial.workshopID ? initial.workshop : undefined,
-	});
+	const { data, isLoading, error } = useQuery(workshopQuery(workshopID));
 	const isAdmin = data?.role === "admin";
 	const verified = data?.workshop.verified_at;
 	const [editing, setEditing] = useState(false);
@@ -350,16 +344,7 @@ function TeamCard({
 	currentUserID: string;
 	branches: components["schemas"]["Branch"][];
 }) {
-	const initial = Route.useLoaderData();
-	const {
-		data = [],
-		isLoading,
-		error,
-	} = useQuery({
-		...membersQuery(workshopID),
-		initialData:
-			workshopID === initial.workshopID ? initial.members : undefined,
-	});
+	const { data = [], isLoading, error } = useQuery(membersQuery(workshopID));
 	const remove = useWorkshopMutation(
 		workshopID,
 		adminActions(workshopID).removeMember,

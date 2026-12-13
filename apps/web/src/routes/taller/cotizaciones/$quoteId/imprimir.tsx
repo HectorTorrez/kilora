@@ -16,12 +16,11 @@ import { formatCents, lineCents } from "@/lib/money";
 export const Route = createFileRoute("/taller/cotizaciones/$quoteId/imprimir")({
 	loader: async ({ context, params }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
-		const quote = await unlessFailed(
+		await unlessFailed(
 			context.queryClient.ensureQueryData(
 				counterQuoteQuery(workshopID, params.quoteId),
 			),
 		);
-		return { workshopID, quote };
 	},
 	component: PrintQuotePage,
 });
@@ -33,11 +32,9 @@ function kindLabel(kind: string) {
 function PrintQuotePage() {
 	const { quoteId } = Route.useParams();
 	const workshopID = useWorkshopId();
-	const initial = Route.useLoaderData();
-	const { data, isLoading, error } = useQuery({
-		...counterQuoteQuery(workshopID, quoteId),
-		initialData: workshopID === initial.workshopID ? initial.quote : undefined,
-	});
+	const { data, isLoading, error } = useQuery(
+		counterQuoteQuery(workshopID, quoteId),
+	);
 	const shareUrl = data?.shared_at ? storedQuoteShare(data.id) : "";
 	const qr = useDocumentQr(shareUrl, 1, 128);
 	if (isLoading) {

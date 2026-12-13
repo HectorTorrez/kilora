@@ -37,11 +37,9 @@ type S = components["schemas"];
 export function OrderTrackingCard({
 	workshopID,
 	order,
-	initialTracking,
 }: {
 	workshopID: string;
 	order: S["WorkOrderDetail"];
-	initialTracking?: S["OrderTrackingSettings"];
 }) {
 	const { me } = useTallerContext();
 	const editable = me.memberships.some(
@@ -50,10 +48,7 @@ export function OrderTrackingCard({
 			m.branch_id === order.branch_id &&
 			(m.role === "admin" || m.role === "recepcion"),
 	);
-	const tracking = useQuery({
-		...orderTrackingQuery(workshopID, order.id),
-		initialData: initialTracking,
-	});
+	const tracking = useQuery(orderTrackingQuery(workshopID, order.id));
 	const [editing, setEditing] = useState(false);
 	const active = tracking.data?.share;
 	return (

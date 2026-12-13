@@ -1,14 +1,16 @@
 import type { components } from "@kilora/contracts";
 import { queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "./api";
+import { queryKeys } from "./query-keys";
 
 export const mechanicShareQuery = (vehicleID: string) =>
 	queryOptions({
-		queryKey: ["owner", "mechanic-share", vehicleID],
-		queryFn: async () =>
+		queryKey: queryKeys.owner.mechanicShare(vehicleID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/me/vehicles/{vehicleID}/mechanic-share", {
 					params: { path: { vehicleID } },
+					signal,
 				}),
 			),
 	});
@@ -34,7 +36,7 @@ export const mechanicShareActions = {
 
 export const publicMechanicShareQuery = (token: string) =>
 	queryOptions({
-		queryKey: ["public-mechanic-share", token],
+		queryKey: queryKeys.public.mechanicShare(token),
 		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/public/mechanic-shares/{token}", {

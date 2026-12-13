@@ -23,6 +23,7 @@ import {
 	ownerHistoryQuery,
 	useOwnerMutation,
 } from "@/lib/owner";
+import { queryKeys } from "@/lib/query-keys";
 import { ListPagination } from "./list-pagination";
 import { WhatsAppShare } from "./whatsapp-share";
 import { CopyField } from "./workshop-ui";
@@ -64,7 +65,7 @@ function MechanicShareDialog({ vehicleID }: { vehicleID: string }) {
 	const [selected, setSelected] = useState(() => new Set<string>());
 	const [includeMaintenance, setIncludeMaintenance] = useState(false);
 	const [created, setCreated] = useState<Created | null>(null);
-	const shareKeys = [["owner", "mechanic-share", vehicleID]] as const;
+	const shareKeys = [queryKeys.owner.mechanicShare(vehicleID)] as const;
 	const create = useOwnerMutation(
 		(body: components["schemas"]["MechanicShareInput"]) =>
 			mechanicShareActions.create(vehicleID, body),

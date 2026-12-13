@@ -38,7 +38,7 @@ import { lastByCategory } from "@/lib/history";
 export const Route = createFileRoute("/taller/vehiculos/$vehicleId")({
 	loader: async ({ context, params }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
-		const [vehicle, history, orders, recommendations] = await Promise.all([
+		await Promise.all([
 			unlessFailed(
 				context.queryClient.ensureQueryData(
 					vehicleQuery(workshopID, params.vehicleId),
@@ -65,7 +65,6 @@ export const Route = createFileRoute("/taller/vehiculos/$vehicleId")({
 				),
 			),
 		]);
-		return { workshopID, vehicle, history, orders, recommendations };
 	},
 	component: VehiclePage,
 });
@@ -76,23 +75,18 @@ function VehiclePage() {
 	const { vehicleId } = Route.useParams();
 	const workshopID = useWorkshopId();
 	const canWrite = useCanWriteWorkshop();
-	const initial = Route.useLoaderData();
-	const loaded = workshopID === initial.workshopID;
 	const [ordersPage, setOrdersPage] = useState(1);
 	const vehicle = useQuery({
 		...vehicleQuery(workshopID, vehicleId),
 		enabled: !!workshopID,
-		initialData: loaded ? initial.vehicle : undefined,
 	});
 	const history = useQuery({
 		...historyQuery(workshopID, vehicleId),
 		enabled: !!workshopID,
-		initialData: loaded ? initial.history : undefined,
 	});
 	const orders = useQuery({
 		...ordersQuery(workshopID, undefined, undefined, vehicleId),
 		enabled: !!workshopID,
-		initialData: loaded ? initial.orders : undefined,
 	});
 	const records = history.data?.records ?? [];
 	const categoryHistory = useMemo(() => lastByCategory(records), [records]);
@@ -296,9 +290,6 @@ function VehiclePage() {
 						workshopID={workshopID}
 						vehicleID={v.id}
 						currentKm={v.last_odometer_km}
-						initialRecommendations={
-							loaded ? initial.recommendations : undefined
-						}
 					/>
 
 					<SectionCard

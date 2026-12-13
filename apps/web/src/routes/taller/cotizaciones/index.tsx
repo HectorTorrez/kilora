@@ -35,11 +35,7 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import { counterQuotesQuery } from "@/features/taller/quotes";
-import {
-	useCanWriteWorkshop,
-	useTallerContext,
-	useWorkshopId,
-} from "@/features/taller/session";
+import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { quoteOutcomeLabels } from "@/lib/domain";
 import { date, money, number, quoteCode, shortDate } from "@/lib/format";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
@@ -93,7 +89,7 @@ export const Route = createFileRoute("/taller/cotizaciones/")({
 		const workshopID = context.me.memberships[0].workshop_id;
 		const outcomes = (deps.estado ? deps.estado.split(",") : []) as Outcome[];
 		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
-		return context.queryClient.ensureQueryData(
+		await context.queryClient.ensureQueryData(
 			counterQuotesQuery(workshopID, (deps.q ?? "").trim(), outcomes, offset, {
 				from: deps.desde,
 				to: deps.hasta,
@@ -114,10 +110,8 @@ function vehicleName(row: Row) {
 function QuotesPage() {
 	const workshopID = useWorkshopId();
 	const canWrite = useCanWriteWorkshop();
-	const initial = Route.useLoaderData();
 	const { q: urlQ, estado, desde, hasta, pagina } = Route.useSearch();
 	const navigate = useNavigate({ from: "/taller/cotizaciones/" });
-	const { me } = useTallerContext();
 	const [query, setQuery] = useState(urlQ ?? "");
 	const debouncedQuery = useDebouncedValue(query, 250);
 	const q = debouncedQuery.trim();
@@ -170,10 +164,6 @@ function QuotesPage() {
 	const { data, isLoading, error, isFetching } = useQuery({
 		...counterQuotesQuery(workshopID, q, outcomes, offset, range),
 		placeholderData: keepPreviousData,
-		initialData:
-			workshopID === me.memberships[0].workshop_id && q === (urlQ ?? "").trim()
-				? initial
-				: undefined,
 	});
 	const { rows, sort, toggle } = useTableSort(data?.items ?? [], {
 		number: (r) => r.number,

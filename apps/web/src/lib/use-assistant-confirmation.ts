@@ -5,6 +5,7 @@ import { ApiError, errorMessage } from "@/lib/api";
 import type { AssistantEvent } from "@/lib/assistant";
 import { quoteCode } from "@/lib/format";
 import { DuplicateServiceError, ownerActions } from "@/lib/owner";
+import { queryKeys } from "@/lib/query-keys";
 
 type Proposal = NonNullable<AssistantEvent["proposal"]>;
 
@@ -39,7 +40,7 @@ export function useAssistantConfirmation(
 		setReview(null);
 		try {
 			let result: string;
-			let queryKey: string[];
+			let queryKey: readonly unknown[];
 			if (
 				"quote" in proposal &&
 				proposal.workshop_id === workshopId &&
@@ -49,14 +50,14 @@ export function useAssistantConfirmation(
 					proposal.quote,
 				);
 				result = `Cotización ${quoteCode(quote.number)} guardada.`;
-				queryKey = ["workshop", proposal.workshop_id];
+				queryKey = queryKeys.workshop.all(proposal.workshop_id);
 			} else if ("service" in proposal && mode === "propietario") {
 				await ownerActions.manual(proposal.vehicle_id, {
 					...proposal.service,
 					allow_duplicate: allowDuplicate,
 				});
 				result = "Servicio guardado en el historial.";
-				queryKey = ["owner"];
+				queryKey = queryKeys.owner.all();
 			} else return;
 			onSaved(result);
 			void queryClient.invalidateQueries({ queryKey });
