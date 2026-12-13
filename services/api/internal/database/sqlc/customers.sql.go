@@ -15,7 +15,7 @@ import (
 const countCustomers = `-- name: CountCustomers :one
 SELECT count(*) FROM customer c
 WHERE c.workshop_id = $1
-  AND ($2::text IS NULL OR regexp_replace(lower(concat_ws(' ', c.full_name, c.phone, c.email)), '[[:space:]-]', '', 'g') ILIKE $2 ESCAPE '\')
+  AND ($2::text IS NULL OR regexp_replace(lower(c.full_name || ' ' || coalesce(c.phone, '') || ' ' || coalesce(c.email::text, '')), '[[:space:]-]', '', 'g') ILIKE $2 ESCAPE '\')
 `
 
 type CountCustomersParams struct {
@@ -204,14 +204,24 @@ func (q *Queries) ListCustomerVehicles(ctx context.Context, arg ListCustomerVehi
 }
 
 const listCustomersPage = `-- name: ListCustomersPage :many
-SELECT c.id, c.workshop_id, c.full_name, c.phone, c.email, c.user_id, c.created_at, c.updated_at,
-  (SELECT count(*) FROM vehicle_link l JOIN vehicle v ON v.id = l.vehicle_id
-   WHERE l.customer_id = c.id AND v.status <> 'archivado')::int AS vehicle_count
-FROM customer c
-WHERE c.workshop_id = $1
-  AND ($2::text IS NULL OR regexp_replace(lower(concat_ws(' ', c.full_name, c.phone, c.email)), '[[:space:]-]', '', 'g') ILIKE $2 ESCAPE '\')
-ORDER BY lower(c.full_name), c.id
-LIMIT $4 OFFSET $3
+WITH paged AS (
+  SELECT c.id, c.workshop_id, c.full_name, c.phone, c.email, c.user_id, c.created_at, c.updated_at
+  FROM customer c
+  WHERE c.workshop_id = $1
+    AND ($2::text IS NULL OR regexp_replace(lower(c.full_name || ' ' || coalesce(c.phone, '') || ' ' || coalesce(c.email::text, '')), '[[:space:]-]', '', 'g') ILIKE $2 ESCAPE '\')
+  ORDER BY lower(c.full_name), c.id
+  LIMIT $4 OFFSET $3
+)
+SELECT p.id, p.workshop_id, p.full_name, p.phone, p.email, p.user_id, p.created_at, p.updated_at,
+  COALESCE(vc.vehicle_count, 0)::int AS vehicle_count
+FROM paged p
+LEFT JOIN LATERAL (
+  SELECT count(*)::int AS vehicle_count
+  FROM vehicle_link l
+  JOIN vehicle v ON v.id = l.vehicle_id
+  WHERE l.customer_id = p.id AND v.status <> 'archivado'
+) vc ON true
+ORDER BY lower(p.full_name), p.id
 `
 
 type ListCustomersPageParams struct {

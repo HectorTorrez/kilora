@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/sync/errgroup"
 	"kilora/api/internal/database/sqlc"
 	"kilora/api/internal/values"
 )
@@ -150,12 +151,20 @@ func (s *server) listCustomersPage(w http.ResponseWriter, r *http.Request, wc wo
 	}
 	search := normalizedSearch(r.URL.Query().Get("q"))
 	q := sqlc.New(s.db)
-	total, err := q.CountCustomers(r.Context(), sqlc.CountCustomersParams{WorkshopID: wc.workshopID, Search: search})
-	if err != nil {
+	var total int64
+	var rows []sqlc.ListCustomersPageRow
+	g, gctx := errgroup.WithContext(r.Context())
+	g.Go(func() error {
+		var err error
+		total, err = q.CountCustomers(gctx, sqlc.CountCustomersParams{WorkshopID: wc.workshopID, Search: search})
 		return err
-	}
-	rows, err := q.ListCustomersPage(r.Context(), sqlc.ListCustomersPageParams{WorkshopID: wc.workshopID, Search: search, RowLimit: limit, RowOffset: offset})
-	if err != nil {
+	})
+	g.Go(func() error {
+		var err error
+		rows, err = q.ListCustomersPage(gctx, sqlc.ListCustomersPageParams{WorkshopID: wc.workshopID, Search: search, RowLimit: limit, RowOffset: offset})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return err
 	}
 	items := make([]map[string]any, 0, len(rows))
@@ -208,17 +217,19 @@ func (s *server) getCustomer(w http.ResponseWriter, r *http.Request, wc workshop
 	if err != nil {
 		return err
 	}
-	ids := make([]uuid.UUID, 0, len(vehicles))
-	for _, v := range vehicles {
-		ids = append(ids, v.ID)
-	}
-	readings, err := q.ListLatestOdometerForVehicles(ctx, sqlc.ListLatestOdometerForVehiclesParams{WorkshopID: wc.workshopID, VehicleIds: ids})
-	if err != nil {
-		return err
-	}
-	latest := make(map[uuid.UUID]*int32, len(readings))
-	for i := range readings {
-		latest[readings[i].VehicleID] = &readings[i].Km
+	latest := make(map[uuid.UUID]*int32, len(vehicles))
+	if len(vehicles) > 0 {
+		ids := make([]uuid.UUID, 0, len(vehicles))
+		for _, v := range vehicles {
+			ids = append(ids, v.ID)
+		}
+		readings, err := q.ListLatestOdometerForVehicles(ctx, sqlc.ListLatestOdometerForVehiclesParams{WorkshopID: wc.workshopID, VehicleIds: ids})
+		if err != nil {
+			return err
+		}
+		for i := range readings {
+			latest[readings[i].VehicleID] = &readings[i].Km
+		}
 	}
 	ref := refOf(c)
 	list := make([]map[string]any, 0, len(vehicles))

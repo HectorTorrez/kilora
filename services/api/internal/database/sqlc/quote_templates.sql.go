@@ -103,6 +103,28 @@ func (q *Queries) DeleteQuoteTemplateItems(ctx context.Context, templateID uuid.
 	return err
 }
 
+const getQuoteTemplate = `-- name: GetQuoteTemplate :one
+SELECT id, name, updated_at FROM quote_template WHERE id = $1 AND workshop_id = $2
+`
+
+type GetQuoteTemplateParams struct {
+	ID         uuid.UUID `json:"id"`
+	WorkshopID uuid.UUID `json:"workshop_id"`
+}
+
+type GetQuoteTemplateRow struct {
+	ID        uuid.UUID          `json:"id"`
+	Name      string             `json:"name"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) GetQuoteTemplate(ctx context.Context, arg GetQuoteTemplateParams) (GetQuoteTemplateRow, error) {
+	row := q.db.QueryRow(ctx, getQuoteTemplate, arg.ID, arg.WorkshopID)
+	var i GetQuoteTemplateRow
+	err := row.Scan(&i.ID, &i.Name, &i.UpdatedAt)
+	return i, err
+}
+
 const listQuoteTemplateItems = `-- name: ListQuoteTemplateItems :many
 SELECT i.template_id, i.kind, i.description, i.quantity::text AS quantity, i.unit_price::text AS unit_price, i.part, i.brand
 FROM quote_template_item i
@@ -132,6 +154,49 @@ func (q *Queries) ListQuoteTemplateItems(ctx context.Context, workshopID uuid.UU
 		var i ListQuoteTemplateItemsRow
 		if err := rows.Scan(
 			&i.TemplateID,
+			&i.Kind,
+			&i.Description,
+			&i.Quantity,
+			&i.UnitPrice,
+			&i.Part,
+			&i.Brand,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listQuoteTemplateItemsByTemplate = `-- name: ListQuoteTemplateItemsByTemplate :many
+SELECT kind, description, quantity::text AS quantity, unit_price::text AS unit_price, part, brand
+FROM quote_template_item
+WHERE template_id = $1
+ORDER BY position
+`
+
+type ListQuoteTemplateItemsByTemplateRow struct {
+	Kind        QuoteItemKind `json:"kind"`
+	Description string        `json:"description"`
+	Quantity    string        `json:"quantity"`
+	UnitPrice   string        `json:"unit_price"`
+	Part        *string       `json:"part"`
+	Brand       *string       `json:"brand"`
+}
+
+func (q *Queries) ListQuoteTemplateItemsByTemplate(ctx context.Context, templateID uuid.UUID) ([]ListQuoteTemplateItemsByTemplateRow, error) {
+	rows, err := q.db.Query(ctx, listQuoteTemplateItemsByTemplate, templateID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListQuoteTemplateItemsByTemplateRow{}
+	for rows.Next() {
+		var i ListQuoteTemplateItemsByTemplateRow
+		if err := rows.Scan(
 			&i.Kind,
 			&i.Description,
 			&i.Quantity,

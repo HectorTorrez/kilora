@@ -31,10 +31,14 @@ SELECT sqlc.embed(v), c.id AS customer_id, c.full_name AS customer_name, c.phone
 FROM vehicle v JOIN vehicle_link l ON l.vehicle_id = v.id
 LEFT JOIN customer c ON c.id = l.customer_id
 WHERE l.workshop_id = sqlc.arg(workshop_id) AND v.status <> 'archivado'
-  AND (sqlc.narg(search)::text IS NULL OR regexp_replace(lower(concat_ws(' ', v.plate, v.make, v.model, c.full_name, c.phone, v.vin)), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\')
+  AND (
+    sqlc.narg(search)::text IS NULL
+    OR regexp_replace(lower(coalesce(v.plate, '') || ' ' || v.make || ' ' || v.model || ' ' || coalesce(v.vin, '')), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\'
+    OR (c.id IS NOT NULL AND regexp_replace(lower(c.full_name || ' ' || coalesce(c.phone, '') || ' ' || coalesce(c.email::text, '')), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\')
+  )
   AND (cardinality(sqlc.arg(statuses)::text[]) = 0 OR v.status::text = ANY(sqlc.arg(statuses)::text[]))
-  AND (sqlc.narg(date_from)::date IS NULL OR (v.last_activity_at AT TIME ZONE 'America/El_Salvador')::date >= sqlc.narg(date_from)::date)
-  AND (sqlc.narg(date_to)::date IS NULL OR (v.last_activity_at AT TIME ZONE 'America/El_Salvador')::date <= sqlc.narg(date_to)::date)
+  AND (sqlc.narg(date_from)::timestamptz IS NULL OR v.last_activity_at >= sqlc.narg(date_from)::timestamptz)
+  AND (sqlc.narg(date_to)::timestamptz IS NULL OR v.last_activity_at < sqlc.narg(date_to)::timestamptz)
 ORDER BY v.last_activity_at DESC, v.id DESC
 LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
@@ -43,9 +47,13 @@ SELECT v.status, count(*) AS total
 FROM vehicle v JOIN vehicle_link l ON l.vehicle_id = v.id
 LEFT JOIN customer c ON c.id = l.customer_id
 WHERE l.workshop_id = sqlc.arg(workshop_id) AND v.status <> 'archivado'
-  AND (sqlc.narg(search)::text IS NULL OR regexp_replace(lower(concat_ws(' ', v.plate, v.make, v.model, c.full_name, c.phone, v.vin)), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\')
-  AND (sqlc.narg(date_from)::date IS NULL OR (v.last_activity_at AT TIME ZONE 'America/El_Salvador')::date >= sqlc.narg(date_from)::date)
-  AND (sqlc.narg(date_to)::date IS NULL OR (v.last_activity_at AT TIME ZONE 'America/El_Salvador')::date <= sqlc.narg(date_to)::date)
+  AND (
+    sqlc.narg(search)::text IS NULL
+    OR regexp_replace(lower(coalesce(v.plate, '') || ' ' || v.make || ' ' || v.model || ' ' || coalesce(v.vin, '')), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\'
+    OR (c.id IS NOT NULL AND regexp_replace(lower(c.full_name || ' ' || coalesce(c.phone, '') || ' ' || coalesce(c.email::text, '')), '[[:space:]-]', '', 'g') ILIKE sqlc.narg(search) ESCAPE '\')
+  )
+  AND (sqlc.narg(date_from)::timestamptz IS NULL OR v.last_activity_at >= sqlc.narg(date_from)::timestamptz)
+  AND (sqlc.narg(date_to)::timestamptz IS NULL OR v.last_activity_at < sqlc.narg(date_to)::timestamptz)
 GROUP BY v.status;
 
 -- name: SetOwnerVehicleBodyType :one

@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/shopspring/decimal"
+	"golang.org/x/sync/errgroup"
 	"kilora/api/internal/database/sqlc"
 	"kilora/api/internal/values"
 )
@@ -136,50 +137,90 @@ func (s *server) getOrder(w http.ResponseWriter, r *http.Request, wc workshopAcc
 		return err
 	}
 	q := sqlc.New(s.db)
-	jobs, err := q.ListJobsByWorkOrder(ctx, sqlc.ListJobsByWorkOrderParams{WorkOrderID: o.ID, WorkshopID: wc.workshopID})
-	if err != nil {
+	var jobs []sqlc.Job
+	var parts []sqlc.Part
+	var quoteRow *sqlc.GetOrderQuoteDataRow
+	var quoteItems []sqlc.ListQuoteItemsRow
+	var historyMeta *sqlc.GetHistoryMetaByWorkOrderRow
+
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		jobs, err = q.ListJobsByWorkOrder(gctx, sqlc.ListJobsByWorkOrderParams{WorkOrderID: o.ID, WorkshopID: wc.workshopID})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		parts, err = q.ListPartsByWorkOrder(gctx, sqlc.ListPartsByWorkOrderParams{WorkOrderID: o.ID, WorkshopID: wc.workshopID})
+		return err
+	})
+	g.Go(func() error {
+		row, err := q.GetOrderQuoteData(gctx, sqlc.GetOrderQuoteDataParams{WorkOrderID: &o.ID, WorkshopID: o.WorkshopID})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			return err
+		}
+		items, err := q.ListQuoteItems(gctx, row.ID)
+		if err != nil {
+			return err
+		}
+		quoteRow = &row
+		quoteItems = items
+		return nil
+	})
+	g.Go(func() error {
+		row, err := q.GetHistoryMetaByWorkOrder(gctx, &o.ID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			return err
+		}
+		historyMeta = &row
+		return nil
+	})
+	if err := g.Wait(); err != nil {
 		return err
 	}
-	parts, err := q.ListPartsByWorkOrder(ctx, sqlc.ListPartsByWorkOrderParams{WorkOrderID: o.ID, WorkshopID: wc.workshopID})
-	if err != nil {
-		return err
+
+	partsByJob := make(map[uuid.UUID][]any, len(jobs))
+	for _, p := range parts {
+		partsByJob[p.JobID] = append(partsByJob[p.JobID], partDTO(p))
 	}
 	out := orderDTO(o)
-	jobList := []any{}
+	jobList := make([]any, 0, len(jobs))
 	for _, j := range jobs {
-		jobParts := []any{}
-		for _, p := range parts {
-			if p.JobID == j.ID {
-				jobParts = append(jobParts, partDTO(p))
-			}
+		jobParts := partsByJob[j.ID]
+		if jobParts == nil {
+			jobParts = []any{}
 		}
 		item := jobDTO(j)
 		item["parts"] = jobParts
 		jobList = append(jobList, item)
 	}
 	out["jobs"] = jobList
-	meta, err := q.GetOrderQuoteMeta(ctx, sqlc.GetOrderQuoteMetaParams{WorkOrderID: &o.ID, WorkshopID: o.WorkshopID})
-	if err == nil {
-		quote, err := s.loadQuote(ctx, meta.ID)
-		if err != nil {
-			return err
+	if quoteRow != nil {
+		quote := quoteDTO{
+			Total:          quoteRow.Total,
+			Currency:       quoteRow.Currency,
+			Outcome:        quoteRow.Outcome,
+			OutcomeAt:      nullableTime(quoteRow.OutcomeAt),
+			OutcomeBy:      quoteRow.OutcomeBy,
+			SharedAt:       nullableTime(quoteRow.SharedAt),
+			ShareExpiresAt: nullableTime(quoteRow.ShareExpiresAt),
+			Items:          quoteItemsJSON(quoteItems),
 		}
 		out["quote"] = quote
-		charged, err := q.GetHistoryTotalByWorkOrder(ctx, &o.ID)
-		if err == nil {
+		if historyMeta != nil {
 			quoted, _ := decimal.NewFromString(quote.Total)
-			actual, _ := decimal.NewFromString(charged)
-			out["quote_comparison"] = map[string]any{"quote_total": quote.Total, "charged_total": charged, "difference": actual.Sub(quoted).StringFixed(2)}
-		} else if !errors.Is(err, pgx.ErrNoRows) {
-			return err
+			actual, _ := decimal.NewFromString(historyMeta.Total)
+			out["quote_comparison"] = map[string]any{"quote_total": quote.Total, "charged_total": historyMeta.Total, "difference": actual.Sub(quoted).StringFixed(2)}
 		}
-	} else if !errors.Is(err, pgx.ErrNoRows) {
-		return err
 	}
-	if id, err := q.GetHistoryIDByOrder(ctx, &o.ID); err == nil {
-		out["history_record_id"] = id
-	} else if !errors.Is(err, pgx.ErrNoRows) {
-		return err
+	if historyMeta != nil {
+		out["history_record_id"] = historyMeta.ID
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil

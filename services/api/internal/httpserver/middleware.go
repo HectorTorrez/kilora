@@ -182,16 +182,13 @@ func (s *server) requireWorkshop(next http.Handler) http.Handler {
 			return errAccessDenied
 		}
 		u := currentUser(r.Context())
-		rows, err := sqlc.New(s.db).ListMembershipsByUser(r.Context(), u.ID)
+		rows, err := sqlc.New(s.db).ListWorkshopMembershipsByUser(r.Context(), sqlc.ListWorkshopMembershipsByUserParams{UserID: u.ID, WorkshopID: id})
 		if err != nil {
 			return err
 		}
-		wc := workshopAccess{userID: u.ID, workshopID: id, branchIDs: []uuid.UUID{}}
+		wc := workshopAccess{userID: u.ID, workshopID: id, branchIDs: make([]uuid.UUID, 0, len(rows))}
 		rank := map[sqlc.MembershipRole]int{sqlc.MembershipRoleMecanico: 1, sqlc.MembershipRoleRecepcion: 2, sqlc.MembershipRoleAdmin: 3}
 		for _, row := range rows {
-			if row.WorkshopID != id {
-				continue
-			}
 			wc.branchIDs = append(wc.branchIDs, row.BranchID)
 			if canWrite(row.Role) {
 				wc.writeBranchIDs = append(wc.writeBranchIDs, row.BranchID)

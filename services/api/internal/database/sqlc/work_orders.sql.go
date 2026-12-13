@@ -19,18 +19,18 @@ WHERE wo.workshop_id = $1
   AND wo.branch_id = ANY($2::uuid[])
   AND ($3::uuid IS NULL OR wo.branch_id = $3)
   AND ($4::text IS NULL OR concat_ws(' ', v.plate, wo.reason, v.make, v.model, '#' || wo.number::text) ILIKE $4 ESCAPE '\')
-  AND ($5::date IS NULL OR (wo.received_at AT TIME ZONE 'America/El_Salvador')::date >= $5::date)
-  AND ($6::date IS NULL OR (wo.received_at AT TIME ZONE 'America/El_Salvador')::date <= $6::date)
+  AND ($5::timestamptz IS NULL OR wo.received_at >= $5::timestamptz)
+  AND ($6::timestamptz IS NULL OR wo.received_at < $6::timestamptz)
 GROUP BY wo.status
 `
 
 type CountWorkOrdersByStatusParams struct {
-	WorkshopID uuid.UUID   `json:"workshop_id"`
-	BranchIds  []uuid.UUID `json:"branch_ids"`
-	BranchID   *uuid.UUID  `json:"branch_id"`
-	Search     *string     `json:"search"`
-	DateFrom   pgtype.Date `json:"date_from"`
-	DateTo     pgtype.Date `json:"date_to"`
+	WorkshopID uuid.UUID          `json:"workshop_id"`
+	BranchIds  []uuid.UUID        `json:"branch_ids"`
+	BranchID   *uuid.UUID         `json:"branch_id"`
+	Search     *string            `json:"search"`
+	DateFrom   pgtype.Timestamptz `json:"date_from"`
+	DateTo     pgtype.Timestamptz `json:"date_to"`
 }
 
 type CountWorkOrdersByStatusRow struct {
@@ -179,6 +179,22 @@ func (q *Queries) GetHistoryIDByOrder(ctx context.Context, workOrderID *uuid.UUI
 	return id, err
 }
 
+const getHistoryMetaByWorkOrder = `-- name: GetHistoryMetaByWorkOrder :one
+SELECT id, total::text AS total FROM history_record WHERE work_order_id = $1
+`
+
+type GetHistoryMetaByWorkOrderRow struct {
+	ID    uuid.UUID `json:"id"`
+	Total string    `json:"total"`
+}
+
+func (q *Queries) GetHistoryMetaByWorkOrder(ctx context.Context, workOrderID *uuid.UUID) (GetHistoryMetaByWorkOrderRow, error) {
+	row := q.db.QueryRow(ctx, getHistoryMetaByWorkOrder, workOrderID)
+	var i GetHistoryMetaByWorkOrderRow
+	err := row.Scan(&i.ID, &i.Total)
+	return i, err
+}
+
 const getWorkOrder = `-- name: GetWorkOrder :one
 SELECT id, workshop_id, branch_id, vehicle_id, number, status, reason, odometer_km, internal_notes, received_at, completed_at, cancelled_at, cancel_reason, created_by, created_at, updated_at, public_notes, customer_update, estimated_ready_at, tracking_updated_at FROM work_order WHERE id = $1 AND workshop_id = $2
 `
@@ -303,36 +319,42 @@ func (q *Queries) ListWorkOrdersByWorkshop(ctx context.Context, arg ListWorkOrde
 }
 
 const listWorkOrdersPage = `-- name: ListWorkOrdersPage :many
-SELECT wo.id, wo.workshop_id, wo.branch_id, wo.vehicle_id, wo.number, wo.status, wo.reason, wo.odometer_km, wo.internal_notes, wo.received_at, wo.completed_at, wo.cancelled_at, wo.cancel_reason, wo.created_by, wo.created_at, wo.updated_at, wo.public_notes, wo.customer_update, wo.estimated_ready_at, wo.tracking_updated_at, v.plate, v.make, v.model
+SELECT wo.id, wo.branch_id, wo.vehicle_id, wo.number, wo.status, wo.reason, wo.received_at, v.plate, v.make, v.model
 FROM work_order wo JOIN vehicle v ON v.id = wo.vehicle_id
 WHERE wo.workshop_id = $1
   AND wo.branch_id = ANY($2::uuid[])
   AND ($3::uuid IS NULL OR wo.branch_id = $3)
   AND ($4::text IS NULL OR concat_ws(' ', v.plate, wo.reason, v.make, v.model, '#' || wo.number::text) ILIKE $4 ESCAPE '\')
   AND (cardinality($5::text[]) = 0 OR wo.status::text = ANY($5::text[]))
-  AND ($6::date IS NULL OR (wo.received_at AT TIME ZONE 'America/El_Salvador')::date >= $6::date)
-  AND ($7::date IS NULL OR (wo.received_at AT TIME ZONE 'America/El_Salvador')::date <= $7::date)
+  AND ($6::timestamptz IS NULL OR wo.received_at >= $6::timestamptz)
+  AND ($7::timestamptz IS NULL OR wo.received_at < $7::timestamptz)
 ORDER BY wo.received_at DESC, wo.id DESC
 LIMIT $9 OFFSET $8
 `
 
 type ListWorkOrdersPageParams struct {
-	WorkshopID uuid.UUID   `json:"workshop_id"`
-	BranchIds  []uuid.UUID `json:"branch_ids"`
-	BranchID   *uuid.UUID  `json:"branch_id"`
-	Search     *string     `json:"search"`
-	Statuses   []string    `json:"statuses"`
-	DateFrom   pgtype.Date `json:"date_from"`
-	DateTo     pgtype.Date `json:"date_to"`
-	RowOffset  int32       `json:"row_offset"`
-	RowLimit   int32       `json:"row_limit"`
+	WorkshopID uuid.UUID          `json:"workshop_id"`
+	BranchIds  []uuid.UUID        `json:"branch_ids"`
+	BranchID   *uuid.UUID         `json:"branch_id"`
+	Search     *string            `json:"search"`
+	Statuses   []string           `json:"statuses"`
+	DateFrom   pgtype.Timestamptz `json:"date_from"`
+	DateTo     pgtype.Timestamptz `json:"date_to"`
+	RowOffset  int32              `json:"row_offset"`
+	RowLimit   int32              `json:"row_limit"`
 }
 
 type ListWorkOrdersPageRow struct {
-	WorkOrder WorkOrder `json:"work_order"`
-	Plate     *string   `json:"plate"`
-	Make      string    `json:"make"`
-	Model     string    `json:"model"`
+	ID         uuid.UUID          `json:"id"`
+	BranchID   uuid.UUID          `json:"branch_id"`
+	VehicleID  uuid.UUID          `json:"vehicle_id"`
+	Number     int32              `json:"number"`
+	Status     WorkOrderStatus    `json:"status"`
+	Reason     string             `json:"reason"`
+	ReceivedAt pgtype.Timestamptz `json:"received_at"`
+	Plate      *string            `json:"plate"`
+	Make       string             `json:"make"`
+	Model      string             `json:"model"`
 }
 
 func (q *Queries) ListWorkOrdersPage(ctx context.Context, arg ListWorkOrdersPageParams) ([]ListWorkOrdersPageRow, error) {
@@ -355,26 +377,13 @@ func (q *Queries) ListWorkOrdersPage(ctx context.Context, arg ListWorkOrdersPage
 	for rows.Next() {
 		var i ListWorkOrdersPageRow
 		if err := rows.Scan(
-			&i.WorkOrder.ID,
-			&i.WorkOrder.WorkshopID,
-			&i.WorkOrder.BranchID,
-			&i.WorkOrder.VehicleID,
-			&i.WorkOrder.Number,
-			&i.WorkOrder.Status,
-			&i.WorkOrder.Reason,
-			&i.WorkOrder.OdometerKm,
-			&i.WorkOrder.InternalNotes,
-			&i.WorkOrder.ReceivedAt,
-			&i.WorkOrder.CompletedAt,
-			&i.WorkOrder.CancelledAt,
-			&i.WorkOrder.CancelReason,
-			&i.WorkOrder.CreatedBy,
-			&i.WorkOrder.CreatedAt,
-			&i.WorkOrder.UpdatedAt,
-			&i.WorkOrder.PublicNotes,
-			&i.WorkOrder.CustomerUpdate,
-			&i.WorkOrder.EstimatedReadyAt,
-			&i.WorkOrder.TrackingUpdatedAt,
+			&i.ID,
+			&i.BranchID,
+			&i.VehicleID,
+			&i.Number,
+			&i.Status,
+			&i.Reason,
+			&i.ReceivedAt,
 			&i.Plate,
 			&i.Make,
 			&i.Model,

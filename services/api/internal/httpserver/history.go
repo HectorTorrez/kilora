@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+	"golang.org/x/sync/errgroup"
 	"kilora/api/internal/database/sqlc"
 	"kilora/api/internal/history"
 )
@@ -76,8 +77,24 @@ func loadWorkshopsByID(ctx context.Context, q *sqlc.Queries, rows []sqlc.History
 	return workshops, nil
 }
 
-// projectHistory aplica la proyección del historial a cada registro según
-// quién mira y descarta los que no puede ver.
+func projectHistoryLite(viewer history.Viewer, rows []sqlc.HistoryRecord, corrections []sqlc.Correction) ([]history.Projected, error) {
+	grouped := make(map[uuid.UUID][]sqlc.Correction)
+	for _, c := range corrections {
+		grouped[c.HistoryRecordID] = append(grouped[c.HistoryRecordID], c)
+	}
+	records := make([]history.Projected, 0, len(rows))
+	for _, row := range rows {
+		rec, err := historyRecord(row, nil, grouped[row.ID])
+		if err != nil {
+			return nil, err
+		}
+		if p, ok := history.Project(history.ResolveViewer(rec, viewer), rec); ok {
+			records = append(records, p)
+		}
+	}
+	return records, nil
+}
+
 func projectHistory(ctx context.Context, q *sqlc.Queries, viewer history.Viewer, rows []sqlc.HistoryRecord, corrections []sqlc.Correction) ([]history.Projected, error) {
 	grouped := make(map[uuid.UUID][]sqlc.Correction)
 	for _, c := range corrections {
@@ -165,12 +182,26 @@ func (s *server) ownerHistory(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if filters.isEmpty() {
-		total, err := q.CountHistoryForOwner(ctx, sqlc.CountHistoryForOwnerParams{VehicleID: id, OwnerUserID: &user})
-		if err != nil {
+		var total int64
+		var rows []sqlc.HistoryRecord
+		var rawWorkshops []string
+		g, gctx := errgroup.WithContext(ctx)
+		g.Go(func() error {
+			var err error
+			total, err = q.CountHistoryForOwner(gctx, sqlc.CountHistoryForOwnerParams{VehicleID: id, OwnerUserID: &user})
 			return err
-		}
-		rows, err := q.ListHistoryPageForOwner(ctx, sqlc.ListHistoryPageForOwnerParams{VehicleID: id, OwnerUserID: &user, RowLimit: limit, RowOffset: offset})
-		if err != nil {
+		})
+		g.Go(func() error {
+			var err error
+			rows, err = q.ListHistoryPageForOwner(gctx, sqlc.ListHistoryPageForOwnerParams{VehicleID: id, OwnerUserID: &user, RowLimit: limit, RowOffset: offset})
+			return err
+		})
+		g.Go(func() error {
+			var err error
+			rawWorkshops, err = q.ListHistoryWorkshopNamesForOwner(gctx, sqlc.ListHistoryWorkshopNamesForOwnerParams{VehicleID: id, OwnerUserID: &user})
+			return err
+		})
+		if err := g.Wait(); err != nil {
 			return err
 		}
 		var corrections []sqlc.Correction
@@ -188,22 +219,26 @@ func (s *server) ownerHistory(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		rawWorkshops, err := q.ListHistoryWorkshopNamesForOwner(ctx, sqlc.ListHistoryWorkshopNamesForOwnerParams{VehicleID: id, OwnerUserID: &user})
-		if err != nil {
-			return err
-		}
 		writeJSON(w, http.StatusOK, map[string]any{
 			"vehicle": map[string]any{"id": vehicle.ID, "plate": vehicle.Plate, "make": vehicle.Make, "model": vehicle.Model, "year": vehicle.Year},
 			"records": page, "total": total, "unfiltered_total": total, "workshops": sortWorkshopNames(rawWorkshops),
 		})
 		return nil
 	}
-	rows, err := q.ListHistoryForOwner(ctx, sqlc.ListHistoryForOwnerParams{VehicleID: id, OwnerUserID: &user})
-	if err != nil {
+	var rows []sqlc.HistoryRecord
+	var corrections []sqlc.Correction
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		rows, err = q.ListHistoryForOwner(gctx, sqlc.ListHistoryForOwnerParams{VehicleID: id, OwnerUserID: &user})
 		return err
-	}
-	corrections, err := q.ListCorrectionsForOwner(ctx, sqlc.ListCorrectionsForOwnerParams{VehicleID: id, OwnerUserID: &user})
-	if err != nil {
+	})
+	g.Go(func() error {
+		var err error
+		corrections, err = q.ListCorrectionsForOwner(gctx, sqlc.ListCorrectionsForOwnerParams{VehicleID: id, OwnerUserID: &user})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return err
 	}
 	records, err := projectHistory(ctx, q, history.Viewer{IsOwner: true}, rows, corrections)

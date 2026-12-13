@@ -3,12 +3,15 @@ package httpserver
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sort"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"golang.org/x/sync/errgroup"
 	"kilora/api/internal/auth"
 	"kilora/api/internal/database/sqlc"
 	"kilora/api/internal/history"
@@ -38,50 +41,93 @@ type ownerMaintenancePlan struct {
 	OdometerStale  bool                   `json:"odometer_stale"`
 }
 
-func loadOwnerMaintenance(ctx context.Context, q *sqlc.Queries, vehicle, user uuid.UUID, now time.Time) (ownerMaintenancePlan, error) {
-	out := ownerMaintenancePlan{Items: []ownerMaintenanceItem{}, OdometerStale: true}
-	prefs, err := q.GetOwnerMaintenance(ctx, sqlc.GetOwnerMaintenanceParams{VehicleID: vehicle, OwnerUserID: &user})
-	if err != nil {
-		return out, err
-	}
-	out.EmailReminders = prefs.EmailReminders
+func buildOwnerMaintenancePlan(prefs sqlc.GetOwnerMaintenanceRow, rows []sqlc.HistoryRecord, corrections []sqlc.Correction, latest *sqlc.OdometerReading, now time.Time) (ownerMaintenancePlan, error) {
+	out := ownerMaintenancePlan{Items: []ownerMaintenanceItem{}, OdometerStale: true, EmailReminders: prefs.EmailReminders}
 	overrides := map[string]maintenance.Interval{}
-	if err = json.Unmarshal(prefs.Intervals, &overrides); err != nil {
+	if err := json.Unmarshal(prefs.Intervals, &overrides); err != nil {
 		return out, err
 	}
-	rows, err := q.ListHistoryForOwner(ctx, sqlc.ListHistoryForOwnerParams{VehicleID: vehicle, OwnerUserID: &user})
+	records, err := projectHistoryLite(history.Viewer{IsOwner: true}, rows, corrections)
 	if err != nil {
 		return out, err
 	}
-	corrections, err := q.ListCorrectionsForOwner(ctx, sqlc.ListCorrectionsForOwnerParams{VehicleID: vehicle, OwnerUserID: &user})
-	if err != nil {
-		return out, err
-	}
-	records, err := projectHistory(ctx, q, history.Viewer{IsOwner: true}, rows, corrections)
-	if err != nil {
-		return out, err
-	}
-	readings, err := q.ListOdometerReadingsForOwner(ctx, sqlc.ListOdometerReadingsForOwnerParams{VehicleID: vehicle, OwnerUserID: &user})
-	if err != nil {
-		return out, err
-	}
-	if len(readings) > 0 {
-		out.CurrentKm = &readings[0].Km
-		out.LastOdometerAt = &readings[0].ReadAt.Time
+	if latest != nil {
+		out.CurrentKm = &latest.Km
+		out.LastOdometerAt = &latest.ReadAt.Time
 		out.OdometerStale = !out.LastOdometerAt.After(now.AddDate(0, 0, -30))
 	}
 	out.Items = maintenanceItems(records, out.CurrentKm, now, overrides)
 	return out, nil
 }
 
+func loadOwnerMaintenance(ctx context.Context, q *sqlc.Queries, vehicle, user uuid.UUID, now time.Time) (ownerMaintenancePlan, error) {
+	prefs, err := q.GetOwnerMaintenance(ctx, sqlc.GetOwnerMaintenanceParams{VehicleID: vehicle, OwnerUserID: &user})
+	if err != nil {
+		return ownerMaintenancePlan{}, err
+	}
+	rows, err := q.ListHistoryForOwner(ctx, sqlc.ListHistoryForOwnerParams{VehicleID: vehicle, OwnerUserID: &user})
+	if err != nil {
+		return ownerMaintenancePlan{}, err
+	}
+	corrections, err := q.ListCorrectionsForOwner(ctx, sqlc.ListCorrectionsForOwnerParams{VehicleID: vehicle, OwnerUserID: &user})
+	if err != nil {
+		return ownerMaintenancePlan{}, err
+	}
+	var latest *sqlc.OdometerReading
+	reading, err := q.GetLatestOdometerReadingForOwner(ctx, sqlc.GetLatestOdometerReadingForOwnerParams{VehicleID: vehicle, OwnerUserID: &user})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return ownerMaintenancePlan{}, err
+	}
+	if err == nil {
+		latest = &reading
+	}
+	return buildOwnerMaintenancePlan(prefs, rows, corrections, latest, now)
+}
+
 func (s *server) getOwnerMaintenance(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
 	q := sqlc.New(s.db)
-	user := currentUser(r.Context()).ID
-	v, err := ownedVehicle(r.Context(), q, r, user)
+	user := currentUser(ctx).ID
+	v, err := ownedVehicle(ctx, q, r, user)
 	if err != nil {
 		return err
 	}
-	out, err := loadOwnerMaintenance(r.Context(), q, v.ID, user, time.Now())
+	var prefs sqlc.GetOwnerMaintenanceRow
+	var rows []sqlc.HistoryRecord
+	var corrections []sqlc.Correction
+	var latest *sqlc.OdometerReading
+
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		prefs, err = q.GetOwnerMaintenance(gctx, sqlc.GetOwnerMaintenanceParams{VehicleID: v.ID, OwnerUserID: &user})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		rows, err = q.ListHistoryForOwner(gctx, sqlc.ListHistoryForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		corrections, err = q.ListCorrectionsForOwner(gctx, sqlc.ListCorrectionsForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
+		return err
+	})
+	g.Go(func() error {
+		reading, err := q.GetLatestOdometerReadingForOwner(gctx, sqlc.GetLatestOdometerReadingForOwnerParams{VehicleID: v.ID, OwnerUserID: &user})
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			return err
+		}
+		latest = &reading
+		return nil
+	})
+	if err := g.Wait(); err != nil {
+		return err
+	}
+	out, err := buildOwnerMaintenancePlan(prefs, rows, corrections, latest, time.Now())
 	if err != nil {
 		return err
 	}

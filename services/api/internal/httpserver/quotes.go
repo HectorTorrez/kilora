@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/shopspring/decimal"
+	"golang.org/x/sync/errgroup"
 	"kilora/api/internal/auth"
 	"kilora/api/internal/database/sqlc"
 	"kilora/api/internal/values"
@@ -536,24 +537,32 @@ func (s *server) listCounterQuotes(w http.ResponseWriter, r *http.Request, wc wo
 	if !ok {
 		return errInvalidOutcome
 	}
-	from, to, err := dateRange(r)
+	from, to, err := dateRangeBounds(r)
 	if err != nil {
 		return err
 	}
 	q := sqlc.New(s.db)
 	search := searchPattern(r.URL.Query().Get("q"))
-	counts, err := q.CountCounterQuotesByOutcome(r.Context(), sqlc.CountCounterQuotesByOutcomeParams{WorkshopID: wc.workshopID, BranchIds: wc.branchIDs, Search: search, DateFrom: from, DateTo: to})
-	if err != nil {
+	var counts []sqlc.CountCounterQuotesByOutcomeRow
+	var rows []sqlc.ListCounterQuotesRow
+	g, gctx := errgroup.WithContext(r.Context())
+	g.Go(func() error {
+		var err error
+		counts, err = q.CountCounterQuotesByOutcome(gctx, sqlc.CountCounterQuotesByOutcomeParams{WorkshopID: wc.workshopID, BranchIds: wc.branchIDs, Search: search, DateFrom: from, DateTo: to})
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		rows, err = q.ListCounterQuotes(gctx, sqlc.ListCounterQuotesParams{WorkshopID: wc.workshopID, BranchIds: wc.branchIDs, Outcomes: outcomes, Search: search, DateFrom: from, DateTo: to, RowLimit: limit, RowOffset: offset})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return err
 	}
 	totals := map[string]int64{"": 0}
 	for _, count := range counts {
 		totals[string(count.Outcome)] = count.Total
 		totals[""] += count.Total
-	}
-	rows, err := q.ListCounterQuotes(r.Context(), sqlc.ListCounterQuotesParams{WorkshopID: wc.workshopID, BranchIds: wc.branchIDs, Outcomes: outcomes, Search: search, DateFrom: from, DateTo: to, RowLimit: limit, RowOffset: offset})
-	if err != nil {
-		return err
 	}
 	items := []any{}
 	for _, v := range rows {
@@ -573,7 +582,12 @@ func (s *server) getCounterQuote(w http.ResponseWriter, r *http.Request, wc work
 	if err != nil {
 		return err
 	}
-	return s.writeCounterQuote(w, r, wc, row.ID, http.StatusOK)
+	items, err := sqlc.New(s.db).ListQuoteItems(r.Context(), row.ID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, counterQuoteJSON(row, quoteItemsJSON(items)))
+	return nil
 }
 
 func (s *server) updateCounterQuote(w http.ResponseWriter, r *http.Request, wc workshopAccess) error {

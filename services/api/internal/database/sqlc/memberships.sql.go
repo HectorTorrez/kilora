@@ -183,3 +183,37 @@ func (q *Queries) ListMembershipsByUser(ctx context.Context, userID uuid.UUID) (
 	}
 	return items, nil
 }
+
+const listWorkshopMembershipsByUser = `-- name: ListWorkshopMembershipsByUser :many
+SELECT branch_id, role FROM membership WHERE user_id = $1 AND workshop_id = $2
+`
+
+type ListWorkshopMembershipsByUserParams struct {
+	UserID     uuid.UUID `json:"user_id"`
+	WorkshopID uuid.UUID `json:"workshop_id"`
+}
+
+type ListWorkshopMembershipsByUserRow struct {
+	BranchID uuid.UUID      `json:"branch_id"`
+	Role     MembershipRole `json:"role"`
+}
+
+func (q *Queries) ListWorkshopMembershipsByUser(ctx context.Context, arg ListWorkshopMembershipsByUserParams) ([]ListWorkshopMembershipsByUserRow, error) {
+	rows, err := q.db.Query(ctx, listWorkshopMembershipsByUser, arg.UserID, arg.WorkshopID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWorkshopMembershipsByUserRow{}
+	for rows.Next() {
+		var i ListWorkshopMembershipsByUserRow
+		if err := rows.Scan(&i.BranchID, &i.Role); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

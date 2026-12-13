@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"golang.org/x/sync/errgroup"
 	"kilora/api/internal/database/sqlc"
 )
 
@@ -90,16 +91,28 @@ func (s *server) listQuoteTemplateDTOs(ctx context.Context, workshopID uuid.UUID
 }
 
 func (s *server) findQuoteTemplateDTO(ctx context.Context, workshopID, id uuid.UUID) (quoteTemplateDTO, error) {
-	list, err := s.listQuoteTemplateDTOs(ctx, workshopID)
-	if err != nil {
+	q := sqlc.New(s.db)
+	var row sqlc.GetQuoteTemplateRow
+	var items []sqlc.ListQuoteTemplateItemsByTemplateRow
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		row, err = q.GetQuoteTemplate(gctx, sqlc.GetQuoteTemplateParams{ID: id, WorkshopID: workshopID})
+		return notFoundIfMissing(err, quoteTemplateNotFound)
+	})
+	g.Go(func() error {
+		var err error
+		items, err = q.ListQuoteTemplateItemsByTemplate(gctx, id)
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return quoteTemplateDTO{}, err
 	}
-	for _, v := range list {
-		if v.ID == id {
-			return v, nil
-		}
+	list := make([]any, 0, len(items))
+	for _, it := range items {
+		list = append(list, map[string]any{"kind": it.Kind, "description": it.Description, "quantity": it.Quantity, "unit_price": it.UnitPrice, "part": it.Part, "brand": it.Brand})
 	}
-	return quoteTemplateDTO{}, notFound(quoteTemplateNotFound)
+	return quoteTemplateDTO{ID: row.ID, Name: row.Name, Items: list, UpdatedAt: row.UpdatedAt.Time}, nil
 }
 
 func (s *server) listQuoteTemplates(w http.ResponseWriter, r *http.Request, wc workshopAccess) error {

@@ -73,6 +73,31 @@ func (q *Queries) GetLatestOdometerReading(ctx context.Context, arg GetLatestOdo
 	return i, err
 }
 
+const getLatestOdometerReadingForOwner = `-- name: GetLatestOdometerReadingForOwner :one
+SELECT o.id, o.vehicle_id, o.km, o.read_at, o.source, o.work_order_id, o.recorded_by, o.created_at FROM odometer_reading o JOIN vehicle v ON v.id = o.vehicle_id WHERE o.vehicle_id = $1 AND v.owner_user_id = $2 ORDER BY o.read_at DESC, o.created_at DESC LIMIT 1
+`
+
+type GetLatestOdometerReadingForOwnerParams struct {
+	VehicleID   uuid.UUID  `json:"vehicle_id"`
+	OwnerUserID *uuid.UUID `json:"owner_user_id"`
+}
+
+func (q *Queries) GetLatestOdometerReadingForOwner(ctx context.Context, arg GetLatestOdometerReadingForOwnerParams) (OdometerReading, error) {
+	row := q.db.QueryRow(ctx, getLatestOdometerReadingForOwner, arg.VehicleID, arg.OwnerUserID)
+	var i OdometerReading
+	err := row.Scan(
+		&i.ID,
+		&i.VehicleID,
+		&i.Km,
+		&i.ReadAt,
+		&i.Source,
+		&i.WorkOrderID,
+		&i.RecordedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const listLatestOdometerForVehicles = `-- name: ListLatestOdometerForVehicles :many
 SELECT DISTINCT ON (o.vehicle_id) o.vehicle_id, o.km
 FROM odometer_reading o
@@ -155,6 +180,45 @@ type ListOdometerReadingsForOwnerParams struct {
 
 func (q *Queries) ListOdometerReadingsForOwner(ctx context.Context, arg ListOdometerReadingsForOwnerParams) ([]OdometerReading, error) {
 	rows, err := q.db.Query(ctx, listOdometerReadingsForOwner, arg.VehicleID, arg.OwnerUserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OdometerReading{}
+	for rows.Next() {
+		var i OdometerReading
+		if err := rows.Scan(
+			&i.ID,
+			&i.VehicleID,
+			&i.Km,
+			&i.ReadAt,
+			&i.Source,
+			&i.WorkOrderID,
+			&i.RecordedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRecentOdometerReadingsForOwner = `-- name: ListRecentOdometerReadingsForOwner :many
+SELECT o.id, o.vehicle_id, o.km, o.read_at, o.source, o.work_order_id, o.recorded_by, o.created_at FROM odometer_reading o JOIN vehicle v ON v.id = o.vehicle_id WHERE o.vehicle_id = $1 AND v.owner_user_id = $2 ORDER BY o.read_at DESC, o.created_at DESC LIMIT $3
+`
+
+type ListRecentOdometerReadingsForOwnerParams struct {
+	VehicleID   uuid.UUID  `json:"vehicle_id"`
+	OwnerUserID *uuid.UUID `json:"owner_user_id"`
+	RowLimit    int32      `json:"row_limit"`
+}
+
+func (q *Queries) ListRecentOdometerReadingsForOwner(ctx context.Context, arg ListRecentOdometerReadingsForOwnerParams) ([]OdometerReading, error) {
+	rows, err := q.db.Query(ctx, listRecentOdometerReadingsForOwner, arg.VehicleID, arg.OwnerUserID, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}
