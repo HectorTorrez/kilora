@@ -20,6 +20,7 @@ import {
 	Plus,
 	Search,
 	ShieldCheck,
+	Sparkles,
 	Sun,
 	UserRound,
 	Users,
@@ -162,6 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const [selected, setSelected] = useState("");
 	const [mobileOpen, setMobileOpen] = useState(false);
 	const [commandOpen, setCommandOpen] = useState(false);
+	const [assistantOpen, setAssistantOpen] = useState(false);
 	const [collapsed, setCollapsed] = useState(false);
 
 	useEffect(() => {
@@ -309,6 +311,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 		onSignOut: signOut,
 		signingOut: logout.isPending,
 		onOpenSearch: () => setCommandOpen(true),
+		onOpenAssistant: () => setAssistantOpen(true),
 	};
 
 	return (
@@ -356,15 +359,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 			</Drawer>
 
 			<div className="flex min-w-0 flex-1 flex-col">
-				<header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur sm:px-4 lg:hidden print:hidden">
-					<Button
-						variant="ghost"
-						size="icon"
-						aria-label="Abrir menú"
-						onClick={() => setMobileOpen(true)}
-					>
-						<Menu className="size-5" />
-					</Button>
+				<header className="sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b bg-card/90 px-3 backdrop-blur sm:px-4 lg:hidden print:hidden">
 					<div className="min-w-0 flex-1 leading-tight">
 						<div className="flex items-center gap-2">
 							<Link
@@ -393,13 +388,28 @@ export function AppShell({ children }: { children: ReactNode }) {
 						type="button"
 						variant="ghost"
 						size="icon"
+						className="size-11 shrink-0"
 						aria-label="Búsqueda rápida"
 						onClick={() => setCommandOpen(true)}
 					>
 						<Search className="size-4.5" />
 					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						className="size-11 shrink-0 text-seal"
+						aria-label="Abrir asistente"
+						onClick={() => setAssistantOpen(true)}
+					>
+						<Sparkles className="size-4.5" />
+					</Button>
 					{canWrite && (
-						<Button asChild size="sm" className="shrink-0">
+						<Button
+							asChild
+							size="sm"
+							className="min-h-11 min-w-11 shrink-0 px-3 sm:min-h-9 sm:min-w-0"
+						>
 							<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
 								<Plus className="size-4" />
 								<span className="sr-only sm:not-sr-only">Nueva orden</span>
@@ -436,6 +446,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 					mode="taller"
 					userName={me.user.full_name}
 					workshopId={active?.workshop_id}
+					open={assistantOpen}
+					onOpenChange={setAssistantOpen}
+					hideFloatingTrigger
 				/>
 			</div>
 		</div>
@@ -511,6 +524,7 @@ function SidebarContent({
 	onSignOut,
 	signingOut,
 	onOpenSearch,
+	onOpenAssistant,
 	collapsed = false,
 	onToggleCollapse,
 }: {
@@ -530,6 +544,7 @@ function SidebarContent({
 	onSignOut: () => void;
 	signingOut: boolean;
 	onOpenSearch: () => void;
+	onOpenAssistant: () => void;
 	collapsed?: boolean;
 	onToggleCollapse?: () => void;
 }) {
@@ -722,101 +737,134 @@ function SidebarContent({
 				))}
 			</nav>
 
-			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
+			<div className="shrink-0 space-y-2 border-t border-border pt-2">
+				{collapsed ? (
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								className="mx-auto flex size-9 text-seal hover:bg-secondary"
+								aria-label="Abrir asistente"
+								onClick={onOpenAssistant}
+							>
+								<Sparkles className="size-4" />
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent side="right">Asistente Kilora</TooltipContent>
+					</Tooltip>
+				) : (
 					<button
 						type="button"
-						aria-label={collapsed ? `${userName} (${role})` : undefined}
-						className={cn(
-							"pressable flex w-full shrink-0 items-center rounded-md border-t border-border p-2 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary",
-							collapsed ? "justify-center" : "gap-2.5",
-						)}
+						onClick={onOpenAssistant}
+						aria-label="Abrir asistente"
+						className="pressable flex h-9 w-full items-center gap-2.5 rounded-md border bg-background/60 px-2.5 text-left text-[13px] font-medium text-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 					>
-						<span className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-semibold text-background">
-							{initials(userName)}
-						</span>
-						{!collapsed && (
-							<>
-								<span className="min-w-0 flex-1 leading-tight">
-									<span
-										title={userName}
-										className="block truncate text-[13px] font-semibold"
-									>
-										{userName}
-									</span>
-									<span className="block truncate text-[11.5px] text-ink-3">
-										{role}
-									</span>
-								</span>
-								<ChevronsUpDown className="size-4 shrink-0 text-ink-3" />
-							</>
-						)}
+						<Sparkles
+							className="size-4 shrink-0 text-seal"
+							aria-hidden="true"
+						/>
+						<span className="flex-1 truncate">Asistente Kilora</span>
 					</button>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent side="top" align="start" className="w-56">
-					<DropdownMenuLabel className="font-normal">
-						<p title={userName} className="truncate text-sm font-semibold">
-							{userName}
-						</p>
-						<p title={userEmail} className="truncate text-xs text-ink-3">
-							{userEmail}
-						</p>
-					</DropdownMenuLabel>
-					<DropdownMenuSeparator />
-					<DropdownMenuLabel className="text-xs font-medium text-ink-3">
-						Apariencia
-					</DropdownMenuLabel>
-					<div className="grid grid-cols-3 gap-1 px-2 pb-1.5">
-						{(
-							[
-								["light", "Claro", Sun],
-								["dark", "Oscuro", Moon],
-								["system", "Auto", Monitor],
-							] as const
-						).map(([value, label, Icon]) => {
-							const activeTheme = (theme ?? "light") === value;
-							return (
-								<button
-									key={value}
-									type="button"
-									aria-pressed={activeTheme}
-									onClick={() => setTheme(value)}
-									className={cn(
-										"flex flex-col items-center gap-1 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
-										activeTheme
-											? "border-seal bg-seal-soft text-seal"
-											: "border-transparent bg-secondary/60 text-ink-2 hover:bg-secondary",
-									)}
-								>
-									<Icon className="size-3.5" aria-hidden="true" />
-									{label}
-								</button>
-							);
-						})}
-					</div>
-					<DropdownMenuSeparator />
-					<DropdownMenuItem asChild>
-						<Link to="/mis-vehiculos/cuenta">
-							<UserRound className="size-4" />
-							Mi cuenta
-						</Link>
-					</DropdownMenuItem>
-					<DropdownMenuItem asChild>
-						<Link to="/mis-vehiculos">
-							<UserRound className="size-4" />
-							Mis vehículos
-						</Link>
-					</DropdownMenuItem>
-					<DropdownMenuItem
-						variant="destructive"
-						disabled={signingOut}
-						onSelect={onSignOut}
-					>
-						<LogOut className="size-4" />
-						{signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
+				)}
+
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<button
+							type="button"
+							aria-label={collapsed ? `${userName} (${role})` : undefined}
+							className={cn(
+								"pressable flex w-full shrink-0 items-center rounded-md p-2 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary",
+								collapsed ? "justify-center" : "gap-2.5",
+							)}
+						>
+							<span className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-semibold text-background">
+								{initials(userName)}
+							</span>
+							{!collapsed && (
+								<>
+									<span className="min-w-0 flex-1 leading-tight">
+										<span
+											title={userName}
+											className="block truncate text-[13px] font-semibold"
+										>
+											{userName}
+										</span>
+										<span className="block truncate text-[11.5px] text-ink-3">
+											{role}
+										</span>
+									</span>
+									<ChevronsUpDown className="size-4 shrink-0 text-ink-3" />
+								</>
+							)}
+						</button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent side="top" align="start" className="w-56">
+						<DropdownMenuLabel className="font-normal">
+							<p title={userName} className="truncate text-sm font-semibold">
+								{userName}
+							</p>
+							<p title={userEmail} className="truncate text-xs text-ink-3">
+								{userEmail}
+							</p>
+						</DropdownMenuLabel>
+						<DropdownMenuSeparator />
+						<DropdownMenuLabel className="text-xs font-medium text-ink-3">
+							Apariencia
+						</DropdownMenuLabel>
+						<div className="grid grid-cols-3 gap-1 px-2 pb-1.5">
+							{(
+								[
+									["light", "Claro", Sun],
+									["dark", "Oscuro", Moon],
+									["system", "Auto", Monitor],
+								] as const
+							).map(([value, label, Icon]) => {
+								const activeTheme = (theme ?? "light") === value;
+								return (
+									<button
+										key={value}
+										type="button"
+										aria-pressed={activeTheme}
+										onClick={() => setTheme(value)}
+										className={cn(
+											"flex flex-col items-center gap-1 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
+											activeTheme
+												? "border-seal bg-seal-soft text-seal"
+												: "border-transparent bg-secondary/60 text-ink-2 hover:bg-secondary",
+										)}
+									>
+										<Icon className="size-3.5" aria-hidden="true" />
+										{label}
+									</button>
+								);
+							})}
+						</div>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem asChild>
+							<Link to="/mis-vehiculos/cuenta">
+								<UserRound className="size-4" />
+								Mi cuenta
+							</Link>
+						</DropdownMenuItem>
+						<DropdownMenuItem asChild>
+							<Link to="/mis-vehiculos">
+								<UserRound className="size-4" />
+								Mis vehículos
+							</Link>
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							variant="destructive"
+							disabled={signingOut}
+							onSelect={onSignOut}
+						>
+							<LogOut className="size-4" />
+							{signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			</div>
 		</div>
 	);
 }

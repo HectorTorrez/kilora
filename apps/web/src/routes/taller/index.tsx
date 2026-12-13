@@ -9,7 +9,6 @@ import {
 	FileText,
 	Lightbulb,
 	Mail,
-	Plus,
 } from "lucide-react";
 import { useState } from "react";
 import { UrgencyBadge } from "@/components/kilora/recommendations";
@@ -151,39 +150,51 @@ function DashboardPage() {
 		timeZone: TIME_ZONE,
 	}).format(new Date());
 
+	const queryError =
+		orders.error ?? vehicles.error ?? recs.error ?? pendingQuotes.error;
+	const retryQueries = () => {
+		if (orders.error) void orders.refetch();
+		if (vehicles.error) void vehicles.refetch();
+		if (recs.error) void recs.refetch();
+		if (pendingQuotes.error) void pendingQuotes.refetch();
+	};
+	const retrying =
+		orders.isFetching ||
+		vehicles.isFetching ||
+		recs.isFetching ||
+		pendingQuotes.isFetching;
+
 	return (
 		<PageBody>
 			<PageHeader
 				eyebrow={today}
 				title={firstName ? `${greeting()}, ${firstName}` : greeting()}
-				description="Así está el taller hoy."
 				actions={
 					canWrite ? (
-						<>
-							<Button asChild variant="outline">
-								<Link to="/taller/cotizaciones/nueva">
-									<FileText className="size-4" />
-									Nueva cotización
-								</Link>
-							</Button>
-							<Button asChild>
-								<Link
-									to="/taller/ordenes/nueva"
-									search={{ vehiculo: undefined }}
-								>
-									<Plus className="size-4" />
-									Nueva orden
-								</Link>
-							</Button>
-						</>
+						<Button asChild variant="outline">
+							<Link to="/taller/cotizaciones/nueva">
+								<FileText className="size-4" />
+								Nueva cotización
+							</Link>
+						</Button>
 					) : undefined
 				}
 			/>
 
-			{(orders.error || vehicles.error) && (
+			{queryError && (
 				<Alert variant="destructive">
-					<AlertDescription>
-						{(orders.error ?? vehicles.error)?.message}
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						<span>{queryError.message}</span>
+						<Button
+							type="button"
+							variant="link"
+							size="sm"
+							loading={retrying}
+							className="h-auto p-0 text-destructive underline"
+							onClick={retryQueries}
+						>
+							Reintentar
+						</Button>
 					</AlertDescription>
 				</Alert>
 			)}
@@ -276,6 +287,24 @@ function DashboardPage() {
 			>
 				{loading ? (
 					<Skeleton className="m-5 h-40" />
+				) : orders.error ? (
+					<EmptyState
+						compact
+						icon={ClipboardList}
+						title="No se pudieron cargar las órdenes"
+						description={orders.error.message}
+						action={
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								loading={orders.isFetching}
+								onClick={() => void orders.refetch()}
+							>
+								Reintentar
+							</Button>
+						}
+					/>
 				) : !list.length ? (
 					<EmptyState
 						icon={ClipboardList}
@@ -329,7 +358,7 @@ function DashboardPage() {
 								);
 							})}
 						</div>
-						<div className="grid divide-y md:grid-cols-4 md:divide-x md:divide-y-0">
+						<div className="grid divide-y md:grid-cols-2 md:divide-x xl:grid-cols-4 xl:divide-y-0">
 							{board.map((status) => {
 								const items = list.filter((o) => o.status === status);
 								return (

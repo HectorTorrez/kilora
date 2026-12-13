@@ -100,7 +100,7 @@ export function PageBody({
 	return (
 		<main
 			className={cn(
-				"mx-auto w-full max-w-7xl min-w-0 space-y-6 px-4 pt-6 pb-32 sm:px-6 lg:space-y-8 lg:px-8 lg:py-8",
+				"mx-auto w-full max-w-7xl min-w-0 space-y-5 px-4 pt-5 pb-24 sm:px-6 lg:space-y-6 lg:px-8 lg:py-6",
 				className,
 			)}
 		>
@@ -349,7 +349,7 @@ export function StatCard({
 	return (
 		<Card
 			className={cn(
-				"relative h-full gap-0 p-4 shadow-none sm:p-5",
+				"relative h-full gap-0 p-3.5 shadow-none sm:p-4",
 				interactive &&
 					"transition-colors duration-150 group-hover:border-seal/40 group-hover:bg-seal-soft/30 group-focus-visible:ring-2 group-focus-visible:ring-ring",
 			)}
@@ -373,15 +373,15 @@ export function StatCard({
 				</span>
 				{interactive && (
 					<ArrowUpRight
-						className="absolute top-5 right-5 size-4 text-seal opacity-0 transition-[opacity,translate] duration-150 ease-out -translate-x-0.5 translate-y-0.5 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100 max-sm:hidden"
+						className="absolute top-3.5 right-3.5 size-4 text-seal opacity-0 transition-[opacity,translate] duration-150 ease-out -translate-x-0.5 translate-y-0.5 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100 max-sm:hidden sm:top-4 sm:right-4"
 						aria-hidden="true"
 					/>
 				)}
 			</div>
 			<p
 				className={cn(
-					"mt-3 font-display text-3xl font-bold tabular-nums",
-					quiet && "text-ink-3/70",
+					"mt-1.5 font-display text-2xl font-bold tabular-nums sm:text-[26px]",
+					quiet && "text-ink-3",
 				)}
 			>
 				{value}
