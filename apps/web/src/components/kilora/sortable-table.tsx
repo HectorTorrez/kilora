@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { TableHead } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
@@ -27,11 +27,9 @@ export function useTableSort<T, K extends string>(
 	columns: Record<K, (row: T) => SortValue>,
 ) {
 	const [sort, setSort] = useState<SortState<K>>(null);
-	const columnsRef = useRef(columns);
-	columnsRef.current = columns;
 	const sorted = useMemo(() => {
 		if (!sort) return rows;
-		const value = columnsRef.current[sort.key];
+		const value = columns[sort.key];
 		const sign = sort.dir === "asc" ? 1 : -1;
 		return [...rows].sort((left, right) => {
 			const a = value(left);
@@ -41,7 +39,7 @@ export function useTableSort<T, K extends string>(
 			if (emptyA || emptyB) return emptyA === emptyB ? 0 : emptyA ? 1 : -1;
 			return compare(a, b) * sign;
 		});
-	}, [rows, sort]);
+	}, [rows, sort, columns]);
 	const toggle = useCallback(
 		(key: K) =>
 			setSort((current) =>

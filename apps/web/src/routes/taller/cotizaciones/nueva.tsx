@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import {
-	CounterQuoteForm,
-	counterQuoteFormValues,
-} from "@/components/kilora/counter-quote-form";
+import { counterQuoteFormValues } from "@/components/kilora/counter-quote";
+import { CounterQuoteForm } from "@/components/kilora/counter-quote-form";
 import {
 	BackLink,
 	PageBody,

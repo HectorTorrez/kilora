@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AuthPage, safeRedirect } from "@/components/kilora/auth-page";
+import { AuthPage } from "@/components/kilora/auth-page";
+import { safeRedirect } from "@/lib/auth";
 export const Route = createFileRoute("/verificar")({
 	validateSearch: (search: {
 		[key: string]: unknown;

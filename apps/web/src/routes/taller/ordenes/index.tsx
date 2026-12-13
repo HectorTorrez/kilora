@@ -9,13 +9,13 @@ import {
 } from "@/components/kilora/date-range-filter";
 import { ClearFilters, FacetFilter } from "@/components/kilora/facet-filter";
 import { ListPagination } from "@/components/kilora/list-pagination";
+import { orderDot } from "@/components/kilora/order-status";
 import { QueryContent } from "@/components/kilora/query-content";
 import { SortableHead, useTableSort } from "@/components/kilora/sortable-table";
 import {
 	EmptyState,
 	ListToolbar,
 	OrderStatusBadge,
-	orderDot,
 	PageBody,
 	PageHeader,
 	Plate,
@@ -51,7 +51,6 @@ const statusValues: Status[] = [
 ];
 
 export const Route = createFileRoute("/taller/ordenes/")({
-	// ?estado=recibido,diagnostico: uno o varios estados separados por coma.
 	validateSearch: (
 		search: Record<string, unknown>,
 	): {
@@ -103,6 +102,211 @@ export const Route = createFileRoute("/taller/ordenes/")({
 	},
 	component: OrdersPage,
 });
+
+type OrderRow = components["schemas"]["WorkOrderSummary"];
+type OrderSortKey = "number" | "vehicle" | "reason" | "status" | "received";
+
+function OrderStatusTabs({
+	statuses,
+	counts,
+	onSelect,
+}: {
+	statuses: Status[];
+	counts?: Record<string, number>;
+	onSelect: (values: Status[]) => void;
+}) {
+	const totalCounts = counts
+		? statusValues.reduce((sum, s) => sum + (counts[s] ?? 0), 0)
+		: undefined;
+
+	return (
+		<div
+			role="tablist"
+			aria-label="Filtrar órdenes por estado"
+			className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
+		>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={statuses.length === 0}
+				onClick={() => onSelect([])}
+				className={cn(
+					"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+					statuses.length === 0
+						? "border-seal bg-seal-soft text-seal"
+						: "bg-card text-ink-2 hover:bg-secondary",
+				)}
+			>
+				Todas
+				{totalCounts !== undefined && (
+					<span className="font-mono text-[11px] opacity-80 tabular-nums">
+						{number(totalCounts)}
+					</span>
+				)}
+			</button>
+			{statusValues.map((value) => {
+				const active = statuses.length === 1 && statuses[0] === value;
+				return (
+					<button
+						key={value}
+						type="button"
+						role="tab"
+						aria-selected={active}
+						onClick={() => onSelect(active ? [] : [value])}
+						className={cn(
+							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+							active
+								? "border-seal bg-seal-soft text-seal"
+								: "bg-card text-ink-2 hover:bg-secondary",
+						)}
+					>
+						<span className={cn("size-2 rounded-full", orderDot(value))} />
+						{statusLabel(value)}
+						<span className="font-mono text-[11px] opacity-80 tabular-nums">
+							{number(counts?.[value] ?? 0)}
+						</span>
+					</button>
+				);
+			})}
+		</div>
+	);
+}
+
+function OrdersMobileList({ rows }: { rows: OrderRow[] }) {
+	return (
+		<ul className="divide-y md:hidden" aria-label="Órdenes de trabajo">
+			{rows.map((o) => (
+				<li key={o.id}>
+					<Link
+						to="/taller/ordenes/$orderId"
+						params={{ orderId: o.id }}
+						className="pressable block space-y-2 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
+					>
+						<div className="flex items-center justify-between gap-2">
+							<div className="flex min-w-0 items-center gap-2">
+								<span className="shrink-0 font-mono text-[13px] font-semibold text-seal tabular-nums">
+									#{o.number}
+								</span>
+								<Plate value={o.plate} />
+							</div>
+							<OrderStatusBadge status={o.status} className="shrink-0" />
+						</div>
+						<p
+							className="line-clamp-2 text-[13.5px] font-medium wrap-anywhere"
+							title={o.reason}
+						>
+							{o.reason}
+						</p>
+						<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
+							<span
+								className="truncate wrap-anywhere"
+								title={`${o.make} ${o.model}`}
+							>
+								{o.make} {o.model}
+							</span>
+							<span className="shrink-0 tabular-nums">
+								{shortDate(o.received_at)}
+							</span>
+						</div>
+					</Link>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+function OrdersDesktopTable({
+	rows,
+	sort,
+	onSort,
+}: {
+	rows: OrderRow[];
+	sort: { key: OrderSortKey; dir: "asc" | "desc" } | null;
+	onSort: (key: OrderSortKey) => void;
+}) {
+	return (
+		<div className="hidden md:block">
+			<Table>
+				<TableHeader>
+					<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+						<SortableHead
+							sortKey="number"
+							sort={sort}
+							onSort={onSort}
+							className="w-20 pl-4"
+						>
+							Orden
+						</SortableHead>
+						<SortableHead sortKey="vehicle" sort={sort} onSort={onSort}>
+							Vehículo
+						</SortableHead>
+						<SortableHead sortKey="reason" sort={sort} onSort={onSort}>
+							Motivo
+						</SortableHead>
+						<SortableHead
+							sortKey="received"
+							sort={sort}
+							onSort={onSort}
+							className="text-right"
+							align="right"
+						>
+							Recibida
+						</SortableHead>
+						<SortableHead
+							sortKey="status"
+							sort={sort}
+							onSort={onSort}
+							className="w-[136px] pr-4 whitespace-nowrap"
+						>
+							Estado
+						</SortableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{rows.map((o) => (
+						<TableRow key={o.id} className="relative cursor-pointer">
+							<TableCell className="pl-4">
+								<Link
+									className="font-mono text-[13px] font-semibold text-seal after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+									to="/taller/ordenes/$orderId"
+									params={{ orderId: o.id }}
+								>
+									#{o.number}
+								</Link>
+							</TableCell>
+							<TableCell>
+								<div className="flex items-center gap-2.5">
+									<Plate value={o.plate} />
+									<span
+										className="max-w-[150px] truncate text-[13px] text-ink-2 xl:max-w-[220px]"
+										title={`${o.make} ${o.model}`}
+									>
+										{o.make} {o.model}
+									</span>
+								</div>
+							</TableCell>
+							<TableCell
+								className="max-w-[180px] truncate text-[13px] xl:max-w-[280px]"
+								title={o.reason}
+							>
+								{o.reason}
+							</TableCell>
+							<TableCell
+								className="text-right text-[12.5px] text-ink-3 tabular-nums"
+								title={date(o.received_at)}
+							>
+								{shortDate(o.received_at)}
+							</TableCell>
+							<TableCell className="w-[136px] pr-4 whitespace-nowrap">
+								<OrderStatusBadge status={o.status} />
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</div>
+	);
+}
 
 function OrdersPage() {
 	const workshopID = useWorkshopId();
@@ -160,7 +364,7 @@ function OrdersPage() {
 		received: (o) => o.received_at,
 	});
 	const setStatuses = (values: Status[]) =>
-		navigate({
+		void navigate({
 			search: (prev) => ({
 				...prev,
 				estado: values.length ? values.join(",") : undefined,
@@ -169,7 +373,7 @@ function OrdersPage() {
 			replace: true,
 		});
 	const setRange = (next: DateRange) =>
-		navigate({
+		void navigate({
 			search: (prev) => ({
 				...prev,
 				desde: next.from,
@@ -182,65 +386,19 @@ function OrdersPage() {
 
 	const clearFilters = () => {
 		setQuery("");
-		navigate({ search: {}, replace: true });
+		void navigate({ search: {}, replace: true });
 	};
-	const totalCounts = data
-		? statusValues.reduce((sum, s) => sum + (data.counts[s] ?? 0), 0)
-		: undefined;
+
 	return (
 		<PageBody>
 			<PageHeader eyebrow="Operación" title="Órdenes de trabajo" />
 
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
-				<div
-					role="tablist"
-					aria-label="Filtrar órdenes por estado"
-					className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
-				>
-					<button
-						type="button"
-						role="tab"
-						aria-selected={statuses.length === 0}
-						onClick={() => void setStatuses([])}
-						className={cn(
-							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-							statuses.length === 0
-								? "border-seal bg-seal-soft text-seal"
-								: "bg-card text-ink-2 hover:bg-secondary",
-						)}
-					>
-						Todas
-						{totalCounts !== undefined && (
-							<span className="font-mono text-[11px] opacity-80 tabular-nums">
-								{number(totalCounts)}
-							</span>
-						)}
-					</button>
-					{statusValues.map((value) => {
-						const active = statuses.length === 1 && statuses[0] === value;
-						return (
-							<button
-								key={value}
-								type="button"
-								role="tab"
-								aria-selected={active}
-								onClick={() => void setStatuses(active ? [] : [value])}
-								className={cn(
-									"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-									active
-										? "border-seal bg-seal-soft text-seal"
-										: "bg-card text-ink-2 hover:bg-secondary",
-								)}
-							>
-								<span className={cn("size-2 rounded-full", orderDot(value))} />
-								{statusLabel(value)}
-								<span className="font-mono text-[11px] opacity-80 tabular-nums">
-									{number(data?.counts[value] ?? 0)}
-								</span>
-							</button>
-						);
-					})}
-				</div>
+				<OrderStatusTabs
+					statuses={statuses}
+					counts={data?.counts}
+					onSelect={setStatuses}
+				/>
 				<ListToolbar>
 					<SearchInput
 						containerClassName="min-w-[220px] flex-1 basis-full sm:basis-0 sm:max-w-sm"
@@ -293,124 +451,8 @@ function OrdersPage() {
 						/>
 					}
 				>
-					<ul className="divide-y md:hidden" aria-label="Órdenes de trabajo">
-						{rows.map((o) => (
-							<li key={o.id}>
-								<Link
-									to="/taller/ordenes/$orderId"
-									params={{ orderId: o.id }}
-									className="pressable block space-y-2 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
-								>
-									<div className="flex items-center justify-between gap-2">
-										<div className="flex min-w-0 items-center gap-2">
-											<span className="shrink-0 font-mono text-[13px] font-semibold text-seal tabular-nums">
-												#{o.number}
-											</span>
-											<Plate value={o.plate} />
-										</div>
-										<OrderStatusBadge status={o.status} className="shrink-0" />
-									</div>
-									<p
-										className="line-clamp-2 text-[13.5px] font-medium wrap-anywhere"
-										title={o.reason}
-									>
-										{o.reason}
-									</p>
-									<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
-										<span
-											className="truncate wrap-anywhere"
-											title={`${o.make} ${o.model}`}
-										>
-											{o.make} {o.model}
-										</span>
-										<span className="shrink-0 tabular-nums">
-											{shortDate(o.received_at)}
-										</span>
-									</div>
-								</Link>
-							</li>
-						))}
-					</ul>
-					<div className="hidden md:block">
-						<Table>
-							<TableHeader>
-								<TableRow className="bg-secondary/40 hover:bg-secondary/40">
-									<SortableHead
-										sortKey="number"
-										sort={sort}
-										onSort={toggle}
-										className="w-20 pl-4"
-									>
-										Orden
-									</SortableHead>
-									<SortableHead sortKey="vehicle" sort={sort} onSort={toggle}>
-										Vehículo
-									</SortableHead>
-									<SortableHead sortKey="reason" sort={sort} onSort={toggle}>
-										Motivo
-									</SortableHead>
-									<SortableHead
-										sortKey="received"
-										sort={sort}
-										onSort={toggle}
-										className="text-right"
-										align="right"
-									>
-										Recibida
-									</SortableHead>
-									<SortableHead
-										sortKey="status"
-										sort={sort}
-										onSort={toggle}
-										className="w-[136px] pr-4 whitespace-nowrap"
-									>
-										Estado
-									</SortableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{rows.map((o) => (
-									<TableRow key={o.id} className="relative cursor-pointer">
-										<TableCell className="pl-4">
-											<Link
-												className="font-mono text-[13px] font-semibold text-seal after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-												to="/taller/ordenes/$orderId"
-												params={{ orderId: o.id }}
-											>
-												#{o.number}
-											</Link>
-										</TableCell>
-										<TableCell>
-											<div className="flex items-center gap-2.5">
-												<Plate value={o.plate} />
-												<span
-													className="max-w-[150px] truncate text-[13px] text-ink-2 xl:max-w-[220px]"
-													title={`${o.make} ${o.model}`}
-												>
-													{o.make} {o.model}
-												</span>
-											</div>
-										</TableCell>
-										<TableCell
-											className="max-w-[180px] truncate text-[13px] xl:max-w-[280px]"
-											title={o.reason}
-										>
-											{o.reason}
-										</TableCell>
-										<TableCell
-											className="text-right text-[12.5px] text-ink-3 tabular-nums"
-											title={date(o.received_at)}
-										>
-											{shortDate(o.received_at)}
-										</TableCell>
-										<TableCell className="w-[136px] pr-4 whitespace-nowrap">
-											<OrderStatusBadge status={o.status} />
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</div>
+					<OrdersMobileList rows={rows} />
+					<OrdersDesktopTable rows={rows} sort={sort} onSort={toggle} />
 				</QueryContent>
 				<ListPagination
 					page={page}

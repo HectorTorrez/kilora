@@ -19,7 +19,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
-	applyFormError,
 	FormActions,
 	RootError,
 	SelectField,
@@ -58,6 +57,7 @@ import {
 	membersQuery,
 	workshopQuery,
 } from "@/features/taller/team";
+import { applyFormError } from "@/lib/form-errors";
 import { date, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { RadioGroup } from "radix-ui";
 import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
+
 import { OWNER_FAQS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { usePreviewSwapMotion } from "./use-landing-motion";
@@ -112,6 +113,33 @@ const RECORDS: ExampleRecord[] = [
 const SECTION_LABEL =
 	"font-mono text-xs uppercase tracking-[0.12em] text-ink-3";
 
+const HERO_HIGHLIGHTS = [
+	{ label: "Gratis", desktopOnly: true },
+	{ label: "Sin tarjeta", desktopOnly: false },
+	{ label: "Aunque tu taller no use Kilora", desktopOnly: false },
+] as const;
+
+function HeroHighlightItem({
+	label,
+	desktopOnly,
+}: {
+	label: string;
+	desktopOnly: boolean;
+}) {
+	return (
+		<li
+			className={
+				desktopOnly
+					? "hidden items-center gap-1.5 md:inline-flex"
+					: "inline-flex items-center gap-1.5"
+			}
+		>
+			<Check className="size-3.5 text-ok" aria-hidden="true" />
+			{label}
+		</li>
+	);
+}
+
 export function OwnerHero({ demoEnabled }: { demoEnabled: boolean }) {
 	return (
 		<section
@@ -170,18 +198,13 @@ export function OwnerHero({ demoEnabled }: { demoEnabled: boolean }) {
 						data-motion="hero-item"
 						className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink-3 md:mt-4 md:text-sm"
 					>
-						<li className="hidden items-center gap-1.5 md:inline-flex">
-							<Check className="size-3.5 text-ok" aria-hidden="true" />
-							Gratis
-						</li>
-						<li className="inline-flex items-center gap-1.5">
-							<Check className="size-3.5 text-ok" aria-hidden="true" />
-							Sin tarjeta
-						</li>
-						<li className="inline-flex items-center gap-1.5">
-							<Check className="size-3.5 text-ok" aria-hidden="true" />
-							Aunque tu taller no use Kilora
-						</li>
+						{HERO_HIGHLIGHTS.map((item) => (
+							<HeroHighlightItem
+								key={item.label}
+								label={item.label}
+								desktopOnly={item.desktopOnly}
+							/>
+						))}
 					</ul>
 				</div>
 				<div data-motion="hero-card" data-nosnippet className="min-w-0">
@@ -1005,6 +1028,33 @@ function HonestItem({
 	);
 }
 
+function OwnerFaqItem({
+	question,
+	answer,
+	defaultOpen,
+}: {
+	question: string;
+	answer: string;
+	defaultOpen: boolean;
+}) {
+	return (
+		<details
+			open={defaultOpen}
+			data-motion="stagger-item"
+			className="group border-b"
+		>
+			<summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
+				<h3>{question}</h3>
+				<Plus
+					className="size-[18px] shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-45"
+					aria-hidden="true"
+				/>
+			</summary>
+			<p className="max-w-[64ch] pr-10 pb-5 text-[15px] text-ink-2">{answer}</p>
+		</details>
+	);
+}
+
 export function OwnerFaq() {
 	return (
 		<section aria-labelledby="preguntas-title" className="border-b">
@@ -1017,23 +1067,12 @@ export function OwnerFaq() {
 				/>
 				<div className="mt-8 max-w-[880px] border-t md:mt-10">
 					{OWNER_FAQS.map((faq, index) => (
-						<details
+						<OwnerFaqItem
 							key={faq.q}
-							open={index === 0}
-							data-motion="stagger-item"
-							className="group border-b"
-						>
-							<summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
-								<h3>{faq.q}</h3>
-								<Plus
-									className="size-[18px] shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-45"
-									aria-hidden="true"
-								/>
-							</summary>
-							<p className="max-w-[64ch] pr-10 pb-5 text-[15px] text-ink-2">
-								{faq.a}
-							</p>
-						</details>
+							question={faq.q}
+							answer={faq.a}
+							defaultOpen={index === 0}
+						/>
 					))}
 				</div>
 			</div>

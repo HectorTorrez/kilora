@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Building2, Car, Monitor, Moon, Sun, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import {
 	CommandDialog,
 	CommandEmpty,
@@ -32,20 +32,25 @@ export function OwnerCommand({
 		enabled: open,
 	});
 
+	const handleOpenChange = (next: boolean) => {
+		if (!next) setSearch("");
+		onOpenChange(next);
+	};
+
+	const handleToggleShortcut = useEffectEvent(() => {
+		handleOpenChange(!open);
+	});
+
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
 				event.preventDefault();
-				onOpenChange(!open);
+				handleToggleShortcut();
 			}
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [open, onOpenChange]);
-
-	useEffect(() => {
-		if (!open) setSearch("");
-	}, [open]);
+	}, []);
 
 	const visibleVehicles = useMemo(() => {
 		const term = search.trim().toLowerCase();
@@ -60,14 +65,14 @@ export function OwnerCommand({
 	}, [vehicles, search]);
 
 	const go = (fn: () => unknown) => {
-		onOpenChange(false);
+		handleOpenChange(false);
 		void fn();
 	};
 
 	return (
 		<CommandDialog
 			open={open}
-			onOpenChange={onOpenChange}
+			onOpenChange={handleOpenChange}
 			title="Búsqueda rápida"
 			description="Saltá a uno de tus vehículos, cambiá de sección o ajustá la apariencia."
 		>

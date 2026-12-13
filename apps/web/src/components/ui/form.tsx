@@ -32,8 +32,9 @@ const FormField = <
 >({
 	...props
 }: ControllerProps<TFieldValues, TName>) => {
+	const value = React.useMemo(() => ({ name: props.name }), [props.name]);
 	return (
-		<FormFieldContext.Provider value={{ name: props.name }}>
+		<FormFieldContext.Provider value={value}>
 			<Controller {...props} />
 		</FormFieldContext.Provider>
 	);
@@ -86,9 +87,10 @@ function FormItem({
 	...props
 }: React.ComponentProps<"div"> & { required?: boolean }) {
 	const id = React.useId();
+	const value = React.useMemo(() => ({ id, required }), [id, required]);
 
 	return (
-		<FormItemContext.Provider value={{ id, required }}>
+		<FormItemContext.Provider value={value}>
 			<div
 				data-slot="form-item"
 				className={cn(

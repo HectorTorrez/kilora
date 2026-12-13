@@ -6,7 +6,7 @@ import type { BodyType } from "@/lib/vehicle-plans";
 
 type HistoryRecord = components["schemas"]["HistoryRecord"];
 
-export function recordParts(record: HistoryRecord): PartKey[] {
+function recordParts(record: HistoryRecord): PartKey[] {
 	return [
 		...new Set(record.items.map((i) => i.part).filter((p) => isPartKey(p))),
 	];

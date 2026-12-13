@@ -8,7 +8,8 @@ import {
 } from "@tanstack/react-router";
 import { ArrowRight, Check, Clock, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
 import { isNotFound } from "@/lib/api";
 import { statusLabel } from "@/lib/format";

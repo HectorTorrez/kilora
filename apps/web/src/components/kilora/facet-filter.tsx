@@ -35,11 +35,12 @@ export function FacetFilter<T extends string>({
 	/** Solo el ícono, para ponerlo dentro del encabezado de la columna. */
 	compact?: boolean;
 }) {
-	const chosen = options.filter((o) => selected.includes(o.value));
+	const selectedSet = new Set(selected);
+	const chosen = options.filter((o) => selectedSet.has(o.value));
 	const toggle = (value: T) => {
-		if (!multiple) return onChange(selected.includes(value) ? [] : [value]);
+		if (!multiple) return onChange(selectedSet.has(value) ? [] : [value]);
 		onChange(
-			selected.includes(value)
+			selectedSet.has(value)
 				? selected.filter((v) => v !== value)
 				: [...selected, value],
 		);
@@ -111,7 +112,7 @@ export function FacetFilter<T extends string>({
 				</p>
 				<ul aria-label={label}>
 					{options.map((o) => {
-						const on = selected.includes(o.value);
+						const on = selectedSet.has(o.value);
 						return (
 							<li key={o.value}>
 								<button

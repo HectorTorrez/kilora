@@ -16,10 +16,6 @@ import {
 	promptInstall,
 } from "@/lib/pwa";
 
-export function canOfferInstall(support: InstallSupport) {
-	return support === "prompt" || support === "ios";
-}
-
 export function InstallAppDialog({
 	open,
 	support,

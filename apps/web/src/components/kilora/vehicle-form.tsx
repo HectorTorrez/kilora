@@ -8,15 +8,15 @@ import type { CustomerRef } from "@/features/taller/customers";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { createVehicleAction } from "@/features/taller/vehicles";
 import { bodyTypeLabels } from "@/lib/domain";
+import { applyFormError } from "@/lib/form-errors";
 import { queryKeys } from "@/lib/query-keys";
+import { CustomerPicker } from "./customer-picker";
 import {
-	CustomerPicker,
 	customerPickerDefaults,
 	customerPickerSchema,
 	toCustomerChoice,
-} from "./customer-picker";
+} from "./customer-picker-schema";
 import {
-	applyFormError,
 	FormActions,
 	RequiredLegend,
 	RootError,

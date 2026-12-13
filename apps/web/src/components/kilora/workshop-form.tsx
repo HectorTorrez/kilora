@@ -15,9 +15,9 @@ import {
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { adminActions } from "@/features/taller/team";
+import { applyFormError } from "@/lib/form-errors";
 import { queryKeys } from "@/lib/query-keys";
 import {
-	applyFormError,
 	FormActions,
 	NitField,
 	RootError,

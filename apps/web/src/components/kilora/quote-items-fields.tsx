@@ -1,8 +1,6 @@
-import type { components } from "@kilora/contracts";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import {
@@ -17,65 +15,9 @@ import { isPartKey, partCatalog } from "@/lib/part-catalog";
 import { cn } from "@/lib/utils";
 import { AIQuoteDraft, type QuoteDraftItem } from "./ai-quote-draft";
 import { NumberField, TextField } from "./form-fields";
-import {
-	moneyField,
-	optionalText,
-	quantityField,
-	requiredText,
-} from "./form-schemas";
 import { PartField } from "./part-picker";
+import { blankQuoteItem, type QuoteItemValues } from "./quote-items";
 import { QuoteTemplateMenu } from "./quote-template-menu";
-
-export const quoteItemSchema = z.object({
-	kind: z.enum(["repuesto", "mano_de_obra"]),
-	description: requiredText("Ingresá la descripción"),
-	brand: optionalText.max(100, "Usá como máximo 100 caracteres"),
-	quantity: quantityField,
-	unit_price: moneyField(true),
-	part: z.string(),
-});
-
-export const quoteItemsSchema = z
-	.array(quoteItemSchema)
-	.min(1, "Agregá al menos un ítem");
-export type QuoteItemValues = z.infer<typeof quoteItemSchema>;
-
-export function blankQuoteItem(unitPrice = ""): QuoteItemValues {
-	return {
-		kind: "repuesto",
-		description: "",
-		brand: "",
-		quantity: "1",
-		unit_price: unitPrice,
-		part: "",
-	};
-}
-
-export function quoteItemValues(
-	item: components["schemas"]["QuoteItem"],
-): QuoteItemValues {
-	return {
-		kind: item.kind,
-		description: item.description,
-		brand: item.brand ?? "",
-		quantity: String(item.quantity),
-		unit_price: String(item.unit_price),
-		part: item.part ?? "",
-	};
-}
-
-export function quoteItemPayload(
-	item: QuoteItemValues,
-): components["schemas"]["QuoteItem"] {
-	return {
-		kind: item.kind,
-		description: item.description,
-		brand: item.kind === "repuesto" ? item.brand.trim() || null : null,
-		quantity: item.quantity,
-		unit_price: item.unit_price,
-		part: isPartKey(item.part) ? item.part : null,
-	};
-}
 
 function draftItemValues(
 	item: QuoteDraftItem,

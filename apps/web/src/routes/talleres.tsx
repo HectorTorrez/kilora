@@ -4,9 +4,9 @@ import { demoAvailabilityQuery } from "@/lib/demo-accounts";
 import { landingHead } from "@/lib/landing-seo";
 
 export const Route = createFileRoute("/talleres")({
-	head: () => landingHead("workshop"),
 	loader: ({ context }) =>
 		context.queryClient.ensureQueryData(demoAvailabilityQuery()),
+	head: () => landingHead("workshop"),
 	component: Page,
 });
 

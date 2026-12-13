@@ -233,6 +233,7 @@ export function OwnerReceiptDownload({
 									<iframe
 										src={preview.url}
 										title={receipt.filename}
+										sandbox=""
 										className="h-[65dvh] w-full rounded-lg border bg-white"
 									/>
 								)

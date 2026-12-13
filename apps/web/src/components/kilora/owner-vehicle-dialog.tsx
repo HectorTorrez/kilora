@@ -4,7 +4,6 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
-	applyFormError,
 	FormActions,
 	RequiredLegend,
 	RootError,
@@ -26,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { bodyTypeLabels } from "@/lib/domain";
+import { applyFormError } from "@/lib/form-errors";
 
 type OwnerVehicleInput = components["schemas"]["OwnerVehicleInput"];
 type BodyType = components["schemas"]["BodyType"];

@@ -15,13 +15,13 @@ import {
 	vehicleRecommendationsQuery,
 } from "@/features/taller/recommendations";
 import { categoryLabels } from "@/lib/domain";
+import { applyFormError } from "@/lib/form-errors";
 import { day, km, number } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { dueText, type Urgency, urgency } from "@/lib/recommendations";
 import { cn } from "@/lib/utils";
 import { FormDialog } from "./form-dialog";
 import {
-	applyFormError,
 	DateField,
 	FormActions,
 	NumberField,

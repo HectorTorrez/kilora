@@ -18,6 +18,7 @@ import {
 	type RefObject,
 	useContext,
 	useEffect,
+	useEffectEvent,
 	useMemo,
 	useRef,
 } from "react";
@@ -291,7 +292,10 @@ function CameraRig({
 	useEffect(() => {
 		if (zoom === 1) return;
 		const target = new THREE.Vector3(...plan.camera.target);
-		camera.position.sub(target).multiplyScalar(zoom).add(target);
+		camera.position
+			.subVectors(camera.position, target)
+			.multiplyScalar(zoom)
+			.add(target);
 	}, [zoom, camera, plan]);
 
 	useEffect(() => {
@@ -318,15 +322,16 @@ function CameraRig({
 		goal.current = { pos, target };
 	}, [focus, views, plan, exploded, zoom]);
 
+	const handleControlStart = useEffectEvent(() => {
+		goal.current = null;
+		onInteract();
+	});
+
 	useEffect(() => {
 		if (!controls) return;
-		const stop = () => {
-			goal.current = null;
-			onInteract();
-		};
-		controls.addEventListener("start", stop);
-		return () => controls.removeEventListener("start", stop);
-	}, [controls, onInteract]);
+		controls.addEventListener("start", handleControlStart);
+		return () => controls.removeEventListener("start", handleControlStart);
+	}, [controls]);
 
 	useFrame((_, dt) => {
 		const g = goal.current;
@@ -445,7 +450,7 @@ function Floor() {
 				vertexShader:
 					"varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
 				fragmentShader:
-					"uniform vec3 uColor; varying vec2 vUv; void main(){ float d = length(vUv - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, d) * 0.18 + smoothstep(0.025, 0.0, abs(d - 0.92)) * 0.55; gl_FragColor = vec4(uColor, a); }",
+					"uniform vec3 uColor; varying vec2 vUv; void main(){ float d = length(vUv - 0.5) * 2.0; float a = (1.0 - smoothstep(0.0, 1.0, d)) * 0.18 + (1.0 - smoothstep(0.0, 0.025, abs(d - 0.92))) * 0.55; gl_FragColor = vec4(uColor, a); }",
 			}),
 		[],
 	);
@@ -537,12 +542,18 @@ void main() {
 	if (p.x > uReveal) discard;
 	float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
 	float scan = smoothstep(0.92, 1.0, sin(p.y * 70.0 - uTime * 1.6));
-	float edge = smoothstep(0.4, 0.0, uReveal - p.x);
+	float edge = 1.0 - smoothstep(0.0, 0.4, uReveal - p.x);
 	float a = (f * 0.9 + 0.025 + scan * 0.035) * uOpacity + edge * 0.55;
 	gl_FragColor = vec4(uColor * (0.55 + f * 1.6) + edge * vec3(0.7, 0.85, 1.0), a);
 }`;
 
-function useHolo(color: string, opacity: number, arches: Vec3[] = []) {
+const EMPTY_ARCHES: Vec3[] = [];
+
+function useHolo(
+	color: string,
+	opacity: number,
+	arches: Vec3[] = EMPTY_ARCHES,
+) {
 	const { fx } = useScene();
 	const material = useMemo(
 		() =>
@@ -682,31 +693,70 @@ function loft(stations: Station[], round: number, taper = 0) {
 
 const noRay = () => null;
 
+function computeWheelArches(plan: VehiclePlan): Vec3[] {
+	const { wheels: w, lower } = plan;
+	const first = lower[0][0];
+	const last = lower[lower.length - 1][0];
+	return [w.front, w.rear]
+		.filter((x) => x > first && x < last)
+		.map((x): Vec3 => [x, w.r, w.r + 0.07]);
+}
+
+function resolveShellStyle(
+	selected: Zone,
+	hover: Zone | null,
+	status: ZoneSummary["status"],
+	isolate: boolean,
+	mode: SceneMode,
+	healthTint: string,
+) {
+	const focused = selected === "carroceria" || hover === "carroceria";
+	const dim = isolate && !focused && mode === "zonas";
+	let tint = BRAND;
+	if (focused) {
+		tint = statusColor[status === "sin-registro" ? "registrado" : status];
+	} else if (mode === "salud") {
+		tint = healthTint;
+	}
+	const glassTint = focused ? tint : mode === "salud" ? healthTint : BRAND_SOFT;
+	const bodyOpacity = focused ? 1.1 : dim ? 0.22 : 0.6;
+	const glassOpacity = focused ? 1 : dim ? 0.18 : 0.5;
+	const lineColor = focused ? tint : BRAND_SOFT;
+	return { tint, dim, bodyOpacity, glassTint, glassOpacity, lineColor };
+}
+
+function CargoBox({
+	cargo,
+	material,
+}: {
+	cargo: NonNullable<VehiclePlan["cargo"]>;
+	material: THREE.Material;
+}) {
+	return (
+		<RoundedBox
+			args={[cargo.x1 - cargo.x0, cargo.top - cargo.bottom, cargo.w * 2]}
+			radius={0.06}
+			position={[(cargo.x0 + cargo.x1) / 2, (cargo.top + cargo.bottom) / 2, 0]}
+			material={material}
+			raycast={noRay}
+		/>
+	);
+}
+
 function Shell() {
 	const { plan, summary, selected, hover, isolate, mode, healthTint } =
 		useScene();
-	const focused = selected === "carroceria" || hover === "carroceria";
-	const status = summary.carroceria.status;
-	const tint = focused
-		? statusColor[status === "sin-registro" ? "registrado" : status]
-		: mode === "salud"
-			? healthTint
-			: BRAND;
-	// Aislando otra zona, la carrocería casi desaparece para dejar ver la pieza.
-	const dim = isolate && !focused && mode === "zonas";
-	const arches = useMemo(() => {
-		const { wheels: w, lower } = plan;
-		const first = lower[0][0];
-		const last = lower[lower.length - 1][0];
-		return [w.front, w.rear]
-			.filter((x) => x > first && x < last)
-			.map((x): Vec3 => [x, w.r, w.r + 0.07]);
-	}, [plan]);
-	const body = useHolo(tint, focused ? 1.1 : dim ? 0.22 : 0.6, arches);
-	const glass = useHolo(
-		focused ? tint : mode === "salud" ? healthTint : BRAND_SOFT,
-		focused ? 1 : dim ? 0.18 : 0.5,
+	const style = resolveShellStyle(
+		selected,
+		hover,
+		summary.carroceria.status,
+		isolate,
+		mode,
+		healthTint,
 	);
+	const arches = useMemo(() => computeWheelArches(plan), [plan]);
+	const body = useHolo(style.tint, style.bodyOpacity, arches);
+	const glass = useHolo(style.glassTint, style.glassOpacity);
 	const lower = useMemo(() => loft(plan.lower, plan.lowerRound), [plan]);
 	const cabin = useMemo(() => loft(plan.cabin, plan.cabinRound, 0.12), [plan]);
 	useEffect(
@@ -716,28 +766,14 @@ function Shell() {
 		},
 		[lower, cabin],
 	);
-	const cargo = plan.cargo;
 	return (
 		<group>
-			{/* La carrocería no intercepta clics: así se tocan las piezas de adentro. */}
 			<mesh geometry={lower} material={body} raycast={noRay} />
 			<mesh geometry={cabin} material={glass} raycast={noRay} />
 			{plan.bed && <Bed material={glass} />}
-			{cargo && (
-				<RoundedBox
-					args={[cargo.x1 - cargo.x0, cargo.top - cargo.bottom, cargo.w * 2]}
-					radius={0.06}
-					position={[
-						(cargo.x0 + cargo.x1) / 2,
-						(cargo.top + cargo.bottom) / 2,
-						0,
-					]}
-					material={body}
-					raycast={noRay}
-				/>
-			)}
+			{plan.cargo && <CargoBox cargo={plan.cargo} material={body} />}
 			<AfterReveal>
-				<Lines color={focused ? tint : BRAND_SOFT} faint={dim} />
+				<Lines color={style.lineColor} faint={style.dim} />
 			</AfterReveal>
 		</group>
 	);
@@ -782,25 +818,25 @@ function Lines({ color, faint }: { color: string; faint: boolean }) {
 	const { plan } = useScene();
 	const { wheels: w, lower, cabin, lowerRound, cabinRound } = plan;
 	const curves = useMemo(() => {
-		const out: THREE.Curve<THREE.Vector3>[] = [];
+		const out: { id: string; curve: THREE.Curve<THREE.Vector3> }[] = [];
 		const inner = lower.slice(1, -1);
-		// Cintura (base de las ventanas) y estribo.
-		out.push(
-			new THREE.CatmullRomCurve3(
+		out.push({
+			id: "beltline",
+			curve: new THREE.CatmullRomCurve3(
 				inner.map(
 					([x, , yt, wd]) => new THREE.Vector3(x, yt - 0.03, wd * 0.98),
 				),
 			),
-		);
-		out.push(
-			new THREE.CatmullRomCurve3(
+		});
+		out.push({
+			id: "sill",
+			curve: new THREE.CatmullRomCurve3(
 				inner.map((s) => {
 					const y = s[1] + 0.09;
 					return new THREE.Vector3(s[0], y, sideZ(s, y, lowerRound) * 0.995);
 				}),
 			),
-		);
-		// Pilares: A (adelante), C (atrás) y B (entre puertas).
+		});
 		const roof = Math.max(...cabin.map((s) => s[2]));
 		const high = cabin.filter((s) => s[2] >= roof * 0.96);
 		const base = cabin[0][1];
@@ -817,9 +853,13 @@ function Lines({ color, faint }: { color: string; faint: boolean }) {
 				new THREE.Vector3(x0, base + 0.02, pillarZ(x0, base + 0.02)),
 				new THREE.Vector3(x1, roof - 0.04, pillarZ(x1, roof - 0.04)),
 			);
-		out.push(pillar(front - 0.02, aTop), pillar(rear + 0.02, cTop));
-		if (!oneRow || !plan.cargo) out.push(pillar(bX, bX));
-		// Cortes de puertas en la carrocería baja.
+		out.push(
+			{ id: "pillar-a", curve: pillar(front - 0.02, aTop) },
+			{ id: "pillar-c", curve: pillar(rear + 0.02, cTop) },
+		);
+		if (!oneRow || !plan.cargo) {
+			out.push({ id: "pillar-b", curve: pillar(bX, bX) });
+		}
 		const doorXs = oneRow
 			? [front - 0.04, bX]
 			: [front - 0.04, bX, rear + 0.08];
@@ -827,12 +867,13 @@ function Lines({ color, faint }: { color: string; faint: boolean }) {
 			const s = stationAt(lower, x);
 			const y0 = s[1] + 0.1;
 			const y1 = s[2] - 0.05;
-			out.push(
-				new THREE.LineCurve3(
+			out.push({
+				id: `door-${x}`,
+				curve: new THREE.LineCurve3(
 					new THREE.Vector3(x, y0, sideZ(s, y0, lowerRound) * 0.995),
 					new THREE.Vector3(x, y1, sideZ(s, y1, lowerRound) * 0.995),
 				),
-			);
+			});
 		}
 		return out;
 	}, [plan, lower, cabin, lowerRound, cabinRound]);
@@ -844,9 +885,8 @@ function Lines({ color, faint }: { color: string; faint: boolean }) {
 		<group>
 			{[1, -1].map((side) => (
 				<group key={side} scale={[1, 1, side]}>
-					{curves.map((curve, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: las curvas son fijas para cada plano.
-						<mesh key={i} raycast={noRay}>
+					{curves.map(({ id, curve }) => (
+						<mesh key={id} raycast={noRay}>
 							<tubeGeometry args={[curve, 64, 0.0055, 5, false]} />
 							<meshBasicMaterial
 								color={color}
@@ -890,6 +930,98 @@ type PartProps = {
 	solid?: boolean;
 };
 
+function resolvePartOpacity(
+	muted: boolean,
+	active: boolean,
+	hovered: boolean,
+	health: boolean,
+	serviced: boolean,
+	solid: boolean,
+): number {
+	if (muted) return 0.06;
+	if (active || hovered) return 1;
+	if (health) return serviced ? 0.9 : 0.25;
+	if (serviced) return 0.55;
+	return solid ? 0.5 : 0.22;
+}
+
+function resolvePartIntensity(
+	muted: boolean,
+	active: boolean,
+	hovered: boolean,
+	health: boolean,
+	serviced: boolean,
+	solid: boolean,
+): number {
+	if (muted) return 0;
+	if (active) return serviced ? 1.6 : 0.5;
+	if (hovered) return 0.9;
+	if (!serviced) return 0;
+	if (health) return 0.75;
+	return solid ? 0.05 : 0.3;
+}
+
+function resolvePartAppearance(params: {
+	summary: Record<Zone, ZoneSummary>;
+	zone: Zone;
+	axle?: Axle;
+	selected: Zone;
+	hover: Zone | null;
+	isolate: boolean;
+	mode: SceneMode;
+	base: string;
+	solid: boolean;
+}) {
+	const zoneSummary = params.summary[params.zone];
+	const status = statusOf(zoneSummary, params.axle);
+	const count =
+		(params.axle
+			? zoneSummary.axles?.[params.axle].events.length
+			: undefined) ?? zoneSummary.events.length;
+	const serviced = status !== "sin-registro";
+	const active = params.selected === params.zone;
+	const hovered = params.hover === params.zone;
+	const health = params.mode === "salud";
+	const muted = params.isolate && !health && !active && !hovered;
+	const glow = serviced ? statusColor[status] : "#cbd5e1";
+	const color =
+		active || hovered || (serviced && (!params.solid || health))
+			? glow
+			: params.base;
+	const opacity = resolvePartOpacity(
+		muted,
+		active,
+		hovered,
+		health,
+		serviced,
+		params.solid,
+	);
+	const intensity = resolvePartIntensity(
+		muted,
+		active,
+		hovered,
+		health,
+		serviced,
+		params.solid,
+	);
+	return { count, serviced, active, muted, glow, color, opacity, intensity };
+}
+
+function computePartEmissive(
+	intensity: number,
+	active: boolean,
+	serviced: boolean,
+	elapsedTime: number,
+	flashAt: number,
+): number {
+	const flash = Math.max(0, 1 - (elapsedTime - flashAt) / 1.2);
+	const pulse =
+		active && serviced
+			? intensity + Math.sin(elapsedTime * 3.5) * 0.45
+			: intensity;
+	return pulse + flash * 2.2;
+}
+
 function Part({
 	zone,
 	axle,
@@ -907,58 +1039,27 @@ function Part({
 	const worldX = useRef<number | null>(null);
 	const flashAt = useRef(Number.NEGATIVE_INFINITY);
 	const shownAt = useRef<number | null>(null);
-	const status = statusOf(summary[zone], axle);
-	const count =
-		(axle ? summary[zone].axles?.[axle].events.length : undefined) ??
-		summary[zone].events.length;
-	const serviced = status !== "sin-registro";
-	const active = selected === zone;
-	const hovered = hover === zone;
-	const health = mode === "salud";
-	const muted = isolate && !health && !active && !hovered;
-	const glow = serviced ? statusColor[status] : "#cbd5e1";
-	const color =
-		active || hovered || (serviced && (!solid || health)) ? glow : base;
-	const opacity = muted
-		? 0.06
-		: active || hovered
-			? 1
-			: health
-				? serviced
-					? 0.9
-					: 0.25
-				: serviced
-					? 0.55
-					: solid
-						? 0.5
-						: 0.22;
-	const intensity = muted
-		? 0
-		: active
-			? serviced
-				? 1.6
-				: 0.5
-			: hovered
-				? 0.9
-				: serviced
-					? health
-						? 0.75
-						: solid
-							? 0.05
-							: 0.3
-					: 0;
+	const state = resolvePartAppearance({
+		summary,
+		zone,
+		axle,
+		selected,
+		hover,
+		isolate,
+		mode,
+		base,
+		solid,
+	});
 
-	// Un servicio nuevo (p. ej. al avanzar la línea de tiempo) hace destellar la pieza.
-	const prev = useRef(count);
+	const prev = useRef(state.count);
 	useEffect(() => {
-		if (count > prev.current) flashAt.current = clock.elapsedTime;
-		prev.current = count;
-	}, [count, clock]);
+		if (state.count > prev.current) flashAt.current = clock.elapsedTime;
+		prev.current = state.count;
+	}, [state.count, clock]);
 
 	useFrame(({ clock: c }) => {
 		const m = mesh.current;
 		if (!m || !material.current) return;
-		// Escaneo de entrada: la pieza aparece cuando el frente la alcanza.
 		const reveal = fx.revealX.current ?? 0;
 		if (worldX.current === null) {
 			worldX.current = m.getWorldPosition(new THREE.Vector3()).x;
@@ -967,52 +1068,64 @@ function Part({
 		m.visible = visible;
 		if (visible && shownAt.current === null) {
 			shownAt.current = c.elapsedTime;
-			if (serviced && Number.isFinite(reveal)) flashAt.current = c.elapsedTime;
+			if (state.serviced && Number.isFinite(reveal)) {
+				flashAt.current = c.elapsedTime;
+			}
 		}
-		const flash = Math.max(0, 1 - (c.elapsedTime - flashAt.current) / 1.2);
-		material.current.emissiveIntensity =
-			(active && serviced
-				? intensity + Math.sin(c.elapsedTime * 3.5) * 0.45
-				: intensity) +
-			flash * 2.2;
+		material.current.emissiveIntensity = computePartEmissive(
+			state.intensity,
+			state.active,
+			state.serviced,
+			c.elapsedTime,
+			flashAt.current,
+		);
 	});
 
+	const pinId = axle ? (`${zone}:${axle}` as PinId) : undefined;
+	const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
+		if (state.muted) return;
+		e.stopPropagation();
+		onHover(zone);
+		document.body.style.cursor = "pointer";
+	};
+	const handlePointerOut = () => {
+		onHover(null);
+		document.body.style.cursor = "";
+	};
+	const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
+		if (e.delta > 6) return;
+		e.stopPropagation();
+		onSelect(zone, pinId);
+	};
+
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: es un objeto three.js, no DOM; el teclado usa las pestañas de zonas.
 		<mesh
 			ref={mesh}
 			position={position}
 			rotation={rotation}
-			onPointerOver={(e: ThreeEvent<PointerEvent>) => {
-				if (muted) return;
-				e.stopPropagation();
-				onHover(zone);
-				document.body.style.cursor = "pointer";
-			}}
-			onPointerOut={() => {
-				onHover(null);
-				document.body.style.cursor = "";
-			}}
-			onClick={(e: ThreeEvent<MouseEvent>) => {
-				if (e.delta > 6) return; // fue un arrastre para girar, no un clic
-				e.stopPropagation();
-				onSelect(zone, axle ? (`${zone}:${axle}` as PinId) : undefined);
-			}}
+			onPointerOver={handlePointerOver}
+			onPointerOut={handlePointerOut}
+			onPointerUp={handlePointerUp}
 		>
 			{children}
 			<meshStandardMaterial
 				ref={material}
-				color={color}
-				emissive={glow}
-				emissiveIntensity={intensity}
+				color={state.color}
+				emissive={state.glow}
+				emissiveIntensity={state.intensity}
 				metalness={0.45}
 				roughness={0.38}
 				transparent
-				opacity={opacity}
-				depthWrite={opacity > 0.9}
+				opacity={state.opacity}
+				depthWrite={state.opacity > 0.9}
 			/>
-			{active && isolate && (
-				<Outlines thickness={0.012} color={glow} transparent opacity={0.9} />
+			{state.active && isolate && (
+				<Outlines
+					thickness={0.012}
+					color={state.glow}
+					transparent
+					opacity={0.9}
+				/>
 			)}
 		</mesh>
 	);

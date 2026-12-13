@@ -2,31 +2,16 @@ import { Badge } from "@/components/ui/badge";
 import { quoteOutcomeActions, quoteOutcomeLabels } from "@/lib/domain";
 import { date } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-const outcomes = {
-	pendiente: {
-		className: "bg-secondary text-ink-2",
-		dot: "bg-ink-3",
-	},
-	acepto: { className: "bg-ok-soft text-ok", dot: "bg-ok" },
-	rechazo: {
-		className: "bg-warn-soft text-warn",
-		dot: "bg-warn",
-	},
-	no_respondio: {
-		className: "bg-secondary text-ink-2",
-		dot: "bg-ink-3",
-	},
-} as const;
+import { type QuoteOutcome, quoteOutcomes } from "./quote-outcomes";
 
 export function QuoteOutcomeBadge({
 	outcome,
 	className,
 }: {
-	outcome: keyof typeof outcomes;
+	outcome: QuoteOutcome;
 	className?: string;
 }) {
-	const item = outcomes[outcome];
+	const item = quoteOutcomes[outcome];
 	return (
 		<Badge
 			variant="secondary"
@@ -41,21 +26,16 @@ export function QuoteOutcomeBadge({
 	);
 }
 
-type Outcome = keyof typeof outcomes;
-
-export const outcomeDot = (outcome: Outcome) => outcomes[outcome].dot;
-
-/** Selector de la respuesta del cliente, igual en cotizaciones de orden y de mostrador. */
 export function QuoteOutcomePicker({
 	value,
 	markedAt,
 	pending,
 	onChange,
 }: {
-	value: Outcome;
+	value: QuoteOutcome;
 	markedAt?: string | null;
 	pending?: boolean;
-	onChange: (value: Exclude<Outcome, "pendiente">) => void;
+	onChange: (value: Exclude<QuoteOutcome, "pendiente">) => void;
 }) {
 	return (
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-secondary/50 p-3">
@@ -73,7 +53,7 @@ export function QuoteOutcomePicker({
 						onClick={() => onChange(option)}
 						className={cn(
 							"rounded px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-ink-3 hover:text-foreground disabled:opacity-60",
-							value === option && outcomes[option].className,
+							value === option && quoteOutcomes[option].className,
 						)}
 					>
 						{label}

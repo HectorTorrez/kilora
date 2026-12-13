@@ -12,21 +12,17 @@ import {
 	setVehicleCustomerAction,
 } from "@/features/taller/customers";
 import { useWorkshopMutation } from "@/features/taller/mutation";
+import { applyFormError } from "@/lib/form-errors";
 import { phone } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
+import { CustomerPicker } from "./customer-picker";
 import {
-	CustomerPicker,
 	customerPickerDefaults,
 	customerPickerSchema,
 	toCustomerChoice,
-} from "./customer-picker";
+} from "./customer-picker-schema";
 import { FormDialog } from "./form-dialog";
-import {
-	applyFormError,
-	FormActions,
-	RootError,
-	SubmitButton,
-} from "./form-fields";
+import { FormActions, RootError, SubmitButton } from "./form-fields";
 import { DetailList, SectionCard } from "./workshop-ui";
 
 const schema = z.object({ customer: customerPickerSchema });

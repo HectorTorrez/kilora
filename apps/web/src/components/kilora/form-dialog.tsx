@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	Dialog,
 	DialogContent,
@@ -35,9 +35,13 @@ export function FormDialog({
 	titleClassName?: string;
 }) {
 	const isPhone = useMediaQuery(phoneQuery);
-	const visibleContent = useRef<ReactNode>(null);
-	if (open) visibleContent.current = children;
-	const content = open ? children : visibleContent.current;
+	const [cachedContent, setCachedContent] = useState<ReactNode>(
+		open ? children : null,
+	);
+	if (open && cachedContent !== children) {
+		setCachedContent(children);
+	}
+	const content = open ? children : cachedContent;
 
 	if (isPhone) {
 		return (

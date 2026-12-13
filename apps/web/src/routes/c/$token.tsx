@@ -88,6 +88,13 @@ function PublicQuote() {
 	const [part, setPart] = useState<PartKey | null>(null);
 	const plan = plans[q.body_type ?? "sedan"];
 	const withParts = q.items.some((item) => item.part);
+	const itemCounts = new Map<string, number>();
+	const keyedItems = q.items.map((item) => {
+		const base = `${item.kind}-${item.description}-${item.brand ?? ""}-${item.quantity}-${item.unit_price}-${item.part ?? ""}`;
+		const count = (itemCounts.get(base) ?? 0) + 1;
+		itemCounts.set(base, count);
+		return { item, key: `${base}-${count}` };
+	});
 	return (
 		<main className="mx-auto max-w-xl space-y-6 px-5 py-8">
 			<header>
@@ -129,12 +136,11 @@ function PublicQuote() {
 				)}
 				<div className="mb-3" />
 				<ul className="divide-y md:hidden">
-					{q.items.map((item, i) => {
+					{keyedItems.map(({ item, key }) => {
 						const itemLabel = `${item.description}${item.brand ? ` · ${item.brand}` : ""}`;
 						return (
 							<li
-								// biome-ignore lint/suspicious/noArrayIndexKey: Items have no IDs.
-								key={`${item.description}-${item.brand ?? ""}-${i}`}
+								key={key}
 								className="space-y-2 py-3 text-sm first:pt-0 last:pb-0"
 							>
 								{item.part && (
@@ -180,14 +186,10 @@ function PublicQuote() {
 				<div className="hidden md:block">
 					<Table>
 						<TableBody>
-							{q.items.map((item, i) => {
+							{keyedItems.map(({ item, key }) => {
 								const itemLabel = `${item.description}${item.brand ? ` · ${item.brand}` : ""}`;
 								return (
-									<TableRow
-										// biome-ignore lint/suspicious/noArrayIndexKey: Items have no IDs.
-										key={`${item.description}-${item.brand ?? ""}-${i}`}
-										className="text-sm"
-									>
+									<TableRow key={key} className="text-sm">
 										<TableCell className="whitespace-normal">
 											<div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-3">
 												{item.part && (

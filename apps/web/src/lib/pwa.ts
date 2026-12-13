@@ -9,6 +9,10 @@ type BeforeInstallPromptEvent = Event & {
 
 export type InstallSupport = "prompt" | "ios" | "installed" | "unavailable";
 
+export function canOfferInstall(support: InstallSupport) {
+	return support === "prompt" || support === "ios";
+}
+
 const dismissedKey = "kilora:install-offer-dismissed";
 const listeners = new Set<() => void>();
 let deferredPrompt: BeforeInstallPromptEvent | null = null;

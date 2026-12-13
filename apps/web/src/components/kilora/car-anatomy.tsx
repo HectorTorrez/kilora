@@ -24,31 +24,17 @@ const fallbackBody: BodyType = "sedan";
 
 type Highlight = { primary: Shape[]; secondary?: Shape[] };
 
-/** Silueta del vehículo con las piezas resaltadas. */
-export function CarAnatomy({
-	bodyType,
-	view,
-	highlight,
-	label,
+type AnatomyGeometry = ReturnType<typeof anatomyGeometry>;
+type AnatomyLayerData = AnatomyGeometry["layers"][number];
+
+function computeAnatomyLayout(
+	g: AnatomyGeometry,
+	highlight: Highlight,
+	label?: string,
 	halo = false,
-	className,
-	title,
-}: {
-	bodyType?: BodyType | null;
-	view: AnatomyView;
-	highlight: Highlight;
-	/** Etiqueta que apunta a la pieza (vista ampliada). */
-	label?: string;
-	/** Aro alrededor de la pieza para que se note en tamaño pequeño. */
-	halo?: boolean;
-	className?: string;
-	title?: string;
-}) {
-	const maskId = useId();
-	const g = anatomyGeometry(bodyType ?? fallbackBody, view);
+) {
 	const hot = new Set(highlight.primary);
 	const soft = new Set(highlight.secondary ?? []);
-	// Un punto por pieza resaltada (la misma pieza puede tener varias capas).
 	const targets = [
 		...new Map(
 			g.layers
@@ -65,131 +51,226 @@ export function CarAnatomy({
 	const labelW = label ? label.length * fontSize * 0.56 + fontSize * 1.4 : 0;
 	const labelH = fontSize * 1.7;
 	const pad = label ? labelH + 8 : 0;
-	// En miniatura, las vistas alargadas se acercan a la pieza (sin perder
-	// medio vehículo de contexto) para que el resaltado se note.
-	const crop =
-		halo && target && g.width > g.height * 1.6 && spread < g.width * 0.3
-			? (() => {
-					const w = Math.max(g.height * 1.6, g.width * 0.6);
-					return {
-						x: Math.min(Math.max(target[0] - w / 2, 0), g.width - w),
-						w,
-					};
-				})()
-			: { x: 0, w: g.width };
+	let crop = { x: 0, w: g.width };
+	if (halo && target && g.width > g.height * 1.6 && spread < g.width * 0.3) {
+		const w = Math.max(g.height * 1.6, g.width * 0.6);
+		crop = {
+			x: Math.min(Math.max(target[0] - w / 2, 0), g.width - w),
+			w,
+		};
+	}
 	const labelX = target
 		? Math.min(Math.max(target[0] - labelW / 2, 2), g.width - labelW - 2)
 		: 0;
+	return {
+		hot,
+		soft,
+		targets,
+		target,
+		crop,
+		pad,
+		fontSize,
+		labelW,
+		labelH,
+		labelX,
+	};
+}
+
+function resolveLayerHighlight(
+	shape: Shape | undefined,
+	hot: Set<Shape>,
+	soft: Set<Shape>,
+): "hot" | "soft" | undefined {
+	if (!shape) return undefined;
+	if (hot.has(shape)) return "hot";
+	if (soft.has(shape)) return "soft";
+	return undefined;
+}
+
+function ArchMask({
+	maskId,
+	width,
+	height,
+	pad,
+	arches,
+}: {
+	maskId: string;
+	width: number;
+	height: number;
+	pad: number;
+	arches: AnatomyGeometry["arches"];
+}) {
+	if (arches.length === 0) return null;
+	return (
+		<defs>
+			<mask id={maskId} maskUnits="userSpaceOnUse">
+				<rect x={0} y={-pad} width={width} height={height + pad} fill="white" />
+				{arches.map((a) => (
+					<circle
+						key={`${a.cx}-${a.cy}`}
+						cx={a.cx}
+						cy={a.cy}
+						r={a.r}
+						fill="black"
+					/>
+				))}
+			</mask>
+		</defs>
+	);
+}
+
+function AnatomyLayer({
+	layer,
+	hl,
+	mask,
+}: {
+	layer: AnatomyLayerData;
+	hl: "hot" | "soft" | undefined;
+	mask: string | undefined;
+}) {
+	const path = (
+		<path d={layer.d} data-role={layer.role} data-hl={hl} mask={mask} />
+	);
+	if (layer.role !== "body") return path;
+	return (
+		<g>
+			<path d={layer.d} data-role="outline" data-hl={hl} mask={mask} />
+			{path}
+		</g>
+	);
+}
+
+function AnatomyCallout({
+	target,
+	label,
+	labelX,
+	labelW,
+	labelH,
+	pad,
+	fontSize,
+}: {
+	target: [number, number];
+	label: string;
+	labelX: number;
+	labelW: number;
+	labelH: number;
+	pad: number;
+	fontSize: number;
+}) {
+	return (
+		<g>
+			<path
+				className="anatomy-callout-line"
+				d={`M${target[0]} ${target[1]}L${labelX + labelW / 2} ${-pad + labelH}`}
+			/>
+			<rect
+				className="anatomy-callout-pill"
+				x={labelX}
+				y={-pad}
+				width={labelW}
+				height={labelH}
+				rx={labelH / 2}
+			/>
+			<text
+				className="anatomy-callout-text"
+				x={labelX + labelW / 2}
+				y={-pad + labelH / 2}
+				fontSize={fontSize}
+				textAnchor="middle"
+				dominantBaseline="central"
+			>
+				{label}
+			</text>
+			<circle
+				className="anatomy-callout-dot"
+				cx={target[0]}
+				cy={target[1]}
+				r={4}
+			/>
+		</g>
+	);
+}
+
+export function CarAnatomy({
+	bodyType,
+	view,
+	highlight,
+	label,
+	halo = false,
+	className,
+	title,
+}: {
+	bodyType?: BodyType | null;
+	view: AnatomyView;
+	highlight: Highlight;
+	label?: string;
+	halo?: boolean;
+	className?: string;
+	title?: string;
+}) {
+	const maskId = useId();
+	const g = anatomyGeometry(bodyType ?? fallbackBody, view);
+	const layout = computeAnatomyLayout(g, highlight, label, halo);
+	const hasArches = g.arches.length > 0;
+	const layerKeys = new Map<string, number>();
+
 	return (
 		<svg
-			viewBox={`${crop.x} ${-pad} ${crop.w} ${g.height + pad}`}
+			viewBox={`${layout.crop.x} ${-layout.pad} ${layout.crop.w} ${g.height + layout.pad}`}
 			className={cn("anatomy block h-auto w-full", className)}
 			role="img"
 			aria-label={title ?? label ?? "Diagrama del vehículo"}
 		>
-			{g.arches.length > 0 && (
-				<defs>
-					<mask id={maskId} maskUnits="userSpaceOnUse">
-						<rect
-							x={0}
-							y={-pad}
-							width={g.width}
-							height={g.height + pad}
-							fill="white"
-						/>
-						{g.arches.map((a) => (
-							<circle
-								key={`${a.cx}-${a.cy}`}
-								cx={a.cx}
-								cy={a.cy}
-								r={a.r}
-								fill="black"
-							/>
-						))}
-					</mask>
-				</defs>
-			)}
-			{g.layers.map((layer, i) => {
-				const hl =
-					layer.shape && hot.has(layer.shape)
-						? "hot"
-						: layer.shape && soft.has(layer.shape)
-							? "soft"
-							: undefined;
+			<ArchMask
+				maskId={maskId}
+				width={g.width}
+				height={g.height}
+				pad={layout.pad}
+				arches={g.arches}
+			/>
+			{g.layers.map((layer) => {
+				const baseKey = `${layer.role}-${layer.shape ?? "base"}-${layer.d}`;
+				const count = (layerKeys.get(baseKey) ?? 0) + 1;
+				layerKeys.set(baseKey, count);
+				const hl = resolveLayerHighlight(layer.shape, layout.hot, layout.soft);
 				const mask =
-					layer.role === "body" && g.arches.length
-						? `url(#${maskId})`
-						: undefined;
-				const path = (
-					<path
-						// biome-ignore lint/suspicious/noArrayIndexKey: las capas son fijas por vista.
-						key={i}
-						d={layer.d}
-						data-role={layer.role}
-						data-hl={hl}
+					layer.role === "body" && hasArches ? `url(#${maskId})` : undefined;
+				return (
+					<AnatomyLayer
+						key={`${baseKey}-${count}`}
+						layer={layer}
+						hl={hl}
 						mask={mask}
 					/>
 				);
-				if (layer.role !== "body") return path;
-				return (
-					// biome-ignore lint/suspicious/noArrayIndexKey: las capas son fijas por vista.
-					<g key={i}>
-						<path d={layer.d} data-role="outline" data-hl={hl} mask={mask} />
-						{path}
-					</g>
-				);
 			})}
 			{halo &&
-				targets.map((t) => (
+				layout.targets.map((t) => (
 					<circle
 						key={`${t[0]}-${t[1]}`}
 						className="anatomy-halo"
 						cx={t[0]}
 						cy={t[1]}
-						r={crop.w * 0.09}
+						r={layout.crop.w * 0.09}
 					/>
 				))}
-			{target && label && (
-				<g>
-					<path
-						className="anatomy-callout-line"
-						d={`M${target[0]} ${target[1]}L${labelX + labelW / 2} ${-pad + labelH}`}
-					/>
-					<rect
-						className="anatomy-callout-pill"
-						x={labelX}
-						y={-pad}
-						width={labelW}
-						height={labelH}
-						rx={labelH / 2}
-					/>
-					<text
-						className="anatomy-callout-text"
-						x={labelX + labelW / 2}
-						y={-pad + labelH / 2}
-						fontSize={fontSize}
-						textAnchor="middle"
-						dominantBaseline="central"
-					>
-						{label}
-					</text>
-					<circle
-						className="anatomy-callout-dot"
-						cx={target[0]}
-						cy={target[1]}
-						r={4}
-					/>
-				</g>
+			{layout.target && label && (
+				<AnatomyCallout
+					target={layout.target}
+					label={label}
+					labelX={layout.labelX}
+					labelW={layout.labelW}
+					labelH={layout.labelH}
+					pad={layout.pad}
+					fontSize={layout.fontSize}
+				/>
 			)}
 		</svg>
 	);
 }
 
 /** La vista donde mejor se ve la pieza: la primera que la muestra. */
-export function bestView(
-	part: PartKey,
-	bodyType?: BodyType | null,
-): AnatomyView {
+function bestView(part: PartKey, bodyType?: BodyType | null): AnatomyView {
 	const info = partCatalog[part];
 	return viewsShowing(bodyType ?? fallbackBody, info.primary)[0] ?? "lateral";
 }

@@ -1,7 +1,8 @@
 import type { VariantProps } from "class-variance-authority";
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 import * as React from "react";
-import { toggleVariants } from "@/components/ui/toggle";
+import { toggleVariants } from "@/components/ui/toggle-variants";
+
 import { cn } from "@/lib/utils";
 
 const ToggleGroupContext = React.createContext<
@@ -25,6 +26,10 @@ function ToggleGroup({
 	VariantProps<typeof toggleVariants> & {
 		spacing?: number;
 	}) {
+	const value = React.useMemo(
+		() => ({ variant, size, spacing }),
+		[variant, size, spacing],
+	);
 	return (
 		<ToggleGroupPrimitive.Root
 			data-slot="toggle-group"
@@ -38,7 +43,7 @@ function ToggleGroup({
 			)}
 			{...props}
 		>
-			<ToggleGroupContext.Provider value={{ variant, size, spacing }}>
+			<ToggleGroupContext.Provider value={value}>
 				{children}
 			</ToggleGroupContext.Provider>
 		</ToggleGroupPrimitive.Root>

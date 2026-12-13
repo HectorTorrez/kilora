@@ -1,3 +1,4 @@
+import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClipboardList, MessageCircle, Plus } from "lucide-react";
@@ -71,11 +72,183 @@ export const Route = createFileRoute("/taller/vehiculos/$vehicleId")({
 
 const ORDERS_PAGE_SIZE = 10;
 
+type S = components["schemas"];
+
+function VehicleHeaderActions({
+	vehicleID,
+	whatsApp,
+	openOrder,
+	canWrite,
+}: {
+	vehicleID: string;
+	whatsApp?: string;
+	openOrder?: S["WorkOrderSummary"];
+	canWrite: boolean;
+}) {
+	return (
+		<>
+			{whatsApp && (
+				<Button asChild variant="outline">
+					<a
+						href={`https://wa.me/${whatsApp}`}
+						target="_blank"
+						rel="noreferrer"
+					>
+						<MessageCircle className="size-4" />
+						WhatsApp
+					</a>
+				</Button>
+			)}
+			{openOrder ? (
+				<Button asChild>
+					<Link
+						to="/taller/ordenes/$orderId"
+						params={{ orderId: openOrder.id }}
+					>
+						<ClipboardList className="size-4" />
+						Ver orden abierta #{openOrder.number}
+					</Link>
+				</Button>
+			) : canWrite ? (
+				<Button asChild>
+					<Link to="/taller/ordenes/nueva" search={{ vehiculo: vehicleID }}>
+						<Plus className="size-4" />
+						Nueva orden
+					</Link>
+				</Button>
+			) : null}
+		</>
+	);
+}
+
+function VehicleStatsStrip({
+	lastOdometerKm,
+	recordsCount,
+	ordersCount,
+	lastActivityAt,
+}: {
+	lastOdometerKm?: number | null;
+	recordsCount: number;
+	ordersCount: number;
+	lastActivityAt: string;
+}) {
+	const items = [
+		["Último kilometraje", km(lastOdometerKm)],
+		["Servicios publicados", number(recordsCount)],
+		["Órdenes en el taller", number(ordersCount)],
+		["Última actividad", shortDate(lastActivityAt)],
+	] as const;
+
+	return (
+		<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-4">
+			{items.map(([label, value]) => (
+				<div key={label} className="bg-card px-4 py-3">
+					<dt className="text-xs text-ink-3">{label}</dt>
+					<dd className="mt-1 font-display text-lg font-bold tabular-nums">
+						{value}
+					</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+function VehicleOrdersCard({ orders }: { orders: S["WorkOrderSummary"][] }) {
+	const [ordersPage, setOrdersPage] = useState(1);
+
+	return (
+		<SectionCard title="Órdenes de este vehículo" bodyClassName="p-0 sm:p-0">
+			{!orders.length ? (
+				<p className="p-6 text-center text-sm text-ink-3">
+					Sin órdenes registradas en este taller.
+				</p>
+			) : (
+				<>
+					<ul className="divide-y">
+						{orders
+							.slice(
+								(ordersPage - 1) * ORDERS_PAGE_SIZE,
+								ordersPage * ORDERS_PAGE_SIZE,
+							)
+							.map((o) => (
+								<li key={o.id}>
+									<Link
+										to="/taller/ordenes/$orderId"
+										params={{ orderId: o.id }}
+										className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
+									>
+										<span className="min-w-12 shrink-0 font-mono text-[13px] font-semibold text-seal tabular-nums">
+											#{o.number}
+										</span>
+										<span
+											title={o.reason}
+											className="min-w-0 flex-1 truncate text-[13px]"
+										>
+											{o.reason}
+										</span>
+										<OrderStatusBadge status={o.status} className="shrink-0" />
+										<span className="hidden w-28 shrink-0 text-right text-xs text-ink-3 sm:block">
+											{shortDate(o.received_at)}
+										</span>
+									</Link>
+								</li>
+							))}
+					</ul>
+					{orders.length > ORDERS_PAGE_SIZE && (
+						<ListPagination
+							page={ordersPage}
+							total={orders.length}
+							pageSize={ORDERS_PAGE_SIZE}
+							onPageChange={setOrdersPage}
+						/>
+					)}
+				</>
+			)}
+		</SectionCard>
+	);
+}
+
+function VehicleCategoryHistoryCard({
+	categoryHistory,
+}: {
+	categoryHistory: ReturnType<typeof lastByCategory>;
+}) {
+	return (
+		<SectionCard
+			title="Último cambio por pieza"
+			description="Según los servicios publicados en el historial."
+			bodyClassName="p-0 sm:p-0"
+		>
+			<ul className="divide-y text-[13px]">
+				{categoryHistory.map(({ category, label, record }) => (
+					<li
+						key={category}
+						className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
+					>
+						<span className="font-medium">{label}</span>
+						{record ? (
+							<span className="shrink-0 text-right font-mono text-xs text-ink-2 tabular-nums">
+								{day(record.performed_on)}
+								{record.odometer_km != null && (
+									<span className="block text-ink-3">
+										{km(record.odometer_km)}
+									</span>
+								)}
+							</span>
+						) : (
+							<span className="shrink-0 text-xs text-ink-3">Sin registro</span>
+						)}
+					</li>
+				))}
+			</ul>
+		</SectionCard>
+	);
+}
+
 function VehiclePage() {
 	const { vehicleId } = Route.useParams();
 	const workshopID = useWorkshopId();
 	const canWrite = useCanWriteWorkshop();
-	const [ordersPage, setOrdersPage] = useState(1);
 	const vehicle = useQuery({
 		...vehicleQuery(workshopID, vehicleId),
 		enabled: !!workshopID,
@@ -89,7 +262,10 @@ function VehiclePage() {
 		enabled: !!workshopID,
 	});
 	const records = history.data?.records ?? [];
-	const categoryHistory = useMemo(() => lastByCategory(records), [records]);
+	const categoryHistory = useMemo(
+		() => lastByCategory(history.data?.records ?? []),
+		[history.data?.records],
+	);
 
 	if (vehicle.isLoading)
 		return (
@@ -148,60 +324,24 @@ function VehiclePage() {
 					</span>
 				}
 				actions={
-					<>
-						{whatsApp && (
-							<Button asChild variant="outline">
-								<a
-									href={`https://wa.me/${whatsApp}`}
-									target="_blank"
-									rel="noreferrer"
-								>
-									<MessageCircle className="size-4" />
-									WhatsApp
-								</a>
-							</Button>
-						)}
-						{openOrder ? (
-							<Button asChild>
-								<Link
-									to="/taller/ordenes/$orderId"
-									params={{ orderId: openOrder.id }}
-								>
-									<ClipboardList className="size-4" />
-									Ver orden abierta #{openOrder.number}
-								</Link>
-							</Button>
-						) : canWrite ? (
-							<Button asChild>
-								<Link to="/taller/ordenes/nueva" search={{ vehiculo: v.id }}>
-									<Plus className="size-4" />
-									Nueva orden
-								</Link>
-							</Button>
-						) : null}
-					</>
+					<VehicleHeaderActions
+						vehicleID={v.id}
+						whatsApp={whatsApp}
+						openOrder={openOrder}
+						canWrite={canWrite}
+					/>
 				}
 			/>
 
-			<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-4">
-				{[
-					["Último kilometraje", km(v.last_odometer_km)],
-					["Servicios publicados", number(records.length)],
-					["Órdenes en el taller", number(vehicleOrders.length)],
-					["Última actividad", shortDate(v.last_activity_at)],
-				].map(([label, value]) => (
-					<div key={label} className="bg-card px-4 py-3">
-						<dt className="text-xs text-ink-3">{label}</dt>
-						<dd className="mt-1 font-display text-lg font-bold tabular-nums">
-							{value}
-						</dd>
-					</div>
-				))}
-			</dl>
+			<VehicleStatsStrip
+				lastOdometerKm={v.last_odometer_km}
+				recordsCount={records.length}
+				ordersCount={vehicleOrders.length}
+				lastActivityAt={v.last_activity_at}
+			/>
 
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
 				<div className="min-w-0 space-y-6">
-					{/* En móvil el cliente va antes del historial, que es largo. */}
 					<div className="lg:hidden">{customerCard}</div>
 					<SectionCard
 						title="Historial del vehículo"
@@ -218,60 +358,7 @@ function VehiclePage() {
 						)}
 					</SectionCard>
 
-					<SectionCard
-						title="Órdenes de este vehículo"
-						bodyClassName="p-0 sm:p-0"
-					>
-						{!vehicleOrders.length ? (
-							<p className="p-6 text-center text-sm text-ink-3">
-								Sin órdenes registradas en este taller.
-							</p>
-						) : (
-							<>
-								<ul className="divide-y">
-									{vehicleOrders
-										.slice(
-											(ordersPage - 1) * ORDERS_PAGE_SIZE,
-											ordersPage * ORDERS_PAGE_SIZE,
-										)
-										.map((o) => (
-											<li key={o.id}>
-												<Link
-													to="/taller/ordenes/$orderId"
-													params={{ orderId: o.id }}
-													className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
-												>
-													<span className="min-w-12 shrink-0 font-mono text-[13px] font-semibold text-seal tabular-nums">
-														#{o.number}
-													</span>
-													<span
-														title={o.reason}
-														className="min-w-0 flex-1 truncate text-[13px]"
-													>
-														{o.reason}
-													</span>
-													<OrderStatusBadge
-														status={o.status}
-														className="shrink-0"
-													/>
-													<span className="hidden w-28 shrink-0 text-right text-xs text-ink-3 sm:block">
-														{shortDate(o.received_at)}
-													</span>
-												</Link>
-											</li>
-										))}
-								</ul>
-								{vehicleOrders.length > ORDERS_PAGE_SIZE && (
-									<ListPagination
-										page={ordersPage}
-										total={vehicleOrders.length}
-										pageSize={ORDERS_PAGE_SIZE}
-										onPageChange={setOrdersPage}
-									/>
-								)}
-							</>
-						)}
-					</SectionCard>
+					<VehicleOrdersCard orders={vehicleOrders} />
 				</div>
 
 				<div className="min-w-0 space-y-6">
@@ -292,36 +379,7 @@ function VehiclePage() {
 						currentKm={v.last_odometer_km}
 					/>
 
-					<SectionCard
-						title="Último cambio por pieza"
-						description="Según los servicios publicados en el historial."
-						bodyClassName="p-0 sm:p-0"
-					>
-						<ul className="divide-y text-[13px]">
-							{categoryHistory.map(({ category, label, record }) => (
-								<li
-									key={category}
-									className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
-								>
-									<span className="font-medium">{label}</span>
-									{record ? (
-										<span className="shrink-0 text-right font-mono text-xs text-ink-2 tabular-nums">
-											{day(record.performed_on)}
-											{record.odometer_km != null && (
-												<span className="block text-ink-3">
-													{km(record.odometer_km)}
-												</span>
-											)}
-										</span>
-									) : (
-										<span className="shrink-0 text-xs text-ink-3">
-											Sin registro
-										</span>
-									)}
-								</li>
-							))}
-						</ul>
-					</SectionCard>
+					<VehicleCategoryHistoryCard categoryHistory={categoryHistory} />
 
 					<OwnerInvitation
 						workshopID={workshopID}

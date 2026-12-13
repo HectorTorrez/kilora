@@ -12,10 +12,8 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { AIQuoteMessage } from "@/components/kilora/ai-quote-message";
-import {
-	CounterQuoteForm,
-	counterQuoteFormValues,
-} from "@/components/kilora/counter-quote-form";
+import { counterQuoteFormValues } from "@/components/kilora/counter-quote";
+import { CounterQuoteForm } from "@/components/kilora/counter-quote-form";
 import { FormError } from "@/components/kilora/form-fields";
 import {
 	QuoteOutcomeBadge,
@@ -76,10 +74,372 @@ export const Route = createFileRoute("/taller/cotizaciones/$quoteId/")({
 	component: QuoteDetailPage,
 });
 
-function vehicleName(quote: components["schemas"]["CounterQuote"]) {
+type CounterQuote = components["schemas"]["CounterQuote"];
+type CounterQuoteItem = CounterQuote["items"][number];
+type QuoteOutcome = Exclude<CounterQuote["outcome"], "pendiente">;
+type KeyedQuoteRow = { item: CounterQuoteItem; key: string };
+
+function vehicleName(quote: CounterQuote) {
 	return [quote.vehicle_make, quote.vehicle_model, quote.vehicle_year]
 		.filter(Boolean)
 		.join(" ");
+}
+
+function keyQuoteRows(rows: CounterQuoteItem[]): KeyedQuoteRow[] {
+	const rowCounts = new Map<string, number>();
+	return rows.map((item) => {
+		const base = `${item.kind}-${item.description}-${item.brand ?? ""}-${item.quantity}-${item.unit_price}`;
+		const count = (rowCounts.get(base) ?? 0) + 1;
+		rowCounts.set(base, count);
+		return { item, key: `${base}-${count}` };
+	});
+}
+
+function itemSubtotal(item: CounterQuoteItem) {
+	return money(
+		formatCents(lineCents(String(item.quantity), String(item.unit_price))),
+	);
+}
+
+function itemKindLabel(kind: CounterQuoteItem["kind"]) {
+	return kind === "repuesto" ? "Repuesto" : "Mano de obra";
+}
+
+function QuoteHeaderActions({
+	quote,
+	workshopID,
+	editable,
+	canWrite,
+	converted,
+	sharePending,
+	onEdit,
+	onShare,
+	onShareMutation,
+	onShared,
+	onConvert,
+}: {
+	quote: CounterQuote;
+	workshopID: string;
+	editable: boolean;
+	canWrite: boolean;
+	converted: boolean;
+	sharePending: boolean;
+	onEdit: () => void;
+	onShare: () => void;
+	onShareMutation: () => Promise<{ url: string; whatsapp_url: string }>;
+	onShared: (link: { url: string; whatsapp_url: string }) => void;
+	onConvert: () => void;
+}) {
+	return (
+		<>
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<Button
+						type="button"
+						variant="outline"
+						size="icon"
+						aria-label="Más acciones"
+					>
+						<MoreHorizontal className="size-4" />
+					</Button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="end">
+					<DropdownMenuItem asChild>
+						<Link
+							to="/taller/cotizaciones/$quoteId/imprimir"
+							params={{ quoteId: quote.id }}
+						>
+							<Printer />
+							Imprimir cotización
+						</Link>
+					</DropdownMenuItem>
+					{editable ? (
+						<DropdownMenuItem onSelect={onEdit}>
+							<Pencil />
+							Editar cotización
+						</DropdownMenuItem>
+					) : null}
+				</DropdownMenuContent>
+			</DropdownMenu>
+			{canWrite ? (
+				<>
+					<Button
+						type="button"
+						variant="outline"
+						loading={sharePending}
+						disabled={sharePending}
+						onClick={onShare}
+					>
+						<MessageCircle className="size-4" />
+						Crear enlace
+					</Button>
+					<AIQuoteMessage
+						generate={async () =>
+							unwrap(
+								await api.POST(
+									"/api/v1/workshops/{workshopID}/quotes/{quoteID}/ai/message",
+									{ params: { path: { workshopID, quoteID: quote.id } } },
+								),
+							)
+						}
+						share={onShareMutation}
+						onShared={onShared}
+					/>
+				</>
+			) : null}
+			{canWrite && quote.outcome !== "rechazo" && !converted ? (
+				<Button type="button" onClick={onConvert}>
+					<ArrowRight className="size-4" />
+					Convertir en orden
+				</Button>
+			) : null}
+		</>
+	);
+}
+
+function QuoteItemsMobileList({ keyedRows }: { keyedRows: KeyedQuoteRow[] }) {
+	return (
+		<ul className="divide-y md:hidden">
+			{keyedRows.map(({ item, key }) => (
+				<li
+					key={key}
+					className="flex items-start justify-between gap-3 px-4 py-3 text-[13px]"
+				>
+					<div className="min-w-0 flex-1">
+						<p className="font-medium wrap-anywhere">
+							{item.description}
+							{item.brand && (
+								<span className="ml-1 font-normal text-ink-3">
+									· {item.brand}
+								</span>
+							)}
+						</p>
+						<p className="mt-0.5 text-xs text-ink-3 tabular-nums">
+							{itemKindLabel(item.kind)} · {number(item.quantity)} ×{" "}
+							{money(item.unit_price)}
+						</p>
+					</div>
+					<span className="shrink-0 font-mono font-semibold tabular-nums">
+						{itemSubtotal(item)}
+					</span>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+type QuoteSortKey = "description" | "kind" | "quantity" | "price" | "subtotal";
+
+function QuoteItemsDesktopTable({
+	keyedRows,
+	sort,
+	onSort,
+}: {
+	keyedRows: KeyedQuoteRow[];
+	sort: ReturnType<typeof useTableSort<CounterQuoteItem, QuoteSortKey>>["sort"];
+	onSort: (key: QuoteSortKey) => void;
+}) {
+	return (
+		<div className="hidden md:block">
+			<Table>
+				<TableHeader>
+					<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+						<SortableHead
+							sortKey="description"
+							sort={sort}
+							onSort={onSort}
+							className="pl-3 sm:pl-5"
+						>
+							Descripción
+						</SortableHead>
+						<SortableHead
+							sortKey="kind"
+							sort={sort}
+							onSort={onSort}
+							className="hidden sm:table-cell"
+						>
+							Tipo
+						</SortableHead>
+						<SortableHead
+							sortKey="quantity"
+							sort={sort}
+							onSort={onSort}
+							className="text-right"
+							align="right"
+						>
+							Cant.
+						</SortableHead>
+						<SortableHead
+							sortKey="price"
+							sort={sort}
+							onSort={onSort}
+							className="text-right"
+							align="right"
+						>
+							Precio unit.
+						</SortableHead>
+						<SortableHead
+							sortKey="subtotal"
+							sort={sort}
+							onSort={onSort}
+							className="pr-3 text-right sm:pr-5"
+							align="right"
+						>
+							Subtotal
+						</SortableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{keyedRows.map(({ item, key }) => (
+						<TableRow key={key} className="hover:bg-transparent">
+							<TableCell className="pl-3 text-[13px] font-medium whitespace-normal wrap-anywhere sm:pl-5">
+								{item.description}
+								{item.brand && (
+									<span className="ml-1 text-ink-3">· {item.brand}</span>
+								)}
+							</TableCell>
+							<TableCell className="hidden text-[13px] text-ink-3 sm:table-cell">
+								{itemKindLabel(item.kind)}
+							</TableCell>
+							<TableCell className="text-right font-mono text-[13px] tabular-nums">
+								{number(item.quantity)}
+							</TableCell>
+							<TableCell className="text-right font-mono text-[13px] tabular-nums">
+								{money(item.unit_price)}
+							</TableCell>
+							<TableCell className="pr-3 text-right font-mono text-[13px] tabular-nums sm:pr-5">
+								{itemSubtotal(item)}
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</div>
+	);
+}
+
+function QuoteSidebar({
+	quote,
+	canWrite,
+	converted,
+	outcomePending,
+	outcomeError,
+	onOutcomeChange,
+}: {
+	quote: CounterQuote;
+	canWrite: boolean;
+	converted: boolean;
+	outcomePending: boolean;
+	outcomeError: unknown;
+	onOutcomeChange: (value: QuoteOutcome) => void;
+}) {
+	return (
+		<div className="min-w-0 space-y-6">
+			<SectionCard title="Cliente y vehículo">
+				<DetailList
+					items={[
+						{ label: "Cliente", value: quote.customer_name },
+						{
+							label: "Teléfono",
+							value: phone(quote.customer_phone),
+							mono: true,
+						},
+						{ label: "Vehículo", value: vehicleName(quote) },
+						{
+							label: "Placa",
+							value: quote.vehicle_plate && (
+								<Plate value={quote.vehicle_plate} />
+							),
+						},
+						{ label: "Sucursal", value: quote.branch_name },
+					]}
+				/>
+			</SectionCard>
+			{canWrite && !converted ? (
+				<SectionCard
+					title="Respuesta del cliente"
+					description="El cliente no firma: dejá constancia de lo que respondió."
+				>
+					<QuoteOutcomePicker
+						value={quote.outcome}
+						pending={outcomePending}
+						onChange={onOutcomeChange}
+					/>
+					<FormError error={outcomeError} className="mt-3" />
+				</SectionCard>
+			) : null}
+		</div>
+	);
+}
+
+function ConvertQuoteDialog({
+	open,
+	onOpenChange,
+	quote,
+	pending,
+	onConfirm,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	quote: CounterQuote;
+	pending: boolean;
+	onConfirm: () => Promise<void>;
+}) {
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Convertir en orden</DialogTitle>
+					<DialogDescription>
+						Se abre una orden en {quote.branch_name} con el motivo «Cotización{" "}
+						{quoteCode(quote.number)}».
+						{quote.vehicle_id
+							? " Usa el vehículo vinculado."
+							: " Se registra un vehículo provisional con estos datos."}
+					</DialogDescription>
+				</DialogHeader>
+				<DialogFooter>
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => onOpenChange(false)}
+					>
+						Cancelar
+					</Button>
+					<Button
+						type="button"
+						loading={pending}
+						disabled={pending}
+						onClick={onConfirm}
+					>
+						Convertir en orden
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+function QuoteConvertedBanner({ quote }: { quote: CounterQuote }) {
+	if (!quote.converted_order_id) return null;
+	return (
+		<Alert>
+			<Check />
+			<AlertDescription>
+				<span>
+					Convertida en la orden{" "}
+					<Link
+						className="font-semibold text-seal underline-offset-2 hover:underline"
+						to="/taller/ordenes/$orderId"
+						params={{ orderId: quote.converted_order_id }}
+					>
+						#{quote.converted_order_number}
+					</Link>
+					.
+				</span>
+			</AlertDescription>
+		</Alert>
+	);
 }
 
 function QuoteDetailPage() {
@@ -128,6 +488,7 @@ function QuoteDetailPage() {
 	const [whatsAppURL, setWhatsAppURL] = useState("");
 	const [shareError, setShareError] = useState<string | null>(null);
 	const canWrite = useCanWriteWorkshop(data?.branch_id);
+
 	if (isLoading) {
 		return (
 			<PageBody>
@@ -150,6 +511,7 @@ function QuoteDetailPage() {
 			</PageBody>
 		);
 	}
+
 	const quote = data;
 	const converted = Boolean(quote.converted_order_id);
 	const editable = canWrite && quote.outcome === "pendiente" && !converted;
@@ -180,13 +542,17 @@ function QuoteDetailPage() {
 		);
 	}
 
+	const handleShared = (link: { url: string; whatsapp_url: string }) => {
+		rememberQuoteShare(quote.id, link.url);
+		setUrl(link.url);
+		setWhatsAppURL(link.whatsapp_url);
+	};
+
 	const shareQuote = async () => {
 		setShareError(null);
 		try {
 			const result = await share.mutateAsync();
-			rememberQuoteShare(quote.id, result.url);
-			setUrl(result.url);
-			setWhatsAppURL(result.whatsapp_url);
+			handleShared(result);
 		} catch (shareFailure) {
 			setShareError(
 				shareFailure instanceof Error
@@ -195,6 +561,20 @@ function QuoteDetailPage() {
 			);
 		}
 	};
+
+	const confirmConvert = async () => {
+		try {
+			const result = await convert.mutateAsync();
+			toast.success("Orden abierta");
+			setConfirm(false);
+			await navigate({
+				to: "/taller/ordenes/$orderId",
+				params: { orderId: result.order_id },
+			});
+		} catch {}
+	};
+
+	const keyedRows = keyQuoteRows(items.rows);
 
 	return (
 		<PageBody>
@@ -207,93 +587,22 @@ function QuoteDetailPage() {
 					quote.valid_until ? `Válida hasta el ${day(quote.valid_until)}` : null
 				}
 				actions={
-					<>
-						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<Button
-									type="button"
-									variant="outline"
-									size="icon"
-									aria-label="Más acciones"
-								>
-									<MoreHorizontal className="size-4" />
-								</Button>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="end">
-								<DropdownMenuItem asChild>
-									<Link
-										to="/taller/cotizaciones/$quoteId/imprimir"
-										params={{ quoteId: quote.id }}
-									>
-										<Printer />
-										Imprimir cotización
-									</Link>
-								</DropdownMenuItem>
-								{editable ? (
-									<DropdownMenuItem onSelect={() => setEditing(true)}>
-										<Pencil />
-										Editar cotización
-									</DropdownMenuItem>
-								) : null}
-							</DropdownMenuContent>
-						</DropdownMenu>
-						{canWrite ? (
-							<>
-								<Button
-									type="button"
-									variant="outline"
-									loading={share.isPending}
-									disabled={share.isPending}
-									onClick={shareQuote}
-								>
-									<MessageCircle className="size-4" />
-									Crear enlace
-								</Button>
-								<AIQuoteMessage
-									generate={async () =>
-										unwrap(
-											await api.POST(
-												"/api/v1/workshops/{workshopID}/quotes/{quoteID}/ai/message",
-												{ params: { path: { workshopID, quoteID: quote.id } } },
-											),
-										)
-									}
-									share={() => share.mutateAsync()}
-									onShared={(link) => {
-										rememberQuoteShare(quote.id, link.url);
-										setUrl(link.url);
-										setWhatsAppURL(link.whatsapp_url);
-									}}
-								/>
-							</>
-						) : null}
-						{canWrite && quote.outcome !== "rechazo" && !converted ? (
-							<Button type="button" onClick={() => setConfirm(true)}>
-								<ArrowRight className="size-4" />
-								Convertir en orden
-							</Button>
-						) : null}
-					</>
+					<QuoteHeaderActions
+						quote={quote}
+						workshopID={workshopID}
+						editable={editable}
+						canWrite={canWrite}
+						converted={converted}
+						sharePending={share.isPending}
+						onEdit={() => setEditing(true)}
+						onShare={shareQuote}
+						onShareMutation={() => share.mutateAsync()}
+						onShared={handleShared}
+						onConvert={() => setConfirm(true)}
+					/>
 				}
 			/>
-			{converted && quote.converted_order_id ? (
-				<Alert>
-					<Check />
-					<AlertDescription>
-						<span>
-							Convertida en la orden{" "}
-							<Link
-								className="font-semibold text-seal underline-offset-2 hover:underline"
-								to="/taller/ordenes/$orderId"
-								params={{ orderId: quote.converted_order_id }}
-							>
-								#{quote.converted_order_number}
-							</Link>
-							.
-						</span>
-					</AlertDescription>
-				</Alert>
-			) : null}
+			<QuoteConvertedBanner quote={quote} />
 			<FormError error={shareError} />
 			{url ? (
 				<div className="space-y-3">
@@ -312,123 +621,12 @@ function QuoteDetailPage() {
 					title="Repuestos y mano de obra"
 					bodyClassName="p-0 sm:p-0"
 				>
-					<ul className="divide-y md:hidden">
-						{items.rows.map((item, index) => (
-							<li
-								// biome-ignore lint/suspicious/noArrayIndexKey: Los ítems no tienen id.
-								key={`${item.description}-${item.brand ?? ""}-${index}`}
-								className="flex items-start justify-between gap-3 px-4 py-3 text-[13px]"
-							>
-								<div className="min-w-0 flex-1">
-									<p className="font-medium wrap-anywhere">
-										{item.description}
-										{item.brand && (
-											<span className="ml-1 font-normal text-ink-3">
-												· {item.brand}
-											</span>
-										)}
-									</p>
-									<p className="mt-0.5 text-xs text-ink-3 tabular-nums">
-										{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"} ·{" "}
-										{number(item.quantity)} × {money(item.unit_price)}
-									</p>
-								</div>
-								<span className="shrink-0 font-mono font-semibold tabular-nums">
-									{money(
-										formatCents(
-											lineCents(String(item.quantity), String(item.unit_price)),
-										),
-									)}
-								</span>
-							</li>
-						))}
-					</ul>
-					<div className="hidden md:block">
-						<Table>
-							<TableHeader>
-								<TableRow className="bg-secondary/40 hover:bg-secondary/40">
-									<SortableHead
-										sortKey="description"
-										sort={items.sort}
-										onSort={items.toggle}
-										className="pl-3 sm:pl-5"
-									>
-										Descripción
-									</SortableHead>
-									<SortableHead
-										sortKey="kind"
-										sort={items.sort}
-										onSort={items.toggle}
-										className="hidden sm:table-cell"
-									>
-										Tipo
-									</SortableHead>
-									<SortableHead
-										sortKey="quantity"
-										sort={items.sort}
-										onSort={items.toggle}
-										className="text-right"
-										align="right"
-									>
-										Cant.
-									</SortableHead>
-									<SortableHead
-										sortKey="price"
-										sort={items.sort}
-										onSort={items.toggle}
-										className="text-right"
-										align="right"
-									>
-										Precio unit.
-									</SortableHead>
-									<SortableHead
-										sortKey="subtotal"
-										sort={items.sort}
-										onSort={items.toggle}
-										className="pr-3 text-right sm:pr-5"
-										align="right"
-									>
-										Subtotal
-									</SortableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{items.rows.map((item, index) => (
-									<TableRow
-										// biome-ignore lint/suspicious/noArrayIndexKey: Los ítems no tienen id.
-										key={`${item.description}-${item.brand ?? ""}-${index}`}
-										className="hover:bg-transparent"
-									>
-										<TableCell className="pl-3 text-[13px] font-medium whitespace-normal wrap-anywhere sm:pl-5">
-											{item.description}
-											{item.brand && (
-												<span className="ml-1 text-ink-3">· {item.brand}</span>
-											)}
-										</TableCell>
-										<TableCell className="hidden text-[13px] text-ink-3 sm:table-cell">
-											{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"}
-										</TableCell>
-										<TableCell className="text-right font-mono text-[13px] tabular-nums">
-											{number(item.quantity)}
-										</TableCell>
-										<TableCell className="text-right font-mono text-[13px] tabular-nums">
-											{money(item.unit_price)}
-										</TableCell>
-										<TableCell className="pr-3 text-right font-mono text-[13px] tabular-nums sm:pr-5">
-											{money(
-												formatCents(
-													lineCents(
-														String(item.quantity),
-														String(item.unit_price),
-													),
-												),
-											)}
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</div>
+					<QuoteItemsMobileList keyedRows={keyedRows} />
+					<QuoteItemsDesktopTable
+						keyedRows={keyedRows}
+						sort={items.sort}
+						onSort={items.toggle}
+					/>
 					<div className="flex items-baseline justify-between border-t bg-secondary/30 px-4 py-3 sm:px-5">
 						<span className="text-[13px] font-medium text-ink-2">Total</span>
 						<span className="font-display text-xl font-bold tabular-nums">
@@ -444,83 +642,22 @@ function QuoteDetailPage() {
 						</div>
 					) : null}
 				</SectionCard>
-				<div className="min-w-0 space-y-6">
-					<SectionCard title="Cliente y vehículo">
-						<DetailList
-							items={[
-								{ label: "Cliente", value: quote.customer_name },
-								{
-									label: "Teléfono",
-									value: phone(quote.customer_phone),
-									mono: true,
-								},
-								{ label: "Vehículo", value: vehicleName(quote) },
-								{
-									label: "Placa",
-									value: quote.vehicle_plate && (
-										<Plate value={quote.vehicle_plate} />
-									),
-								},
-								{ label: "Sucursal", value: quote.branch_name },
-							]}
-						/>
-					</SectionCard>
-					{canWrite && !converted ? (
-						<SectionCard
-							title="Respuesta del cliente"
-							description="El cliente no firma: dejá constancia de lo que respondió."
-						>
-							<QuoteOutcomePicker
-								value={quote.outcome}
-								pending={outcome.isPending}
-								onChange={(value) => outcome.mutate({ outcome: value })}
-							/>
-							<FormError error={outcome.error} className="mt-3" />
-						</SectionCard>
-					) : null}
-				</div>
+				<QuoteSidebar
+					quote={quote}
+					canWrite={canWrite}
+					converted={converted}
+					outcomePending={outcome.isPending}
+					outcomeError={outcome.error}
+					onOutcomeChange={(value) => outcome.mutate({ outcome: value })}
+				/>
 			</div>
-			<Dialog open={confirm} onOpenChange={setConfirm}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>Convertir en orden</DialogTitle>
-						<DialogDescription>
-							Se abre una orden en {quote.branch_name} con el motivo «Cotización{" "}
-							{quoteCode(quote.number)}».
-							{quote.vehicle_id
-								? " Usa el vehículo vinculado."
-								: " Se registra un vehículo provisional con estos datos."}
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => setConfirm(false)}
-						>
-							Cancelar
-						</Button>
-						<Button
-							type="button"
-							loading={convert.isPending}
-							disabled={convert.isPending}
-							onClick={async () => {
-								try {
-									const result = await convert.mutateAsync();
-									toast.success("Orden abierta");
-									setConfirm(false);
-									await navigate({
-										to: "/taller/ordenes/$orderId",
-										params: { orderId: result.order_id },
-									});
-								} catch {}
-							}}
-						>
-							Convertir en orden
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<ConvertQuoteDialog
+				open={confirm}
+				onOpenChange={setConfirm}
+				quote={quote}
+				pending={convert.isPending}
+				onConfirm={confirmConvert}
+			/>
 		</PageBody>
 	);
 }

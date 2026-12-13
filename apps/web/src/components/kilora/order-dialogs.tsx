@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { orderActions } from "@/features/taller/orders";
+import { applyFormError } from "@/lib/form-errors";
 import { isPartKey, partCatalog } from "@/lib/part-catalog";
 import { queryKeys } from "@/lib/query-keys";
 import { FormDialog } from "./form-dialog";
 import {
-	applyFormError,
 	FormActions,
 	NumberField,
 	RequiredLegend,

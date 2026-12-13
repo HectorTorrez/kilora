@@ -73,7 +73,7 @@ function presets(): { label: string; range: Required<DateRange> }[] {
 	];
 }
 
-export function describeRange({ from, to }: DateRange) {
+function describeRange({ from, to }: DateRange) {
 	if (from && to)
 		return from === to ? label(from) : `${label(from)} – ${label(to)}`;
 	if (from) return `Desde ${label(from)}`;
@@ -81,7 +81,123 @@ export function describeRange({ from, to }: DateRange) {
 	return "";
 }
 
-/** Filtro por rango de fechas para una columna de la tabla. */
+function describeDraft(draft?: PickerRange) {
+	if (!draft?.from) return "Elegí la fecha inicial y la final";
+	if (!draft.to) return "Elegí la fecha final";
+	return describeRange({ from: toISO(draft.from), to: toISO(draft.to) });
+}
+
+function defaultCalendarMonth(
+	twoMonths: boolean,
+	selected: PickerRange | undefined,
+	today: Date,
+) {
+	const anchor = selected?.from ?? today;
+	return twoMonths ? subMonths(anchor, 1) : anchor;
+}
+
+function DateRangeTrigger({
+	title,
+	value,
+	active,
+}: {
+	title: string;
+	value: DateRange;
+	active: boolean;
+}) {
+	return (
+		<Button
+			variant="outline"
+			className={cn(
+				"h-10 gap-2 font-normal",
+				!active && "border-dashed text-ink-2",
+			)}
+		>
+			<CalendarDays className="size-4" />
+			<span className="font-medium">{title}</span>
+			{active && (
+				<>
+					<span className="h-4 w-px bg-border" aria-hidden="true" />
+					<span className="rounded bg-seal-soft px-1.5 text-xs font-semibold text-seal">
+						{describeRange(value)}
+					</span>
+				</>
+			)}
+		</Button>
+	);
+}
+
+function DateRangePresets({
+	options,
+	value,
+	onApply,
+}: {
+	options: { label: string; range: Required<DateRange> }[];
+	value: DateRange;
+	onApply: (range: DateRange) => void;
+}) {
+	return (
+		<ul className="flex flex-wrap gap-1.5 border-b p-2.5 md:flex-col md:flex-nowrap md:gap-1 md:border-r md:border-b-0 md:p-2">
+			{options.map((preset) => {
+				const on =
+					value.from === preset.range.from && value.to === preset.range.to;
+				return (
+					<li key={preset.label}>
+						<button
+							type="button"
+							aria-pressed={on}
+							onClick={() => onApply(preset.range)}
+							className={cn(
+								"rounded-md bg-secondary/70 px-2 py-1 text-left text-xs whitespace-nowrap transition-colors hover:bg-accent md:w-full md:rounded-sm md:bg-transparent md:px-2.5 md:py-1.5 md:text-sm",
+								on && "bg-seal-soft font-medium text-seal md:bg-seal-soft",
+							)}
+						>
+							{preset.label}
+						</button>
+					</li>
+				);
+			})}
+		</ul>
+	);
+}
+
+function DateRangeFooter({
+	draft,
+	active,
+	onApply,
+}: {
+	draft: PickerRange | undefined;
+	active: boolean;
+	onApply: (range: DateRange) => void;
+}) {
+	const applyDraft = () => {
+		if (!draft?.from) return;
+		onApply({
+			from: toISO(draft.from),
+			to: toISO(draft.to ?? draft.from),
+		});
+	};
+
+	return (
+		<div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2">
+			<p className="text-xs text-ink-3">{describeDraft(draft)}</p>
+			<div className="flex shrink-0 gap-2">
+				{draft?.from && (
+					<Button size="sm" onClick={applyDraft}>
+						Aplicar
+					</Button>
+				)}
+				{active && (
+					<Button size="sm" variant="ghost" onClick={() => onApply({})}>
+						<X className="size-3.5" />
+						Quitar
+					</Button>
+				)}
+			</div>
+		</div>
+	);
+}
+
 export function DateRangeFilter({
 	label: title,
 	value,
@@ -108,9 +224,17 @@ export function DateRangeFilter({
 		onChange(range);
 		setOpen(false);
 	};
-	const selected: PickerRange | undefined =
-		draft ??
-		(active ? { from: toDate(value.from), to: toDate(value.to) } : undefined);
+	const committedRange = active
+		? { from: toDate(value.from), to: toDate(value.to) }
+		: undefined;
+	const selected: PickerRange | undefined = draft ?? committedRange;
+
+	const handleSelect = (range: PickerRange | undefined) => {
+		setDraft(range);
+		if (range?.from && range.to && draft?.from) {
+			apply({ from: toISO(range.from), to: toISO(range.to) });
+		}
+	};
 
 	return (
 		<Popover
@@ -121,24 +245,7 @@ export function DateRangeFilter({
 			}}
 		>
 			<PopoverTrigger asChild>
-				<Button
-					variant="outline"
-					className={cn(
-						"h-10 gap-2 font-normal",
-						!active && "border-dashed text-ink-2",
-					)}
-				>
-					<CalendarDays className="size-4" />
-					<span className="font-medium">{title}</span>
-					{active && (
-						<>
-							<span className="h-4 w-px bg-border" aria-hidden="true" />
-							<span className="rounded bg-seal-soft px-1.5 text-xs font-semibold text-seal">
-								{describeRange(value)}
-							</span>
-						</>
-					)}
-				</Button>
+				<DateRangeTrigger title={title} value={value} active={active} />
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
@@ -146,83 +253,21 @@ export function DateRangeFilter({
 				className="max-h-(--radix-popover-content-available-height) w-[min(calc(100vw-1rem),20rem)] max-w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto p-0 md:w-auto"
 			>
 				<div className="flex flex-col md:flex-row">
-					<ul className="flex flex-wrap gap-1.5 border-b p-2.5 md:flex-col md:flex-nowrap md:gap-1 md:border-r md:border-b-0 md:p-2">
-						{options.map((preset) => {
-							const on =
-								value.from === preset.range.from &&
-								value.to === preset.range.to;
-							return (
-								<li key={preset.label}>
-									<button
-										type="button"
-										aria-pressed={on}
-										onClick={() => apply(preset.range)}
-										className={cn(
-											"rounded-md bg-secondary/70 px-2 py-1 text-left text-xs whitespace-nowrap transition-colors hover:bg-accent md:w-full md:rounded-sm md:bg-transparent md:px-2.5 md:py-1.5 md:text-sm",
-											on &&
-												"bg-seal-soft font-medium text-seal md:bg-seal-soft",
-										)}
-									>
-										{preset.label}
-									</button>
-								</li>
-							);
-						})}
-					</ul>
+					<DateRangePresets options={options} value={value} onApply={apply} />
 					<div className="min-w-0">
 						<Calendar
 							key={twoMonths ? "two" : "one"}
 							mode="range"
 							locale={es}
 							numberOfMonths={twoMonths ? 2 : 1}
-							defaultMonth={
-								twoMonths
-									? subMonths(selected?.from ?? today, 1)
-									: (selected?.from ?? today)
-							}
+							defaultMonth={defaultCalendarMonth(twoMonths, selected, today)}
 							disabled={{ after: today }}
 							endMonth={today}
 							selected={selected}
 							className="w-full md:w-fit"
-							onSelect={(range) => {
-								setDraft(range);
-								if (range?.from && range.to && draft?.from)
-									apply({ from: toISO(range.from), to: toISO(range.to) });
-							}}
+							onSelect={handleSelect}
 						/>
-						<div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2">
-							<p className="text-xs text-ink-3">
-								{draft?.from && !draft.to
-									? "Elegí la fecha final"
-									: draft?.from
-										? describeRange({
-												from: toISO(draft.from),
-												to: draft.to && toISO(draft.to),
-											})
-										: "Elegí la fecha inicial y la final"}
-							</p>
-							<div className="flex shrink-0 gap-2">
-								{draft?.from && (
-									<Button
-										size="sm"
-										onClick={() =>
-											apply({
-												from: toISO(draft.from as Date),
-												to: toISO(draft.to ?? (draft.from as Date)),
-											})
-										}
-									>
-										Aplicar
-									</Button>
-								)}
-								{active && (
-									<Button size="sm" variant="ghost" onClick={() => apply({})}>
-										<X className="size-3.5" />
-										Quitar
-									</Button>
-								)}
-							</div>
-						</div>
+						<DateRangeFooter draft={draft} active={active} onApply={apply} />
 					</div>
 				</div>
 			</PopoverContent>

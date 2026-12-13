@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 import { RadioGroup } from "radix-ui";
 import { type ReactNode, useRef, useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
+
 import { contactHref, HAS_CONTACT_WHATSAPP, WORKSHOP_FAQS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { usePreviewSwapMotion } from "./use-landing-motion";

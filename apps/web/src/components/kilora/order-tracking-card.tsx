@@ -16,6 +16,7 @@ import {
 	trackingActions,
 } from "@/features/taller/order-tracking";
 import { useTallerContext } from "@/features/taller/session";
+import { applyFormError } from "@/lib/form-errors";
 import {
 	trackingDate,
 	trackingDateInput,
@@ -23,7 +24,6 @@ import {
 } from "@/lib/order-tracking";
 import { FormDialog } from "./form-dialog";
 import {
-	applyFormError,
 	FormActions,
 	RootError,
 	SubmitButton,

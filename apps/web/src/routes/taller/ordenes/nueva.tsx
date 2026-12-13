@@ -8,7 +8,6 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
-	applyFormError,
 	FormError,
 	NumberField,
 	RootError,
@@ -44,6 +43,7 @@ import {
 	useWorkshopId,
 } from "@/features/taller/session";
 import { vehicleQuery, vehiclesPageQuery } from "@/features/taller/vehicles";
+import { applyFormError } from "@/lib/form-errors";
 import { km as formatKm } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
@@ -91,6 +91,301 @@ const receptionSchema = z.object({
 	notes: optionalText,
 });
 
+type Vehicle = components["schemas"]["Vehicle"];
+type BranchOption = { branch_id: string; branch_name: string };
+
+function VehiclePickerCard({
+	chosen,
+	search,
+	onSearchChange,
+	matches,
+	isLoading,
+	error,
+	onSelect,
+	onClear,
+	onCreateClick,
+}: {
+	chosen?: Vehicle;
+	search: string;
+	onSearchChange: (value: string) => void;
+	matches: Vehicle[];
+	isLoading: boolean;
+	error: Error | null;
+	onSelect: (vehicle: Vehicle) => void;
+	onClear: () => void;
+	onCreateClick: () => void;
+}) {
+	return (
+		<SectionCard
+			title={
+				<StepTitle n={1} done={!!chosen}>
+					Vehículo
+				</StepTitle>
+			}
+			actions={
+				!chosen && (
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						onClick={onCreateClick}
+					>
+						<Plus className="size-4" />
+						Registrar vehículo
+					</Button>
+				)
+			}
+		>
+			{chosen ? (
+				<div className="flex items-center gap-3 rounded-md border border-seal/30 bg-seal-soft/50 p-3">
+					<Plate value={chosen.plate} />
+					<div className="min-w-0 flex-1">
+						<p className="truncate text-[13.5px] font-semibold">
+							{chosen.make} {chosen.model} {chosen.year ?? ""}
+						</p>
+						<p className="truncate text-xs text-ink-3">
+							{chosen.customer?.full_name || "Sin cliente"} · último km{" "}
+							{formatKm(chosen.last_odometer_km)}
+						</p>
+					</div>
+					<Button type="button" variant="ghost" size="sm" onClick={onClear}>
+						Cambiar
+					</Button>
+				</div>
+			) : (
+				<div className="space-y-3">
+					<SearchInput
+						containerClassName=""
+						autoFocus
+						aria-label="Buscar vehículo"
+						placeholder="Buscar por placa, marca o cliente"
+						value={search}
+						onChange={(e) => onSearchChange(e.target.value)}
+					/>
+					{error ? (
+						<FormError error={error} />
+					) : isLoading ? (
+						<Skeleton className="h-24" />
+					) : matches.length ? (
+						<ul className="grid gap-2 sm:grid-cols-2">
+							{matches.map((v) => (
+								<li key={v.id}>
+									<button
+										type="button"
+										onClick={() => onSelect(v)}
+										className="pressable flex w-full items-center gap-3 rounded-md border bg-background/50 p-2.5 text-left hover:border-seal/40 hover:bg-seal-soft/40"
+									>
+										<Plate value={v.plate} />
+										<span className="min-w-0 flex-1">
+											<span className="block truncate text-[13px] font-medium">
+												{v.make} {v.model}
+											</span>
+											<span className="block truncate text-xs text-ink-3">
+												{v.customer?.full_name || "Sin cliente"}
+											</span>
+										</span>
+									</button>
+								</li>
+							))}
+						</ul>
+					) : (
+						<div className="rounded-md border border-dashed p-5 text-center text-sm text-ink-3">
+							No encontramos ese vehículo.{" "}
+							<button
+								type="button"
+								className="font-semibold text-seal hover:underline"
+								onClick={onCreateClick}
+							>
+								Registrarlo ahora
+							</button>
+						</div>
+					)}
+				</div>
+			)}
+		</SectionCard>
+	);
+}
+
+function ReceptionFormCard({
+	reason,
+	onPickReason,
+	lastKm,
+	kmBelow,
+	branches,
+}: {
+	reason: string;
+	onPickReason: (value: string) => void;
+	lastKm?: number | null;
+	kmBelow: boolean;
+	branches: BranchOption[];
+}) {
+	return (
+		<SectionCard
+			title={
+				<StepTitle n={2} done={!!reason}>
+					Recepción
+				</StepTitle>
+			}
+		>
+			<div className="grid gap-5">
+				<div className="grid gap-2">
+					<TextField
+						name="reason"
+						label="Motivo de ingreso"
+						required
+						placeholder="¿Qué reporta el cliente?"
+					/>
+					<div className="flex flex-wrap gap-1.5">
+						{reasons.map((r) => (
+							<button
+								key={r}
+								type="button"
+								onClick={() => onPickReason(r)}
+								className={cn(
+									"rounded-full border px-2.5 py-1 text-xs text-ink-2 hover:border-seal/40 hover:text-seal",
+									reason === r && "border-seal bg-seal-soft text-seal",
+								)}
+							>
+								{r}
+							</button>
+						))}
+					</div>
+				</div>
+				<div className="grid gap-5 sm:grid-cols-2">
+					<NumberField
+						name="km"
+						label="Kilometraje actual"
+						suffix="km"
+						optional
+						min="0"
+						placeholder={lastKm != null ? String(lastKm) : "Ej. 85000"}
+						description={
+							lastKm != null ? (
+								<span className={kmBelow ? "font-medium text-warn" : undefined}>
+									{kmBelow
+										? `Es menor que la última lectura (${formatKm(lastKm)}).`
+										: `Última lectura: ${formatKm(lastKm)}`}
+								</span>
+							) : undefined
+						}
+					/>
+					<SelectField
+						name="branch"
+						label="Sucursal"
+						required
+						options={branches.map((b) => ({
+							value: b.branch_id,
+							label: b.branch_name,
+						}))}
+					/>
+				</div>
+				<TextareaField
+					name="notes"
+					label={
+						<span className="inline-flex items-center gap-1.5">
+							<Lock className="size-3.5 text-ink-3" aria-hidden="true" />
+							Notas internas
+						</span>
+					}
+					optional
+					placeholder="Ej. El cliente pide que lo llamen antes de cambiar piezas"
+					description="Solo las ve tu taller. Nunca se muestran al propietario ni a otros talleres."
+				/>
+				<RootError />
+			</div>
+		</SectionCard>
+	);
+}
+
+function OrderSummaryAside({
+	chosen,
+	reason,
+	km,
+	branchName,
+	isPending,
+}: {
+	chosen?: Vehicle;
+	reason: string;
+	km: string;
+	branchName?: string;
+	isPending: boolean;
+}) {
+	return (
+		<aside className="lg:sticky lg:top-6">
+			<SectionCard title="Resumen">
+				<DetailList
+					items={[
+						{
+							label: "Vehículo",
+							value: chosen && <Plate value={chosen.plate} />,
+							empty: "Sin elegir",
+						},
+						{ label: "Motivo", value: reason },
+						{
+							label: "Kilometraje",
+							value: km && formatKm(km),
+							mono: true,
+						},
+						{
+							label: "Sucursal",
+							value: branchName,
+						},
+					]}
+				/>
+				<Button
+					type="submit"
+					form="new-order"
+					className="mt-5 w-full"
+					loading={isPending}
+					disabled={!chosen || !reason || isPending}
+				>
+					{isPending ? "Registrando…" : "Registrar orden"}
+				</Button>
+				<p className="mt-2 text-center text-[11.5px] text-ink-3">
+					La orden queda en estado Recibido.
+				</p>
+			</SectionCard>
+		</aside>
+	);
+}
+
+function MobileSubmitBar({
+	chosen,
+	reason,
+	isPending,
+}: {
+	chosen?: Vehicle;
+	reason: string;
+	isPending: boolean;
+}) {
+	return (
+		<div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 border-t bg-card/95 px-4 py-2.5 backdrop-blur lg:hidden print:hidden">
+			<div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+				<div className="min-w-0">
+					<p className="truncate text-xs font-medium">
+						{chosen
+							? `${chosen.plate || "Sin placa"} · ${chosen.make} ${chosen.model}`
+							: "Elegí un vehículo"}
+					</p>
+					<p className="truncate text-[11px] text-ink-3">
+						{reason || "Ingresá el motivo"}
+					</p>
+				</div>
+				<Button
+					type="submit"
+					form="new-order"
+					size="sm"
+					className="shrink-0"
+					loading={isPending}
+					disabled={!chosen || !reason || isPending}
+				>
+					{isPending ? "Registrando…" : "Registrar orden"}
+				</Button>
+			</div>
+		</div>
+	);
+}
+
 function NewOrderPage() {
 	const workshopID = useWorkshopId();
 	const { vehiculo } = Route.useSearch();
@@ -102,9 +397,7 @@ function NewOrderPage() {
 	const [search, setSearch] = useState("");
 	const debouncedSearch = useDebouncedValue(search, 220);
 	const [vehicle, setVehicle] = useState(vehiculo ?? "");
-	const [picked, setPicked] = useState<
-		components["schemas"]["Vehicle"] | undefined
-	>(undefined);
+	const [picked, setPicked] = useState<Vehicle | undefined>(undefined);
 	const [creating, setCreating] = useState(false);
 	const form = useForm({
 		mode: "onChange",
@@ -138,6 +431,10 @@ function NewOrderPage() {
 			: (matches.find((v) => v.id === vehicle) ?? selectedVehicleQuery.data);
 	const lastKm = chosen?.last_odometer_km;
 	const kmBelow = km !== "" && lastKm != null && Number(km) < lastKm;
+	const branchName = branches.find(
+		(b) => b.branch_id === branchID,
+	)?.branch_name;
+
 	const submit = form.handleSubmit(async (values) => {
 		if (!chosen) {
 			form.setError("root", { message: "Elegí un vehículo del taller" });
@@ -155,8 +452,8 @@ function NewOrderPage() {
 				to: "/taller/ordenes/$orderId",
 				params: { orderId: order.id },
 			});
-		} catch (error) {
-			applyFormError(form, error);
+		} catch (submitError) {
+			applyFormError(form, submitError);
 		}
 	});
 
@@ -170,193 +467,35 @@ function NewOrderPage() {
 
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 				<div className="min-w-0 space-y-6">
-					<SectionCard
-						title={
-							<StepTitle n={1} done={!!chosen}>
-								Vehículo
-							</StepTitle>
-						}
-						actions={
-							!chosen && (
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									onClick={() => setCreating(true)}
-								>
-									<Plus className="size-4" />
-									Registrar vehículo
-								</Button>
-							)
-						}
-					>
-						{chosen ? (
-							<div className="flex items-center gap-3 rounded-md border border-seal/30 bg-seal-soft/50 p-3">
-								<Plate value={chosen.plate} />
-								<div className="min-w-0 flex-1">
-									<p className="truncate text-[13.5px] font-semibold">
-										{chosen.make} {chosen.model} {chosen.year ?? ""}
-									</p>
-									<p className="truncate text-xs text-ink-3">
-										{chosen.customer?.full_name || "Sin cliente"} · último km{" "}
-										{formatKm(chosen.last_odometer_km)}
-									</p>
-								</div>
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									onClick={() => {
-										setVehicle("");
-										setPicked(undefined);
-									}}
-								>
-									Cambiar
-								</Button>
-							</div>
-						) : (
-							<div className="space-y-3">
-								<SearchInput
-									containerClassName=""
-									autoFocus
-									aria-label="Buscar vehículo"
-									placeholder="Buscar por placa, marca o cliente"
-									value={search}
-									onChange={(e) => setSearch(e.target.value)}
-								/>
-								{error ? (
-									<FormError error={error} />
-								) : isLoading ? (
-									<Skeleton className="h-24" />
-								) : matches.length ? (
-									<ul className="grid gap-2 sm:grid-cols-2">
-										{matches.map((v) => (
-											<li key={v.id}>
-												<button
-													type="button"
-													onClick={() => {
-														setVehicle(v.id);
-														setPicked(v);
-													}}
-													className="pressable flex w-full items-center gap-3 rounded-md border bg-background/50 p-2.5 text-left hover:border-seal/40 hover:bg-seal-soft/40"
-												>
-													<Plate value={v.plate} />
-													<span className="min-w-0 flex-1">
-														<span className="block truncate text-[13px] font-medium">
-															{v.make} {v.model}
-														</span>
-														<span className="block truncate text-xs text-ink-3">
-															{v.customer?.full_name || "Sin cliente"}
-														</span>
-													</span>
-												</button>
-											</li>
-										))}
-									</ul>
-								) : (
-									<div className="rounded-md border border-dashed p-5 text-center text-sm text-ink-3">
-										No encontramos ese vehículo.{" "}
-										<button
-											type="button"
-											className="font-semibold text-seal hover:underline"
-											onClick={() => setCreating(true)}
-										>
-											Registrarlo ahora
-										</button>
-									</div>
-								)}
-							</div>
-						)}
-					</SectionCard>
+					<VehiclePickerCard
+						chosen={chosen}
+						search={search}
+						onSearchChange={setSearch}
+						matches={matches}
+						isLoading={isLoading}
+						error={error}
+						onSelect={(v) => {
+							setVehicle(v.id);
+							setPicked(v);
+						}}
+						onClear={() => {
+							setVehicle("");
+							setPicked(undefined);
+						}}
+						onCreateClick={() => setCreating(true)}
+					/>
 
 					<Form {...form}>
 						<form id="new-order" onSubmit={submit} noValidate>
-							<SectionCard
-								title={
-									<StepTitle n={2} done={!!reason}>
-										Recepción
-									</StepTitle>
+							<ReceptionFormCard
+								reason={reason}
+								onPickReason={(r) =>
+									form.setValue("reason", r, { shouldValidate: true })
 								}
-							>
-								<div className="grid gap-5">
-									<div className="grid gap-2">
-										<TextField
-											name="reason"
-											label="Motivo de ingreso"
-											required
-											placeholder="¿Qué reporta el cliente?"
-										/>
-										<div className="flex flex-wrap gap-1.5">
-											{reasons.map((r) => (
-												<button
-													key={r}
-													type="button"
-													onClick={() =>
-														form.setValue("reason", r, { shouldValidate: true })
-													}
-													className={cn(
-														"rounded-full border px-2.5 py-1 text-xs text-ink-2 hover:border-seal/40 hover:text-seal",
-														reason === r &&
-															"border-seal bg-seal-soft text-seal",
-													)}
-												>
-													{r}
-												</button>
-											))}
-										</div>
-									</div>
-									<div className="grid gap-5 sm:grid-cols-2">
-										<NumberField
-											name="km"
-											label="Kilometraje actual"
-											suffix="km"
-											optional
-											min="0"
-											placeholder={
-												lastKm != null ? String(lastKm) : "Ej. 85000"
-											}
-											description={
-												lastKm != null ? (
-													<span
-														className={
-															kmBelow ? "font-medium text-warn" : undefined
-														}
-													>
-														{kmBelow
-															? `Es menor que la última lectura (${formatKm(lastKm)}).`
-															: `Última lectura: ${formatKm(lastKm)}`}
-													</span>
-												) : undefined
-											}
-										/>
-										<SelectField
-											name="branch"
-											label="Sucursal"
-											required
-											options={branches.map((b) => ({
-												value: b.branch_id,
-												label: b.branch_name,
-											}))}
-										/>
-									</div>
-									<TextareaField
-										name="notes"
-										label={
-											<span className="inline-flex items-center gap-1.5">
-												<Lock
-													className="size-3.5 text-ink-3"
-													aria-hidden="true"
-												/>
-												Notas internas
-											</span>
-										}
-										optional
-										placeholder="Ej. El cliente pide que lo llamen antes de cambiar piezas"
-										description="Solo las ve tu taller. Nunca se muestran al propietario ni a otros talleres."
-									/>
-									<RootError />
-								</div>
-							</SectionCard>
+								lastKm={lastKm}
+								kmBelow={kmBelow}
+								branches={branches}
+							/>
 						</form>
 					</Form>
 				</div>
@@ -378,68 +517,20 @@ function NewOrderPage() {
 					/>
 				</FormDialog>
 
-				<aside className="lg:sticky lg:top-6">
-					<SectionCard title="Resumen">
-						<DetailList
-							items={[
-								{
-									label: "Vehículo",
-									value: chosen && <Plate value={chosen.plate} />,
-									empty: "Sin elegir",
-								},
-								{ label: "Motivo", value: reason },
-								{
-									label: "Kilometraje",
-									value: km && formatKm(km),
-									mono: true,
-								},
-								{
-									label: "Sucursal",
-									value: branches.find((b) => b.branch_id === branchID)
-										?.branch_name,
-								},
-							]}
-						/>
-						<Button
-							type="submit"
-							form="new-order"
-							className="mt-5 w-full"
-							loading={create.isPending}
-							disabled={!chosen || !reason || create.isPending}
-						>
-							{create.isPending ? "Registrando…" : "Registrar orden"}
-						</Button>
-						<p className="mt-2 text-center text-[11.5px] text-ink-3">
-							La orden queda en estado Recibido.
-						</p>
-					</SectionCard>
-				</aside>
+				<OrderSummaryAside
+					chosen={chosen}
+					reason={reason}
+					km={km}
+					branchName={branchName}
+					isPending={create.isPending}
+				/>
 			</div>
 
-			<div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 border-t bg-card/95 px-4 py-2.5 backdrop-blur lg:hidden print:hidden">
-				<div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-					<div className="min-w-0">
-						<p className="truncate text-xs font-medium">
-							{chosen
-								? `${chosen.plate || "Sin placa"} · ${chosen.make} ${chosen.model}`
-								: "Elegí un vehículo"}
-						</p>
-						<p className="truncate text-[11px] text-ink-3">
-							{reason || "Ingresá el motivo"}
-						</p>
-					</div>
-					<Button
-						type="submit"
-						form="new-order"
-						size="sm"
-						className="shrink-0"
-						loading={create.isPending}
-						disabled={!chosen || !reason || create.isPending}
-					>
-						{create.isPending ? "Registrando…" : "Registrar orden"}
-					</Button>
-				</div>
-			</div>
+			<MobileSubmitBar
+				chosen={chosen}
+				reason={reason}
+				isPending={create.isPending}
+			/>
 		</PageBody>
 	);
 }

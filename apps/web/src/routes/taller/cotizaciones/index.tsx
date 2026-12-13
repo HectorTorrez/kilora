@@ -10,10 +10,8 @@ import {
 import { ClearFilters, FacetFilter } from "@/components/kilora/facet-filter";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { QueryContent } from "@/components/kilora/query-content";
-import {
-	outcomeDot,
-	QuoteOutcomeBadge,
-} from "@/components/kilora/quote-outcome";
+import { QuoteOutcomeBadge } from "@/components/kilora/quote-outcome";
+import { outcomeDot } from "@/components/kilora/quote-outcomes";
 import { SortableHead, useTableSort } from "@/components/kilora/sortable-table";
 import {
 	EmptyState,
@@ -107,6 +105,297 @@ function vehicleName(row: Row) {
 		.join(" ");
 }
 
+type QuoteSortKey =
+	| "number"
+	| "customer"
+	| "vehicle"
+	| "status"
+	| "total"
+	| "created";
+
+function buildOutcomeOptions(counts: Record<string, number> | undefined) {
+	return outcomeValues.map((value) => ({
+		value,
+		label: quoteOutcomeLabels[value],
+		dot: outcomeDot(value),
+		count: counts?.[value] ?? 0,
+	}));
+}
+
+function QuoteOutcomeTabs({
+	outcomes,
+	counts,
+	totalCounts,
+	onChange,
+}: {
+	outcomes: Outcome[];
+	counts: Record<string, number> | undefined;
+	totalCounts: number | undefined;
+	onChange: (values: Outcome[]) => void;
+}) {
+	return (
+		<div
+			role="tablist"
+			aria-label="Filtrar cotizaciones por estado"
+			className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
+		>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={outcomes.length === 0}
+				onClick={() => onChange([])}
+				className={cn(
+					"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+					outcomes.length === 0
+						? "border-seal bg-seal-soft text-seal"
+						: "bg-card text-ink-2 hover:bg-secondary",
+				)}
+			>
+				Todas
+				{totalCounts !== undefined && (
+					<span className="font-mono text-[11px] opacity-80 tabular-nums">
+						{number(totalCounts)}
+					</span>
+				)}
+			</button>
+			{outcomeValues.map((value) => {
+				const active = outcomes.length === 1 && outcomes[0] === value;
+				return (
+					<button
+						key={value}
+						type="button"
+						role="tab"
+						aria-selected={active}
+						onClick={() => onChange(active ? [] : [value])}
+						className={cn(
+							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+							active
+								? "border-seal bg-seal-soft text-seal"
+								: "bg-card text-ink-2 hover:bg-secondary",
+						)}
+					>
+						<span className={cn("size-2 rounded-full", outcomeDot(value))} />
+						{quoteOutcomeLabels[value]}
+						<span className="font-mono text-[11px] opacity-80 tabular-nums">
+							{number(counts?.[value] ?? 0)}
+						</span>
+					</button>
+				);
+			})}
+		</div>
+	);
+}
+
+function QuotesEmptyState({
+	filtering,
+	canWrite,
+	onClearFilters,
+}: {
+	filtering: boolean;
+	canWrite: boolean;
+	onClearFilters: () => void;
+}) {
+	const action = filtering ? (
+		<Button variant="outline" onClick={onClearFilters}>
+			Quitar filtros
+		</Button>
+	) : canWrite ? (
+		<Button asChild>
+			<Link to="/taller/cotizaciones/nueva">
+				<Plus className="size-4" />
+				Nueva cotización
+			</Link>
+		</Button>
+	) : undefined;
+
+	return (
+		<EmptyState
+			icon={FileText}
+			title={
+				filtering
+					? "Ninguna cotización coincide"
+					: "Todavía no hay cotizaciones"
+			}
+			description={
+				filtering
+					? "Probá con otra búsqueda o cambiá el filtro."
+					: "Armá un presupuesto de mostrador y entregalo impreso en menos de dos minutos."
+			}
+			action={action}
+		/>
+	);
+}
+
+function QuotesMobileList({ rows }: { rows: Row[] }) {
+	return (
+		<ul className="divide-y md:hidden" aria-label="Cotizaciones">
+			{rows.map((row) => (
+				<li key={row.id}>
+					<Link
+						to="/taller/cotizaciones/$quoteId"
+						params={{ quoteId: row.id }}
+						className="pressable block space-y-2 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
+					>
+						<div className="flex items-center justify-between gap-2">
+							<span className="shrink-0 font-mono text-[13px] font-semibold text-seal tabular-nums">
+								{quoteCode(row.number)}
+							</span>
+							<QuoteOutcomeBadge outcome={row.outcome} className="shrink-0" />
+						</div>
+						<div className="flex items-baseline justify-between gap-3">
+							<p
+								className="min-w-0 truncate text-[14px] font-semibold"
+								title={row.customer_name || undefined}
+							>
+								{row.customer_name || <Missing>Sin nombre</Missing>}
+							</p>
+							<span className="shrink-0 font-mono text-[14px] font-semibold tabular-nums">
+								{money(row.total)}
+							</span>
+						</div>
+						<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
+							<span className="flex min-w-0 items-center gap-1.5 truncate">
+								{row.vehicle_plate && (
+									<Plate value={row.vehicle_plate} className="text-[11px]" />
+								)}
+								<span
+									className="truncate"
+									title={vehicleName(row) || "Sin vehículo"}
+								>
+									{vehicleName(row) || "Sin vehículo"}
+								</span>
+							</span>
+							<span className="shrink-0 tabular-nums">
+								{shortDate(row.created_at)}
+							</span>
+						</div>
+					</Link>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+function QuotesDesktopTable({
+	rows,
+	sort,
+	onSort,
+	outcomes,
+	onOutcomesChange,
+	counts,
+}: {
+	rows: Row[];
+	sort: ReturnType<typeof useTableSort<Row, QuoteSortKey>>["sort"];
+	onSort: (key: QuoteSortKey) => void;
+	outcomes: Outcome[];
+	onOutcomesChange: (values: Outcome[]) => void;
+	counts: Record<string, number> | undefined;
+}) {
+	return (
+		<div className="hidden md:block">
+			<Table>
+				<TableHeader>
+					<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+						<SortableHead
+							sortKey="number"
+							sort={sort}
+							onSort={onSort}
+							className="w-28 pl-4"
+						>
+							Número
+						</SortableHead>
+						<SortableHead sortKey="customer" sort={sort} onSort={onSort}>
+							Cliente
+						</SortableHead>
+						<SortableHead sortKey="vehicle" sort={sort} onSort={onSort}>
+							Vehículo
+						</SortableHead>
+						<SortableHead
+							sortKey="total"
+							sort={sort}
+							onSort={onSort}
+							className="text-right"
+							align="right"
+						>
+							Total
+						</SortableHead>
+						<SortableHead
+							sortKey="created"
+							sort={sort}
+							onSort={onSort}
+							className="hidden text-right lg:table-cell"
+							align="right"
+						>
+							Fecha
+						</SortableHead>
+						<SortableHead
+							sortKey="status"
+							sort={sort}
+							onSort={onSort}
+							className="pr-4"
+							filter={
+								<FacetFilter
+									compact
+									label="Estado"
+									selected={outcomes}
+									onChange={onOutcomesChange}
+									options={buildOutcomeOptions(counts)}
+								/>
+							}
+						>
+							Estado
+						</SortableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{rows.map((row) => (
+						<TableRow key={row.id} className="relative cursor-pointer">
+							<TableCell className="pl-4">
+								<Link
+									className="font-mono text-[13px] font-semibold text-seal after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+									to="/taller/cotizaciones/$quoteId"
+									params={{ quoteId: row.id }}
+								>
+									{quoteCode(row.number)}
+								</Link>
+							</TableCell>
+							<TableCell
+								className="max-w-[220px] truncate text-[13px] font-medium"
+								title={row.customer_name || undefined}
+							>
+								{row.customer_name || <Missing>Sin nombre</Missing>}
+							</TableCell>
+							<TableCell>
+								<div className="flex items-center gap-2.5">
+									{row.vehicle_plate && <Plate value={row.vehicle_plate} />}
+									<span
+										className="max-w-[220px] truncate text-[13px] text-ink-2"
+										title={vehicleName(row) || undefined}
+									>
+										{vehicleName(row) || <Missing>Sin vehículo</Missing>}
+									</span>
+								</div>
+							</TableCell>
+							<TableCell className="text-right font-mono text-[13px] tabular-nums">
+								{money(row.total)}
+							</TableCell>
+							<TableCell
+								className="hidden text-right text-[12.5px] text-ink-3 tabular-nums lg:table-cell"
+								title={date(row.created_at)}
+							>
+								{shortDate(row.created_at)}
+							</TableCell>
+							<TableCell className="pr-4">
+								<QuoteOutcomeBadge outcome={row.outcome} />
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</div>
+	);
+}
+
 function QuotesPage() {
 	const workshopID = useWorkshopId();
 	const canWrite = useCanWriteWorkshop();
@@ -182,6 +471,7 @@ function QuotesPage() {
 	const totalCounts = data
 		? outcomeValues.reduce((sum, s) => sum + (data.counts[s] ?? 0), 0)
 		: undefined;
+
 	return (
 		<PageBody>
 			<PageHeader
@@ -208,57 +498,12 @@ function QuotesPage() {
 				}
 			/>
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
-				<div
-					role="tablist"
-					aria-label="Filtrar cotizaciones por estado"
-					className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
-				>
-					<button
-						type="button"
-						role="tab"
-						aria-selected={outcomes.length === 0}
-						onClick={() => setOutcomes([])}
-						className={cn(
-							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-							outcomes.length === 0
-								? "border-seal bg-seal-soft text-seal"
-								: "bg-card text-ink-2 hover:bg-secondary",
-						)}
-					>
-						Todas
-						{totalCounts !== undefined && (
-							<span className="font-mono text-[11px] opacity-80 tabular-nums">
-								{number(totalCounts)}
-							</span>
-						)}
-					</button>
-					{outcomeValues.map((value) => {
-						const active = outcomes.length === 1 && outcomes[0] === value;
-						return (
-							<button
-								key={value}
-								type="button"
-								role="tab"
-								aria-selected={active}
-								onClick={() => setOutcomes(active ? [] : [value])}
-								className={cn(
-									"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-									active
-										? "border-seal bg-seal-soft text-seal"
-										: "bg-card text-ink-2 hover:bg-secondary",
-								)}
-							>
-								<span
-									className={cn("size-2 rounded-full", outcomeDot(value))}
-								/>
-								{quoteOutcomeLabels[value]}
-								<span className="font-mono text-[11px] opacity-80 tabular-nums">
-									{number(data?.counts[value] ?? 0)}
-								</span>
-							</button>
-						);
-					})}
-				</div>
+				<QuoteOutcomeTabs
+					outcomes={outcomes}
+					counts={data?.counts}
+					totalCounts={totalCounts}
+					onChange={setOutcomes}
+				/>
 				<ListToolbar>
 					<SearchInput
 						containerClassName="min-w-[220px] flex-1 basis-full sm:basis-0 sm:max-w-sm"
@@ -271,14 +516,7 @@ function QuotesPage() {
 						label="Estado"
 						selected={outcomes}
 						onChange={setOutcomes}
-						options={(
-							["pendiente", "acepto", "rechazo", "no_respondio"] as const
-						).map((value) => ({
-							value,
-							label: quoteOutcomeLabels[value],
-							dot: outcomeDot(value),
-							count: data?.counts[value] ?? 0,
-						}))}
+						options={buildOutcomeOptions(data?.counts)}
 					/>
 					<DateRangeFilter label="Fecha" value={range} onChange={setRange} />
 					<ClearFilters show={filtering} onClear={clearFilters} />
@@ -296,201 +534,22 @@ function QuotesPage() {
 						</div>
 					}
 					emptyState={
-						<EmptyState
-							icon={FileText}
-							title={
-								filtering
-									? "Ninguna cotización coincide"
-									: "Todavía no hay cotizaciones"
-							}
-							description={
-								filtering
-									? "Probá con otra búsqueda o cambiá el filtro."
-									: "Armá un presupuesto de mostrador y entregalo impreso en menos de dos minutos."
-							}
-							action={
-								filtering ? (
-									<Button variant="outline" onClick={clearFilters}>
-										Quitar filtros
-									</Button>
-								) : canWrite ? (
-									<Button asChild>
-										<Link to="/taller/cotizaciones/nueva">
-											<Plus className="size-4" />
-											Nueva cotización
-										</Link>
-									</Button>
-								) : undefined
-							}
+						<QuotesEmptyState
+							filtering={filtering}
+							canWrite={canWrite}
+							onClearFilters={clearFilters}
 						/>
 					}
 				>
-					<ul className="divide-y md:hidden" aria-label="Cotizaciones">
-						{rows.map((row) => (
-							<li key={row.id}>
-								<Link
-									to="/taller/cotizaciones/$quoteId"
-									params={{ quoteId: row.id }}
-									className="pressable block space-y-2 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
-								>
-									<div className="flex items-center justify-between gap-2">
-										<span className="shrink-0 font-mono text-[13px] font-semibold text-seal tabular-nums">
-											{quoteCode(row.number)}
-										</span>
-										<QuoteOutcomeBadge
-											outcome={row.outcome}
-											className="shrink-0"
-										/>
-									</div>
-									<div className="flex items-baseline justify-between gap-3">
-										<p
-											className="min-w-0 truncate text-[14px] font-semibold"
-											title={row.customer_name || undefined}
-										>
-											{row.customer_name || <Missing>Sin nombre</Missing>}
-										</p>
-										<span className="shrink-0 font-mono text-[14px] font-semibold tabular-nums">
-											{money(row.total)}
-										</span>
-									</div>
-									<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
-										<span className="flex min-w-0 items-center gap-1.5 truncate">
-											{row.vehicle_plate && (
-												<Plate
-													value={row.vehicle_plate}
-													className="text-[11px]"
-												/>
-											)}
-											<span
-												className="truncate"
-												title={vehicleName(row) || "Sin vehículo"}
-											>
-												{vehicleName(row) || "Sin vehículo"}
-											</span>
-										</span>
-										<span className="shrink-0 tabular-nums">
-											{shortDate(row.created_at)}
-										</span>
-									</div>
-								</Link>
-							</li>
-						))}
-					</ul>
-					<div className="hidden md:block">
-						<Table>
-							<TableHeader>
-								<TableRow className="bg-secondary/40 hover:bg-secondary/40">
-									<SortableHead
-										sortKey="number"
-										sort={sort}
-										onSort={toggle}
-										className="w-28 pl-4"
-									>
-										Número
-									</SortableHead>
-									<SortableHead sortKey="customer" sort={sort} onSort={toggle}>
-										Cliente
-									</SortableHead>
-									<SortableHead sortKey="vehicle" sort={sort} onSort={toggle}>
-										Vehículo
-									</SortableHead>
-									<SortableHead
-										sortKey="total"
-										sort={sort}
-										onSort={toggle}
-										className="text-right"
-										align="right"
-									>
-										Total
-									</SortableHead>
-									<SortableHead
-										sortKey="created"
-										sort={sort}
-										onSort={toggle}
-										className="hidden text-right lg:table-cell"
-										align="right"
-									>
-										Fecha
-									</SortableHead>
-									<SortableHead
-										sortKey="status"
-										sort={sort}
-										onSort={toggle}
-										className="pr-4"
-										filter={
-											<FacetFilter
-												compact
-												label="Estado"
-												selected={outcomes}
-												onChange={setOutcomes}
-												options={(
-													[
-														"pendiente",
-														"acepto",
-														"rechazo",
-														"no_respondio",
-													] as const
-												).map((value) => ({
-													value,
-													label: quoteOutcomeLabels[value],
-													dot: outcomeDot(value),
-													count: data?.counts[value] ?? 0,
-												}))}
-											/>
-										}
-									>
-										Estado
-									</SortableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{rows.map((row) => (
-									<TableRow key={row.id} className="relative cursor-pointer">
-										<TableCell className="pl-4">
-											<Link
-												className="font-mono text-[13px] font-semibold text-seal after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-												to="/taller/cotizaciones/$quoteId"
-												params={{ quoteId: row.id }}
-											>
-												{quoteCode(row.number)}
-											</Link>
-										</TableCell>
-										<TableCell
-											className="max-w-[220px] truncate text-[13px] font-medium"
-											title={row.customer_name || undefined}
-										>
-											{row.customer_name || <Missing>Sin nombre</Missing>}
-										</TableCell>
-										<TableCell>
-											<div className="flex items-center gap-2.5">
-												{row.vehicle_plate && (
-													<Plate value={row.vehicle_plate} />
-												)}
-												<span
-													className="max-w-[220px] truncate text-[13px] text-ink-2"
-													title={vehicleName(row) || undefined}
-												>
-													{vehicleName(row) || <Missing>Sin vehículo</Missing>}
-												</span>
-											</div>
-										</TableCell>
-										<TableCell className="text-right font-mono text-[13px] tabular-nums">
-											{money(row.total)}
-										</TableCell>
-										<TableCell
-											className="hidden text-right text-[12.5px] text-ink-3 tabular-nums lg:table-cell"
-											title={date(row.created_at)}
-										>
-											{shortDate(row.created_at)}
-										</TableCell>
-										<TableCell className="pr-4">
-											<QuoteOutcomeBadge outcome={row.outcome} />
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</div>
+					<QuotesMobileList rows={rows} />
+					<QuotesDesktopTable
+						rows={rows}
+						sort={sort}
+						onSort={toggle}
+						outcomes={outcomes}
+						onOutcomesChange={setOutcomes}
+						counts={data?.counts}
+					/>
 				</QueryContent>
 				<ListPagination
 					page={page}

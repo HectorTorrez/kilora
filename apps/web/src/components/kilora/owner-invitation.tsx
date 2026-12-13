@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
-	applyFormError,
 	RootError,
 	SubmitButton,
 	TextField,
@@ -21,6 +20,7 @@ import {
 	invitationsQuery,
 	inviteOwnerAction,
 } from "@/features/taller/vehicles";
+import { applyFormError } from "@/lib/form-errors";
 import { shortDate } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";

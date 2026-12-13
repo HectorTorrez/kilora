@@ -9,9 +9,9 @@ import {
 	updateCustomerAction,
 } from "@/features/taller/customers";
 import { useWorkshopMutation } from "@/features/taller/mutation";
+import { applyFormError } from "@/lib/form-errors";
 import { queryKeys } from "@/lib/query-keys";
 import {
-	applyFormError,
 	FormActions,
 	PhoneField,
 	RequiredLegend,

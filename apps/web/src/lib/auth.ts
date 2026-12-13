@@ -64,6 +64,7 @@ export function useLogout() {
 	});
 }
 export function useForgotPassword() {
+	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: async (body: Schemas["Email"]) => {
 			const { error, response } = await api.POST(
@@ -74,9 +75,11 @@ export function useForgotPassword() {
 			);
 			if (error) throw apiError(error, response.status);
 		},
+		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
 }
 export function useResendVerification() {
+	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: async (body: Schemas["Email"]) => {
 			const { error, response } = await api.POST(
@@ -87,6 +90,7 @@ export function useResendVerification() {
 			);
 			if (error) throw apiError(error, response.status);
 		},
+		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
 }
 export function useResetPassword() {
@@ -184,4 +188,14 @@ export function useUpdateEmailPreferences() {
 		},
 		onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.auth.me() }),
 	});
+}
+
+export function safeRedirect(redirectTo?: string) {
+	if (
+		redirectTo?.startsWith("/") &&
+		!redirectTo.startsWith("//") &&
+		!redirectTo.startsWith("/\\")
+	)
+		return redirectTo;
+	return undefined;
 }

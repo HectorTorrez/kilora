@@ -107,6 +107,272 @@ const statusOptions: { value: VStatus; label: string; dot: string }[] = [
 	{ value: "vinculado", label: "Vinculado", dot: "bg-seal" },
 ];
 
+type VehicleRow = components["schemas"]["Vehicle"];
+type VehicleSortKey =
+	| "plate"
+	| "vehicle"
+	| "customer"
+	| "km"
+	| "status"
+	| "activity";
+
+function VehicleStatusTabs({
+	statuses,
+	counts,
+	onSelect,
+}: {
+	statuses: VStatus[];
+	counts?: Record<string, number>;
+	onSelect: (values: VStatus[]) => void;
+}) {
+	const totalCounts = counts
+		? statusOptions.reduce((sum, o) => sum + (counts[o.value] ?? 0), 0)
+		: undefined;
+
+	return (
+		<div
+			role="tablist"
+			aria-label="Filtrar vehículos por estado"
+			className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
+		>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={statuses.length === 0}
+				onClick={() => onSelect([])}
+				className={cn(
+					"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+					statuses.length === 0
+						? "border-seal bg-seal-soft text-seal"
+						: "bg-card text-ink-2 hover:bg-secondary",
+				)}
+			>
+				Todos
+				{totalCounts !== undefined && (
+					<span className="font-mono text-[11px] opacity-80 tabular-nums">
+						{number(totalCounts)}
+					</span>
+				)}
+			</button>
+			{statusOptions.map((o) => {
+				const active = statuses.length === 1 && statuses[0] === o.value;
+				return (
+					<button
+						key={o.value}
+						type="button"
+						role="tab"
+						aria-selected={active}
+						onClick={() => onSelect(active ? [] : [o.value])}
+						className={cn(
+							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+							active
+								? "border-seal bg-seal-soft text-seal"
+								: "bg-card text-ink-2 hover:bg-secondary",
+						)}
+					>
+						<span className={cn("size-2 rounded-full", o.dot)} />
+						{o.label}
+						<span className="font-mono text-[11px] opacity-80 tabular-nums">
+							{number(counts?.[o.value] ?? 0)}
+						</span>
+					</button>
+				);
+			})}
+		</div>
+	);
+}
+
+function VehiclesMobileList({ rows }: { rows: VehicleRow[] }) {
+	return (
+		<ul className="divide-y md:hidden" aria-label="Vehículos">
+			{rows.map((v) => (
+				<li key={v.id}>
+					<Link
+						to="/taller/vehiculos/$vehicleId"
+						params={{ vehicleId: v.id }}
+						className="pressable block space-y-2 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
+					>
+						<div className="flex items-center justify-between gap-2">
+							<Plate value={v.plate} />
+							<span className="shrink-0">
+								<VehicleStatusBadge status={v.status} />
+							</span>
+						</div>
+						<p
+							className="truncate text-[14px] font-semibold"
+							title={[v.make, v.model, v.year].filter(Boolean).join(" ")}
+						>
+							{v.make} {v.model}
+							{v.year ? (
+								<span className="ml-1.5 font-normal text-ink-3">{v.year}</span>
+							) : null}
+						</p>
+						<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-3">
+							<span
+								className="truncate"
+								title={v.customer?.full_name || "Sin cliente"}
+							>
+								{v.customer?.full_name || "Sin cliente"}
+							</span>
+							<span className="shrink-0 font-mono tabular-nums">
+								{v.last_odometer_km != null
+									? `${km(v.last_odometer_km)} · `
+									: ""}
+								{shortDate(v.last_activity_at)}
+							</span>
+						</div>
+					</Link>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+function VehiclesDesktopTable({
+	rows,
+	sort,
+	onSort,
+	statuses,
+	counts,
+	onStatusesChange,
+	onSelectVehicle,
+}: {
+	rows: VehicleRow[];
+	sort: { key: VehicleSortKey; dir: "asc" | "desc" } | null;
+	onSort: (key: VehicleSortKey) => void;
+	statuses: VStatus[];
+	counts?: Record<string, number>;
+	onStatusesChange: (values: VStatus[]) => void;
+	onSelectVehicle: (vehicleId: string) => void;
+}) {
+	return (
+		<div className="hidden md:block">
+			<Table>
+				<TableHeader>
+					<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+						<SortableHead
+							sortKey="plate"
+							sort={sort}
+							onSort={onSort}
+							className="pl-4"
+						>
+							Placa
+						</SortableHead>
+						<SortableHead sortKey="vehicle" sort={sort} onSort={onSort}>
+							Vehículo
+						</SortableHead>
+						<SortableHead sortKey="customer" sort={sort} onSort={onSort}>
+							Cliente
+						</SortableHead>
+						<SortableHead
+							sortKey="km"
+							sort={sort}
+							onSort={onSort}
+							className="text-right"
+							align="right"
+						>
+							Kilometraje
+						</SortableHead>
+						<SortableHead
+							sortKey="activity"
+							sort={sort}
+							onSort={onSort}
+							className="hidden text-right lg:table-cell"
+							align="right"
+						>
+							Última actividad
+						</SortableHead>
+						<SortableHead
+							sortKey="status"
+							sort={sort}
+							onSort={onSort}
+							className="pr-4"
+							filter={
+								<FacetFilter
+									compact
+									label="Estado"
+									selected={statuses}
+									onChange={onStatusesChange}
+									options={statusOptions.map((o) => ({
+										...o,
+										count: counts?.[o.value] ?? 0,
+									}))}
+								/>
+							}
+						>
+							Estado
+						</SortableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{rows.map((v) => (
+						<TableRow
+							key={v.id}
+							className="cursor-pointer"
+							onClick={() => onSelectVehicle(v.id)}
+						>
+							<TableCell className="pl-4">
+								<Link
+									to="/taller/vehiculos/$vehicleId"
+									params={{ vehicleId: v.id }}
+									onClick={(e) => e.stopPropagation()}
+									className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+								>
+									<Plate value={v.plate} />
+								</Link>
+							</TableCell>
+							<TableCell>
+								<p
+									className="max-w-[220px] truncate text-[13px] font-medium"
+									title={`${v.make} ${v.model}`}
+								>
+									{v.make} {v.model}
+								</p>
+								{v.year ? <p className="text-xs text-ink-3">{v.year}</p> : null}
+							</TableCell>
+							<TableCell>
+								<p
+									className="max-w-[220px] truncate text-[13px]"
+									title={v.customer?.full_name}
+								>
+									{v.customer ? (
+										<Link
+											to="/taller/clientes/$customerId"
+											params={{ customerId: v.customer.id }}
+											onClick={(e) => e.stopPropagation()}
+											className="hover:underline"
+										>
+											{v.customer.full_name}
+										</Link>
+									) : (
+										<Missing>Sin cliente</Missing>
+									)}
+								</p>
+								<p className="font-mono text-xs text-ink-3 tabular-nums">
+									{phone(v.customer?.phone)}
+								</p>
+							</TableCell>
+							<TableCell className="text-right font-mono text-[12.5px] tabular-nums">
+								{v.last_odometer_km != null ? (
+									km(v.last_odometer_km)
+								) : (
+									<Missing />
+								)}
+							</TableCell>
+							<TableCell className="hidden text-right text-[12.5px] text-ink-3 tabular-nums lg:table-cell">
+								{shortDate(v.last_activity_at)}
+							</TableCell>
+							<TableCell className="pr-4">
+								<VehicleStatusBadge status={v.status} />
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</div>
+	);
+}
+
 function VehiclesPage() {
 	const workshopID = useWorkshopId();
 	const canWrite = useCanWriteWorkshop();
@@ -181,9 +447,15 @@ function VehiclesPage() {
 		setQuery("");
 		void navigate({ search: {}, replace: true });
 	};
-	const totalCounts = data
-		? statusOptions.reduce((sum, o) => sum + (data.counts[o.value] ?? 0), 0)
-		: undefined;
+
+	const emptyAction = filtering ? (
+		<Button variant="outline" onClick={clearFilters}>
+			Quitar filtros
+		</Button>
+	) : canWrite ? (
+		<Button onClick={() => setOpen(true)}>Registrar vehículo</Button>
+	) : undefined;
+
 	return (
 		<PageBody>
 			<PageHeader
@@ -201,55 +473,11 @@ function VehiclesPage() {
 			/>
 
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
-				<div
-					role="tablist"
-					aria-label="Filtrar vehículos por estado"
-					className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
-				>
-					<button
-						type="button"
-						role="tab"
-						aria-selected={statuses.length === 0}
-						onClick={() => setStatuses([])}
-						className={cn(
-							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-							statuses.length === 0
-								? "border-seal bg-seal-soft text-seal"
-								: "bg-card text-ink-2 hover:bg-secondary",
-						)}
-					>
-						Todos
-						{totalCounts !== undefined && (
-							<span className="font-mono text-[11px] opacity-80 tabular-nums">
-								{number(totalCounts)}
-							</span>
-						)}
-					</button>
-					{statusOptions.map((o) => {
-						const active = statuses.length === 1 && statuses[0] === o.value;
-						return (
-							<button
-								key={o.value}
-								type="button"
-								role="tab"
-								aria-selected={active}
-								onClick={() => setStatuses(active ? [] : [o.value])}
-								className={cn(
-									"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-									active
-										? "border-seal bg-seal-soft text-seal"
-										: "bg-card text-ink-2 hover:bg-secondary",
-								)}
-							>
-								<span className={cn("size-2 rounded-full", o.dot)} />
-								{o.label}
-								<span className="font-mono text-[11px] opacity-80 tabular-nums">
-									{number(data?.counts[o.value] ?? 0)}
-								</span>
-							</button>
-						);
-					})}
-				</div>
+				<VehicleStatusTabs
+					statuses={statuses}
+					counts={data?.counts}
+					onSelect={setStatuses}
+				/>
 				<ListToolbar>
 					<SearchInput
 						containerClassName="min-w-[220px] flex-1 basis-full sm:basis-0 sm:max-w-sm"
@@ -299,194 +527,25 @@ function VehiclesPage() {
 									? "Probá con otra búsqueda o quitá el filtro."
 									: "Registrá un vehículo provisional; no hace falta que el cliente tenga cuenta."
 							}
-							action={
-								filtering ? (
-									<Button variant="outline" onClick={clearFilters}>
-										Quitar filtros
-									</Button>
-								) : canWrite ? (
-									<Button onClick={() => setOpen(true)}>
-										Registrar vehículo
-									</Button>
-								) : undefined
-							}
+							action={emptyAction}
 						/>
 					}
 				>
-					<ul className="divide-y md:hidden" aria-label="Vehículos">
-						{rows.map((v) => (
-							<li key={v.id}>
-								<Link
-									to="/taller/vehiculos/$vehicleId"
-									params={{ vehicleId: v.id }}
-									className="pressable block space-y-2 px-4 py-3.5 hover:bg-secondary/40 active:bg-secondary/60"
-								>
-									<div className="flex items-center justify-between gap-2">
-										<Plate value={v.plate} />
-										<span className="shrink-0">
-											<VehicleStatusBadge status={v.status} />
-										</span>
-									</div>
-									<p
-										className="truncate text-[14px] font-semibold"
-										title={[v.make, v.model, v.year].filter(Boolean).join(" ")}
-									>
-										{v.make} {v.model}
-										{v.year ? (
-											<span className="ml-1.5 font-normal text-ink-3">
-												{v.year}
-											</span>
-										) : null}
-									</p>
-									<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-3">
-										<span
-											className="truncate"
-											title={v.customer?.full_name || "Sin cliente"}
-										>
-											{v.customer?.full_name || "Sin cliente"}
-										</span>
-										<span className="shrink-0 font-mono tabular-nums">
-											{v.last_odometer_km != null
-												? `${km(v.last_odometer_km)} · `
-												: ""}
-											{shortDate(v.last_activity_at)}
-										</span>
-									</div>
-								</Link>
-							</li>
-						))}
-					</ul>
-					<div className="hidden md:block">
-						<Table>
-							<TableHeader>
-								<TableRow className="bg-secondary/40 hover:bg-secondary/40">
-									<SortableHead
-										sortKey="plate"
-										sort={sort}
-										onSort={toggle}
-										className="pl-4"
-									>
-										Placa
-									</SortableHead>
-									<SortableHead sortKey="vehicle" sort={sort} onSort={toggle}>
-										Vehículo
-									</SortableHead>
-									<SortableHead sortKey="customer" sort={sort} onSort={toggle}>
-										Cliente
-									</SortableHead>
-									<SortableHead
-										sortKey="km"
-										sort={sort}
-										onSort={toggle}
-										className="text-right"
-										align="right"
-									>
-										Kilometraje
-									</SortableHead>
-									<SortableHead
-										sortKey="activity"
-										sort={sort}
-										onSort={toggle}
-										className="hidden text-right lg:table-cell"
-										align="right"
-									>
-										Última actividad
-									</SortableHead>
-									<SortableHead
-										sortKey="status"
-										sort={sort}
-										onSort={toggle}
-										className="pr-4"
-										filter={
-											<FacetFilter
-												compact
-												label="Estado"
-												selected={statuses}
-												onChange={setStatuses}
-												options={statusOptions.map((o) => ({
-													...o,
-													count: data?.counts[o.value] ?? 0,
-												}))}
-											/>
-										}
-									>
-										Estado
-									</SortableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{rows.map((v) => (
-									<TableRow
-										key={v.id}
-										className="cursor-pointer"
-										onClick={() =>
-											navigate({
-												to: "/taller/vehiculos/$vehicleId",
-												params: { vehicleId: v.id },
-											})
-										}
-									>
-										<TableCell className="pl-4">
-											<Link
-												to="/taller/vehiculos/$vehicleId"
-												params={{ vehicleId: v.id }}
-												onClick={(e) => e.stopPropagation()}
-												className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-											>
-												<Plate value={v.plate} />
-											</Link>
-										</TableCell>
-										<TableCell>
-											<p
-												className="max-w-[220px] truncate text-[13px] font-medium"
-												title={`${v.make} ${v.model}`}
-											>
-												{v.make} {v.model}
-											</p>
-											{v.year ? (
-												<p className="text-xs text-ink-3">{v.year}</p>
-											) : null}
-										</TableCell>
-										<TableCell>
-											<p
-												className="max-w-[220px] truncate text-[13px]"
-												title={v.customer?.full_name}
-											>
-												{v.customer ? (
-													<Link
-														to="/taller/clientes/$customerId"
-														params={{ customerId: v.customer.id }}
-														onClick={(e) => e.stopPropagation()}
-														className="hover:underline"
-													>
-														{v.customer.full_name}
-													</Link>
-												) : (
-													<Missing>Sin cliente</Missing>
-												)}
-											</p>
-											<p className="font-mono text-xs text-ink-3 tabular-nums">
-												{phone(v.customer?.phone)}
-											</p>
-										</TableCell>
-										<TableCell className="text-right font-mono text-[12.5px] tabular-nums">
-											{v.last_odometer_km != null ? (
-												km(v.last_odometer_km)
-											) : (
-												<Missing />
-											)}
-										</TableCell>
-										<TableCell className="hidden text-right text-[12.5px] text-ink-3 tabular-nums lg:table-cell">
-											{shortDate(v.last_activity_at)}
-										</TableCell>
-										<TableCell className="pr-4">
-											<VehicleStatusBadge status={v.status} />
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</div>
+					<VehiclesMobileList rows={rows} />
+					<VehiclesDesktopTable
+						rows={rows}
+						sort={sort}
+						onSort={toggle}
+						statuses={statuses}
+						counts={data?.counts}
+						onStatusesChange={setStatuses}
+						onSelectVehicle={(vehicleId) =>
+							void navigate({
+								to: "/taller/vehiculos/$vehicleId",
+								params: { vehicleId },
+							})
+						}
+					/>
 				</QueryContent>
 				<ListPagination
 					page={page}

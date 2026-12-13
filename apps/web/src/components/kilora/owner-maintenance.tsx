@@ -190,6 +190,117 @@ export function OwnerMaintenanceCard({
 	);
 }
 
+function emailPreferenceBadge(emailsAllowed: boolean, enabled: boolean) {
+	if (!emailsAllowed) {
+		return {
+			label: "Pausados",
+			className: "border-warn/30 bg-warn-soft text-warn",
+		};
+	}
+	if (enabled) {
+		return {
+			label: "Activos",
+			className: "border-ok/25 bg-ok-soft text-ok",
+		};
+	}
+	return { label: "Desactivados", className: undefined };
+}
+
+function EmailReminderSwitch({
+	id,
+	enabled,
+	pending,
+	onToggle,
+}: {
+	id: string;
+	enabled: boolean;
+	pending: boolean;
+	onToggle: () => void;
+}) {
+	return (
+		<button
+			id={id}
+			type="button"
+			role="switch"
+			aria-checked={enabled}
+			aria-label="Recibir avisos por correo para este vehículo"
+			disabled={pending}
+			className={cn(
+				"inline-flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+				enabled ? "border-seal bg-seal" : "border-input bg-muted",
+			)}
+			onClick={onToggle}
+		>
+			<span
+				aria-hidden
+				className={cn(
+					"size-5.5 rounded-full bg-background shadow-sm transition-transform",
+					enabled && "translate-x-5",
+				)}
+			/>
+		</button>
+	);
+}
+
+function EmailReminderDetails({
+	emailsAllowed,
+	enabled,
+	email,
+	pending,
+}: {
+	emailsAllowed: boolean;
+	enabled: boolean;
+	email: string;
+	pending: boolean;
+}) {
+	if (!emailsAllowed) {
+		return (
+			<div className="mt-2.5 space-y-2.5">
+				<p className="text-xs leading-relaxed text-ink-2">
+					Tenés pausados los correos de mantenimiento para todos tus vehículos.
+					Activalos en tu cuenta para recibir avisos de este carro.
+				</p>
+				<Button asChild variant="outline" size="sm" className="bg-card">
+					<Link
+						to="/mis-vehiculos/cuenta"
+						search={{ seccion: "notificaciones" }}
+					>
+						Activar en Mi cuenta
+					</Link>
+				</Button>
+			</div>
+		);
+	}
+
+	return (
+		<div className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-2">
+			<p className="wrap-anywhere">
+				{enabled ? (
+					<>
+						Te avisaremos a{" "}
+						<span className="font-medium text-foreground">{email}</span> cuando
+						toque un mantenimiento de este vehículo.
+					</>
+				) : (
+					"Activalo para recibir un correo cuando se acerque una revisión de este vehículo."
+				)}
+			</p>
+			<p className="flex items-start gap-1.5 text-[11.5px] text-ink-3">
+				<Mail className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+				<span>
+					Sin spam: máximo un correo por semana si hay servicios próximos, o uno
+					al mes para recordar actualizar el kilometraje.
+				</span>
+			</p>
+			{pending && (
+				<output className="block text-[11.5px] font-medium text-seal">
+					Guardando…
+				</output>
+			)}
+		</div>
+	);
+}
+
 function MaintenanceEmailPreferences({
 	vehicleID,
 	email,
@@ -212,6 +323,17 @@ function MaintenanceEmailPreferences({
 	);
 	const switchId = `vehicle-email-reminders-${vehicleID}`;
 	const active = emailsAllowed && enabled;
+	const badge = emailPreferenceBadge(emailsAllowed, enabled);
+
+	const handleToggle = () => {
+		const message = enabled
+			? "Avisos por correo desactivados"
+			: "Avisos por correo activados";
+		reminders.mutate(!enabled, {
+			onSuccess: () => toast.success(message),
+			onError: (error) => toast.error(errorMessage(error)),
+		});
+	};
 
 	return (
 		<div className="border-t pt-4">
@@ -233,105 +355,70 @@ function MaintenanceEmailPreferences({
 							>
 								Avisos por correo
 							</label>
-							<Badge
-								variant="secondary"
-								className={cn(
-									active && "border-ok/25 bg-ok-soft text-ok",
-									!emailsAllowed && "border-warn/30 bg-warn-soft text-warn",
-								)}
-							>
-								{!emailsAllowed
-									? "Pausados"
-									: enabled
-										? "Activos"
-										: "Desactivados"}
+							<Badge variant="secondary" className={badge.className}>
+								{badge.label}
 							</Badge>
 						</div>
 					</div>
 					{emailsAllowed && (
-						<button
+						<EmailReminderSwitch
 							id={switchId}
-							type="button"
-							role="switch"
-							aria-checked={enabled}
-							aria-label="Recibir avisos por correo para este vehículo"
-							disabled={reminders.isPending}
-							className={cn(
-								"inline-flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-								enabled ? "border-seal bg-seal" : "border-input bg-muted",
-							)}
-							onClick={() =>
-								reminders.mutate(!enabled, {
-									onSuccess: () =>
-										toast.success(
-											enabled
-												? "Avisos por correo desactivados"
-												: "Avisos por correo activados",
-										),
-									onError: (error) => toast.error(errorMessage(error)),
-								})
-							}
-						>
-							<span
-								aria-hidden
-								className={cn(
-									"size-5.5 rounded-full bg-background shadow-sm transition-transform",
-									enabled && "translate-x-5",
-								)}
-							/>
-						</button>
+							enabled={enabled}
+							pending={reminders.isPending}
+							onToggle={handleToggle}
+						/>
 					)}
 				</div>
 
-				{!emailsAllowed ? (
-					<div className="mt-2.5 space-y-2.5">
-						<p className="text-xs leading-relaxed text-ink-2">
-							Tenés pausados los correos de mantenimiento para todos tus
-							vehículos. Activalos en tu cuenta para recibir avisos de este
-							carro.
-						</p>
-						<Button asChild variant="outline" size="sm" className="bg-card">
-							<Link
-								to="/mis-vehiculos/cuenta"
-								search={{ seccion: "notificaciones" }}
-							>
-								Activar en Mi cuenta
-							</Link>
-						</Button>
-					</div>
-				) : (
-					<div className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-2">
-						<p className="wrap-anywhere">
-							{enabled ? (
-								<>
-									Te avisaremos a{" "}
-									<span className="font-medium text-foreground">{email}</span>{" "}
-									cuando toque un mantenimiento de este vehículo.
-								</>
-							) : (
-								<>
-									Activalo para recibir un correo cuando se acerque una revisión
-									de este vehículo.
-								</>
-							)}
-						</p>
-						<p className="flex items-start gap-1.5 text-[11.5px] text-ink-3">
-							<Mail className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-							<span>
-								Sin spam: máximo un correo por semana si hay servicios próximos,
-								o uno al mes para recordar actualizar el kilometraje.
-							</span>
-						</p>
-						{reminders.isPending && (
-							<output className="block text-[11.5px] font-medium text-seal">
-								Guardando…
-							</output>
-						)}
-					</div>
-				)}
+				<EmailReminderDetails
+					emailsAllowed={emailsAllowed}
+					enabled={enabled}
+					email={email}
+					pending={reminders.isPending}
+				/>
 			</div>
 		</div>
 	);
+}
+
+function formatMaintenanceInterval(item: Item) {
+	return [
+		item.interval_km > 0 ? km(item.interval_km) : null,
+		item.interval_months > 0
+			? plural(item.interval_months, "mes", "meses")
+			: null,
+	]
+		.filter(Boolean)
+		.join(" o ");
+}
+
+function formatNextMaintenance(item: Item) {
+	const targets = [
+		item.due_date ? day(item.due_date) : null,
+		item.due_km !== null ? km(item.due_km) : null,
+	].filter(Boolean);
+	if (targets.length === 0) {
+		return "Agregá el kilometraje del último servicio para estimar la próxima revisión.";
+	}
+	const qualifier = targets.length === 2 ? " (lo que ocurra primero)" : "";
+	return `Próxima: ${targets.join(" o ")}${qualifier}.`;
+}
+
+function formatLastMaintenance(item: Item) {
+	if (!item.last_performed_on) return null;
+	return [
+		item.last_summary,
+		day(item.last_performed_on),
+		item.last_odometer_km !== null ? km(item.last_odometer_km) : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
+}
+
+function maintenanceBadgeClass(status: Item["status"]) {
+	if (status === "proximo") return "border-warn/30 bg-warn-soft text-warn";
+	if (status === "programado") return "border-ok/25 bg-ok-soft text-ok";
+	return undefined;
 }
 
 function MaintenanceRow({
@@ -341,27 +428,9 @@ function MaintenanceRow({
 	item: Item;
 	onEdit: (item: Item) => void;
 }) {
-	const targets = [
-		item.due_date ? day(item.due_date) : null,
-		item.due_km !== null ? km(item.due_km) : null,
-	].filter(Boolean);
-	const interval = [
-		item.interval_km > 0 ? km(item.interval_km) : null,
-		item.interval_months > 0
-			? plural(item.interval_months, "mes", "meses")
-			: null,
-	]
-		.filter(Boolean)
-		.join(" o ");
-	const lastDetails = item.last_performed_on
-		? [
-				item.last_summary,
-				day(item.last_performed_on),
-				item.last_odometer_km !== null ? km(item.last_odometer_km) : null,
-			]
-				.filter(Boolean)
-				.join(" · ")
-		: null;
+	const interval = formatMaintenanceInterval(item);
+	const lastDetails = formatLastMaintenance(item);
+
 	return (
 		<li className="py-3">
 			<div className="flex items-start justify-between gap-2">
@@ -371,11 +440,7 @@ function MaintenanceRow({
 					</h3>
 					<Badge
 						variant={item.status === "vencido" ? "destructive" : "secondary"}
-						className={cn(
-							item.status === "proximo" &&
-								"border-warn/30 bg-warn-soft text-warn",
-							item.status === "programado" && "border-ok/25 bg-ok-soft text-ok",
-						)}
+						className={maintenanceBadgeClass(item.status)}
 					>
 						{statuses[item.status]}
 					</Badge>
@@ -392,12 +457,10 @@ function MaintenanceRow({
 					Ajustar
 				</Button>
 			</div>
-			{item.last_performed_on ? (
+			{lastDetails ? (
 				<>
 					<p className="mt-1.5 text-sm leading-snug tabular-nums wrap-anywhere">
-						{targets.length > 0
-							? `Próxima: ${targets.join(" o ")}${targets.length === 2 ? " (lo que ocurra primero)" : ""}.`
-							: "Agregá el kilometraje del último servicio para estimar la próxima revisión."}
+						{formatNextMaintenance(item)}
 					</p>
 					<p className="mt-1 text-xs text-ink-2 tabular-nums wrap-anywhere">
 						Último: {lastDetails}.

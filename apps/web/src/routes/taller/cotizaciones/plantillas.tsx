@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
-	applyFormError,
 	FormActions,
 	RootError,
 	SubmitButton,
@@ -19,11 +18,11 @@ import { ListPagination } from "@/components/kilora/list-pagination";
 import { QueryContent } from "@/components/kilora/query-content";
 import {
 	blankQuoteItem,
-	QuoteItemsFields,
 	quoteItemPayload,
 	quoteItemsSchema,
 	quoteItemValues,
-} from "@/components/kilora/quote-items-fields";
+} from "@/components/kilora/quote-items";
+import { QuoteItemsFields } from "@/components/kilora/quote-items-fields";
 import {
 	BackLink,
 	EmptyState,
@@ -50,6 +49,7 @@ import {
 	useCanManageQuoteTemplates,
 } from "@/features/taller/quote-templates";
 import { useWorkshopId } from "@/features/taller/session";
+import { applyFormError } from "@/lib/form-errors";
 import { date, money, plural } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 

@@ -1,9 +1,40 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { number } from "@/lib/format";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
+
+function shouldHidePagination(
+	alwaysVisible: boolean,
+	page: number,
+	total: number | undefined,
+) {
+	return !alwaysVisible && page === 1 && (total === undefined || total === 0);
+}
+
+function formatPaginationSummary(
+	pending: boolean,
+	total: number | undefined,
+	page: number,
+	pageSize: number,
+) {
+	if (pending) return "Cargando resultados…";
+	if (total === undefined) return null;
+	const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
+	const last = Math.min(page * pageSize, total);
+	const range = first <= last ? `${number(first)}–${number(last)}` : "0";
+	const unit = total === 1 ? "resultado" : "resultados";
+	return `${range} de ${number(total)} ${unit}`;
+}
+
+function formatPageLabel(
+	page: number,
+	pages: number,
+	total: number | undefined,
+) {
+	const totalSuffix = total === undefined ? "" : ` de ${number(pages)}`;
+	return `Página ${number(page)}${totalSuffix}`;
+}
 
 export function ListPagination({
 	page,
@@ -19,18 +50,13 @@ export function ListPagination({
 	onPageChange: (page: number) => void;
 	pending?: boolean;
 	pageSize?: number;
-	/** Mostrar la barra aunque no haya resultados. */
 	alwaysVisible?: boolean;
 	className?: string;
 }) {
 	const pages = Math.max(1, Math.ceil((total ?? 0) / pageSize));
-	useEffect(() => {
-		if (!pending && total !== undefined && page > pages) onPageChange(pages);
-	}, [page, pages, total, pending, onPageChange]);
-	if (!alwaysVisible && page === 1 && (total === undefined || total === 0))
-		return null;
-	const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
-	const last = Math.min(page * pageSize, total ?? 0);
+	if (shouldHidePagination(alwaysVisible, page, total)) return null;
+	const summary = formatPaginationSummary(pending, total, page, pageSize);
+
 	return (
 		<nav
 			aria-busy={pending}
@@ -41,24 +67,19 @@ export function ListPagination({
 			)}
 		>
 			<p className="text-xs text-ink-3 tabular-nums" aria-live="polite">
-				{pending
-					? "Cargando resultados…"
-					: total === undefined
-						? null
-						: `${first <= last ? `${number(first)}–${number(last)}` : "0"} de ${number(total)} ${total === 1 ? "resultado" : "resultados"}`}
+				{summary}
 			</p>
 			<div className="flex flex-wrap items-center gap-2">
 				<Button
 					variant="outline"
 					size="sm"
 					disabled={pending || page <= 1}
-					onClick={() => onPageChange(page - 1)}
+					onClick={() => onPageChange(Math.min(page - 1, pages))}
 				>
 					<ChevronLeft className="size-4" /> Anterior
 				</Button>
 				<span className="text-xs text-ink-3 tabular-nums">
-					Página {number(page)}
-					{total === undefined ? "" : ` de ${number(pages)}`}
+					{formatPageLabel(page, pages, total)}
 				</span>
 				<Button
 					variant="outline"

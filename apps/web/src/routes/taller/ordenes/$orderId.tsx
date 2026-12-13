@@ -167,6 +167,284 @@ function OrderPage() {
 	);
 }
 
+function formatVehicleSummary(vehicle?: S["Vehicle"]) {
+	if (!vehicle) return undefined;
+	return [vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(" ");
+}
+
+function OrderHeaderActions({
+	orderID,
+	locked,
+	canWrite,
+	nextStatus,
+	isPending,
+	onEdit,
+	onCancel,
+	onAdvance,
+}: {
+	orderID: string;
+	locked: boolean;
+	canWrite: boolean;
+	nextStatus?: S["WorkOrderStatus"];
+	isPending: boolean;
+	onEdit: () => void;
+	onCancel: () => void;
+	onAdvance: (target: S["WorkOrderStatus"]) => void;
+}) {
+	return (
+		<>
+			<Button asChild variant="outline">
+				<Link to="/taller/ordenes/$orderId/hoja" params={{ orderId: orderID }}>
+					<Printer className="size-4" />
+					Hoja del mecánico
+				</Link>
+			</Button>
+			{!locked && (
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<Button variant="outline" size="icon" aria-label="Más acciones">
+							<MoreHorizontal className="size-4" />
+						</Button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end">
+						<DropdownMenuItem onSelect={onEdit}>
+							<Pencil />
+							Editar datos de la orden
+						</DropdownMenuItem>
+						<DropdownMenuItem variant="destructive" onSelect={onCancel}>
+							<Ban />
+							Cancelar orden
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			)}
+			{canWrite && nextStatus && (
+				<Button
+					loading={isPending}
+					disabled={isPending}
+					onClick={() => onAdvance(nextStatus)}
+				>
+					{nextStatus === "listo" ? (
+						<Check className="size-4" />
+					) : (
+						<ArrowRight className="size-4" />
+					)}
+					{nextStatus === "listo"
+						? "Marcar como lista"
+						: `Pasar a ${statusLabel(nextStatus).toLowerCase()}`}
+				</Button>
+			)}
+		</>
+	);
+}
+
+function OrderProgressBar({
+	order,
+	nextStatus,
+}: {
+	order: S["WorkOrderDetail"];
+	nextStatus?: S["WorkOrderStatus"];
+}) {
+	if (order.status === "cancelado") {
+		return (
+			<Alert variant="destructive">
+				<Ban />
+				<AlertDescription>
+					Orden cancelada
+					{order.cancelled_at ? ` el ${date(order.cancelled_at)}` : ""}
+					{order.cancel_reason ? `. Motivo: ${order.cancel_reason}` : ""}
+				</AlertDescription>
+			</Alert>
+		);
+	}
+
+	const step = flow.indexOf(order.status);
+
+	return (
+		<div className="space-y-2">
+			<ol className="grid grid-cols-4 gap-2" aria-label="Progreso de la orden">
+				{flow.map((s, i) => (
+					<li
+						key={s}
+						className="min-w-0"
+						aria-current={i === step ? "step" : undefined}
+					>
+						<div
+							className={cn(
+								"h-1.5 rounded-full bg-secondary",
+								i < step && "bg-seal",
+								i === step && (s === "listo" ? "bg-ok" : "bg-seal/60"),
+							)}
+						/>
+						<p
+							title={statusLabel(s)}
+							className={cn(
+								"mt-1.5 truncate text-[11.5px] text-ink-3",
+								i === step && "font-semibold text-foreground",
+							)}
+						>
+							{statusLabel(s)}
+						</p>
+					</li>
+				))}
+			</ol>
+			{nextStatus === "listo" && (
+				<p className="text-xs text-ink-3">
+					Al marcarla como lista se publica en el historial del vehículo y ya no
+					se puede editar. Si algo queda mal, se agrega una corrección.
+				</p>
+			)}
+		</div>
+	);
+}
+
+function OrderSidebar({
+	workshopID,
+	order,
+	vehicle,
+	canWrite,
+	locked,
+	onEdit,
+}: {
+	workshopID: string;
+	order: S["WorkOrderDetail"];
+	vehicle?: S["Vehicle"];
+	canWrite: boolean;
+	locked: boolean;
+	onEdit: () => void;
+}) {
+	return (
+		<div className="min-w-0 space-y-6">
+			<SectionCard
+				title="Datos de la orden"
+				actions={
+					!locked && (
+						<Button variant="ghost" size="sm" onClick={onEdit}>
+							<Pencil className="size-3.5" />
+							Editar
+						</Button>
+					)
+				}
+			>
+				<div className="space-y-4">
+					<DetailList
+						items={[
+							{ label: "Motivo", value: order.reason },
+							{
+								label: "Km de ingreso",
+								value: order.odometer_km != null && formatKm(order.odometer_km),
+								mono: true,
+							},
+						]}
+					/>
+					<NoteBlock
+						label="Notas para el propietario"
+						value={order.public_notes}
+					/>
+					<NoteBlock
+						label={
+							<span className="inline-flex items-center gap-1">
+								<Lock className="size-3" aria-hidden="true" />
+								Notas internas
+							</span>
+						}
+						value={order.internal_notes}
+					/>
+				</div>
+			</SectionCard>
+			<SectionCard
+				title="Vehículo y contacto"
+				actions={
+					<Button asChild variant="ghost" size="sm">
+						<Link
+							to="/taller/vehiculos/$vehicleId"
+							params={{ vehicleId: order.vehicle_id }}
+						>
+							Ver ficha
+							<ArrowRight className="size-3.5" />
+						</Link>
+					</Button>
+				}
+			>
+				<DetailList
+					items={[
+						{ label: "Cliente", value: vehicle?.customer?.full_name },
+						{
+							label: "Teléfono",
+							value: phone(vehicle?.customer?.phone),
+							mono: true,
+						},
+						{ label: "Año", value: vehicle?.year },
+					]}
+				/>
+			</SectionCard>
+			<RecommendationsCard
+				workshopID={workshopID}
+				vehicleID={order.vehicle_id}
+				workOrderID={order.id}
+				currentKm={order.odometer_km ?? vehicle?.last_odometer_km}
+				canWrite={canWrite}
+			/>
+			<OwnerInvitation
+				workshopID={workshopID}
+				vehicleID={order.vehicle_id}
+				linked={vehicle?.owner_linked ?? vehicle?.status === "vinculado"}
+				name={vehicle?.owner_name}
+				canWrite={canWrite}
+			/>
+		</div>
+	);
+}
+
+function ReadyConfirmDialog({
+	orderNumber,
+	open,
+	isPending,
+	onOpenChange,
+	onConfirm,
+}: {
+	orderNumber: number;
+	open: boolean;
+	isPending: boolean;
+	onOpenChange: (open: boolean) => void;
+	onConfirm: () => void;
+}) {
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle className="wrap-anywhere">
+						¿Marcar la orden #{orderNumber} como lista?
+					</DialogTitle>
+					<DialogDescription>
+						Al marcarla como lista se publica en el historial del vehículo y ya
+						no se podrá editar. Si necesitás cambiar algo después, tendrás que
+						agregar una corrección.
+					</DialogDescription>
+				</DialogHeader>
+				<DialogFooter>
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => onOpenChange(false)}
+					>
+						Cancelar
+					</Button>
+					<Button
+						type="button"
+						loading={isPending}
+						disabled={isPending}
+						onClick={onConfirm}
+					>
+						<Check className="size-4" />
+						Marcar como lista
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
 function OrderDetail({
 	workshopID,
 	order,
@@ -200,7 +478,32 @@ function OrderDetail({
 	const canWrite = useCanWriteWorkshop(order.branch_id);
 	const closed = order.status === "listo" || order.status === "cancelado";
 	const locked = closed || !canWrite;
-	const step = flow.indexOf(order.status);
+
+	const handleAdvanceStatus = (target: S["WorkOrderStatus"]) => {
+		if (target === "listo") {
+			setReadyConfirmOpen(true);
+			return;
+		}
+		status.mutate(
+			{ status: target },
+			{
+				onSuccess: () =>
+					toast.success(`Orden en ${statusLabel(target).toLowerCase()}`),
+			},
+		);
+	};
+
+	const handleConfirmReady = () => {
+		status.mutate(
+			{ status: "listo" },
+			{
+				onSuccess: () => {
+					setReadyConfirmOpen(false);
+					toast.success("Orden lista y publicada en el historial");
+				},
+			},
+		);
+	};
 
 	return (
 		<PageBody>
@@ -230,125 +533,20 @@ function OrderDetail({
 				}
 				description={order.reason}
 				actions={
-					<>
-						<Button asChild variant="outline">
-							<Link
-								to="/taller/ordenes/$orderId/hoja"
-								params={{ orderId: order.id }}
-							>
-								<Printer className="size-4" />
-								Hoja del mecánico
-							</Link>
-						</Button>
-						{!locked && (
-							<DropdownMenu>
-								<DropdownMenuTrigger asChild>
-									<Button
-										variant="outline"
-										size="icon"
-										aria-label="Más acciones"
-									>
-										<MoreHorizontal className="size-4" />
-									</Button>
-								</DropdownMenuTrigger>
-								<DropdownMenuContent align="end">
-									<DropdownMenuItem onSelect={() => setEditOpen(true)}>
-										<Pencil />
-										Editar datos de la orden
-									</DropdownMenuItem>
-									<DropdownMenuItem
-										variant="destructive"
-										onSelect={() => setCancelOpen(true)}
-									>
-										<Ban />
-										Cancelar orden
-									</DropdownMenuItem>
-								</DropdownMenuContent>
-							</DropdownMenu>
-						)}
-						{canWrite && nextStatus && (
-							<Button
-								loading={status.isPending}
-								disabled={status.isPending}
-								onClick={() => {
-									if (nextStatus === "listo") {
-										setReadyConfirmOpen(true);
-										return;
-									}
-									status.mutate(
-										{ status: nextStatus },
-										{
-											onSuccess: () =>
-												toast.success(
-													`Orden en ${statusLabel(nextStatus).toLowerCase()}`,
-												),
-										},
-									);
-								}}
-							>
-								{nextStatus === "listo" ? (
-									<Check className="size-4" />
-								) : (
-									<ArrowRight className="size-4" />
-								)}
-								{nextStatus === "listo"
-									? "Marcar como lista"
-									: `Pasar a ${statusLabel(nextStatus).toLowerCase()}`}
-							</Button>
-						)}
-					</>
+					<OrderHeaderActions
+						orderID={order.id}
+						locked={locked}
+						canWrite={canWrite}
+						nextStatus={nextStatus}
+						isPending={status.isPending}
+						onEdit={() => setEditOpen(true)}
+						onCancel={() => setCancelOpen(true)}
+						onAdvance={handleAdvanceStatus}
+					/>
 				}
 			/>
 
-			{order.status === "cancelado" ? (
-				<Alert variant="destructive">
-					<Ban />
-					<AlertDescription>
-						Orden cancelada
-						{order.cancelled_at ? ` el ${date(order.cancelled_at)}` : ""}
-						{order.cancel_reason ? `. Motivo: ${order.cancel_reason}` : ""}
-					</AlertDescription>
-				</Alert>
-			) : (
-				<div className="space-y-2">
-					<ol
-						className="grid grid-cols-4 gap-2"
-						aria-label="Progreso de la orden"
-					>
-						{flow.map((s, i) => (
-							<li
-								key={s}
-								className="min-w-0"
-								aria-current={i === step ? "step" : undefined}
-							>
-								<div
-									className={cn(
-										"h-1.5 rounded-full bg-secondary",
-										i < step && "bg-seal",
-										i === step && (s === "listo" ? "bg-ok" : "bg-seal/60"),
-									)}
-								/>
-								<p
-									title={statusLabel(s)}
-									className={cn(
-										"mt-1.5 truncate text-[11.5px] text-ink-3",
-										i === step && "font-semibold text-foreground",
-									)}
-								>
-									{statusLabel(s)}
-								</p>
-							</li>
-						))}
-					</ol>
-					{nextStatus === "listo" && (
-						<p className="text-xs text-ink-3">
-							Al marcarla como lista se publica en el historial del vehículo y
-							ya no se puede editar. Si algo queda mal, se agrega una
-							corrección.
-						</p>
-					)}
-				</div>
-			)}
+			<OrderProgressBar order={order} nextStatus={nextStatus} />
 
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
 				<div className="min-w-0 space-y-6">
@@ -359,99 +557,17 @@ function OrderDetail({
 						order={order}
 						canWrite={canWrite}
 						locked={locked}
-						vehicle={
-							vehicle
-								? [vehicle.make, vehicle.model, vehicle.year]
-										.filter(Boolean)
-										.join(" ")
-								: undefined
-						}
+						vehicle={formatVehicleSummary(vehicle)}
 					/>
 				</div>
-				<div className="min-w-0 space-y-6">
-					<SectionCard
-						title="Datos de la orden"
-						actions={
-							!locked && (
-								<Button
-									variant="ghost"
-									size="sm"
-									onClick={() => setEditOpen(true)}
-								>
-									<Pencil className="size-3.5" />
-									Editar
-								</Button>
-							)
-						}
-					>
-						<div className="space-y-4">
-							<DetailList
-								items={[
-									{ label: "Motivo", value: order.reason },
-									{
-										label: "Km de ingreso",
-										value:
-											order.odometer_km != null && formatKm(order.odometer_km),
-										mono: true,
-									},
-								]}
-							/>
-							<NoteBlock
-								label="Notas para el propietario"
-								value={order.public_notes}
-							/>
-							<NoteBlock
-								label={
-									<span className="inline-flex items-center gap-1">
-										<Lock className="size-3" aria-hidden="true" />
-										Notas internas
-									</span>
-								}
-								value={order.internal_notes}
-							/>
-						</div>
-					</SectionCard>
-					<SectionCard
-						title="Vehículo y contacto"
-						actions={
-							<Button asChild variant="ghost" size="sm">
-								<Link
-									to="/taller/vehiculos/$vehicleId"
-									params={{ vehicleId: order.vehicle_id }}
-								>
-									Ver ficha
-									<ArrowRight className="size-3.5" />
-								</Link>
-							</Button>
-						}
-					>
-						<DetailList
-							items={[
-								{ label: "Cliente", value: vehicle?.customer?.full_name },
-								{
-									label: "Teléfono",
-									value: phone(vehicle?.customer?.phone),
-									mono: true,
-								},
-								{ label: "Año", value: vehicle?.year },
-							]}
-						/>
-					</SectionCard>
-					<RecommendationsCard
-						workshopID={workshopID}
-						vehicleID={order.vehicle_id}
-						workOrderID={order.id}
-						currentKm={order.odometer_km ?? vehicle?.last_odometer_km}
-						canWrite={canWrite}
-					/>
-					<OwnerInvitation
-						workshopID={workshopID}
-						vehicleID={order.vehicle_id}
-						linked={vehicle?.owner_linked ?? vehicle?.status === "vinculado"}
-						name={vehicle?.owner_name}
-						canWrite={canWrite}
-					/>
-				</div>
+				<OrderSidebar
+					workshopID={workshopID}
+					order={order}
+					vehicle={vehicle}
+					canWrite={canWrite}
+					locked={locked}
+					onEdit={() => setEditOpen(true)}
+				/>
 			</div>
 
 			<EditOrderDialog
@@ -466,48 +582,13 @@ function OrderDetail({
 				open={cancelOpen}
 				onOpenChange={setCancelOpen}
 			/>
-			<Dialog open={readyConfirmOpen} onOpenChange={setReadyConfirmOpen}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle className="wrap-anywhere">
-							¿Marcar la orden #{order.number} como lista?
-						</DialogTitle>
-						<DialogDescription>
-							Al marcarla como lista se publica en el historial del vehículo y
-							ya no se podrá editar. Si necesitás cambiar algo después, tendrás
-							que agregar una corrección.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => setReadyConfirmOpen(false)}
-						>
-							Cancelar
-						</Button>
-						<Button
-							type="button"
-							loading={status.isPending}
-							disabled={status.isPending}
-							onClick={() =>
-								status.mutate(
-									{ status: "listo" },
-									{
-										onSuccess: () => {
-											setReadyConfirmOpen(false);
-											toast.success("Orden lista y publicada en el historial");
-										},
-									},
-								)
-							}
-						>
-							<Check className="size-4" />
-							Marcar como lista
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<ReadyConfirmDialog
+				orderNumber={order.number}
+				open={readyConfirmOpen}
+				isPending={status.isPending}
+				onOpenChange={setReadyConfirmOpen}
+				onConfirm={handleConfirmReady}
+			/>
 		</PageBody>
 	);
 }

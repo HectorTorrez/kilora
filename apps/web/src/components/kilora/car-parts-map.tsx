@@ -143,146 +143,51 @@ function useIsDesktop() {
 
 const STEP_MS = 1100;
 
-export function CarPartsMap({
-	records,
-	currentKm,
-	bodyType,
-	onBodyTypeChange,
+function computeTimelineView(
+	step: number | null,
+	chrono: HistoryRecord[],
+	records: HistoryRecord[],
+	currentKm: number | null | undefined,
+) {
+	if (step === null) return { records, km: currentKm, today: new Date() };
+	const upTo = chrono.slice(0, step + 1);
+	const kms = upTo
+		.map((r) => r.odometer_km)
+		.filter((k): k is number => k != null);
+	return {
+		records: upTo,
+		km: kms.length ? Math.max(...kms) : null,
+		today: new Date(`${chrono[step].performed_on.slice(0, 10)}T12:00:00Z`),
+	};
+}
+
+function findMostRecentZone(
+	summary: Record<Zone, ZoneSummary>,
+): Zone | undefined {
+	return zones
+		.filter((z) => summary[z].last)
+		.sort((a, b) =>
+			(summary[b].last?.record.performed_on ?? "").localeCompare(
+				summary[a].last?.record.performed_on ?? "",
+			),
+		)[0];
+}
+
+function CarMapHeader({
+	health,
+	serviced,
+	type,
+	saving,
+	onChangeType,
 }: {
-	records: HistoryRecord[];
-	currentKm: number | null | undefined;
-	/** null: el vehículo aún no tiene tipo; se muestra un sedán y se pide elegir. */
-	bodyType: BodyType | null | undefined;
-	onBodyTypeChange?: (bodyType: BodyType) => Promise<unknown>;
+	health: Health;
+	serviced: number;
+	type: BodyType | null;
+	saving: boolean;
+	onChangeType: (next: BodyType) => void;
 }) {
-	// Línea de tiempo: null = hoy (todo el historial); un índice = hasta ese servicio.
-	const chrono = useMemo(
-		() =>
-			[...records].sort((a, b) => a.performed_on.localeCompare(b.performed_on)),
-		[records],
-	);
-	const [step, setStep] = useState<number | null>(null);
-	const [playing, setPlaying] = useState(false);
-	const view = useMemo(() => {
-		if (step === null) return { records, km: currentKm, today: new Date() };
-		const upTo = chrono.slice(0, step + 1);
-		const kms = upTo
-			.map((r) => r.odometer_km)
-			.filter((k): k is number => k != null);
-		return {
-			records: upTo,
-			km: kms.length ? Math.max(...kms) : null,
-			today: new Date(`${chrono[step].performed_on.slice(0, 10)}T12:00:00Z`),
-		};
-	}, [step, chrono, records, currentKm]);
-	const summary = useMemo(
-		() => summarizeZones(view.records, view.km, view.today),
-		[view],
-	);
-	const health = useMemo(() => healthOf(summary), [summary]);
-
-	const mostRecent = useMemo(
-		() =>
-			zones
-				.filter((z) => summary[z].last)
-				.sort((a, b) =>
-					(summary[b].last?.record.performed_on ?? "").localeCompare(
-						summary[a].last?.record.performed_on ?? "",
-					),
-				)[0],
-		[summary],
-	);
-	const [selected, setSelected] = useState<Zone>(mostRecent ?? "aceite");
-	const [hover, setHover] = useState<Zone | null>(null);
-	const [focus, setFocus] = useState<{ pin: PinId | null; key: number }>({
-		pin: null,
-		key: 0,
-	});
-	const [autoRotate, setAutoRotate] = useState(true);
-	const [isolate, setIsolate] = useState(false);
-	const [exploded, setExploded] = useState(false);
-	const [mode, setMode] = useState<SceneMode>("zonas");
-	const [sheetOpen, setSheetOpen] = useState(false);
-	const [webgl, setWebgl] = useState<boolean | null>(null);
-	const [type, setType] = useState<BodyType | null>(bodyType ?? null);
-	const [saving, setSaving] = useState(false);
-	const pins = useRef<Partial<Record<PinId, HTMLElement | null>>>({});
-	const stage = useRef<HTMLDivElement>(null);
-	const desktop = useIsDesktop();
-	useEffect(() => setWebgl(hasWebGL()), []);
-	useEffect(() => setType(bodyType ?? null), [bodyType]);
-
-	const shown = type ?? "sedan";
-	const plan = plans[shown];
-	const serviced = zones.filter((z) => summary[z].last).length;
-
-	const select = useCallback(
-		(zone: Zone, pin?: PinId) => {
-			setSelected(zone);
-			setAutoRotate(false);
-			setIsolate(true);
-			setFocus((f) => ({ pin: pin ?? (zone as PinId), key: f.key + 1 }));
-			if (!desktop) {
-				// Deja el modelo arriba y la hoja abajo: se ve la pieza y su detalle.
-				stage.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-				setSheetOpen(true);
-			}
-		},
-		[desktop],
-	);
-	const stopRotating = useCallback(() => setAutoRotate(false), []);
-	const overview = () => {
-		setIsolate(false);
-		setFocus((f) => ({ pin: null, key: f.key + 1 }));
-		setAutoRotate(true);
-	};
-	const changeType = async (next: BodyType) => {
-		setType(next);
-		overview();
-		if (!onBodyTypeChange) return;
-		setSaving(true);
-		try {
-			await onBodyTypeChange(next);
-		} catch {
-			setType(bodyType ?? null);
-		} finally {
-			setSaving(false);
-		}
-	};
-
-	// Reproducción: avanza servicio por servicio y resalta la zona que tocó.
-	useEffect(() => {
-		if (!playing) return;
-		const id = window.setInterval(() => {
-			setStep((s) => {
-				const next = s === null ? 0 : s + 1;
-				if (next >= chrono.length) {
-					setPlaying(false);
-					return null;
-				}
-				const [zone] = recordZones(chrono[next]);
-				if (zone) setSelected(zone);
-				return next;
-			});
-		}, STEP_MS);
-		return () => window.clearInterval(id);
-	}, [playing, chrono]);
-	const play = () => {
-		if (playing) return setPlaying(false);
-		setIsolate(false);
-		setMode("zonas");
-		setStep(0);
-		const [zone] = chrono[0] ? recordZones(chrono[0]) : [];
-		if (zone) setSelected(zone);
-		setPlaying(true);
-	};
-	const stepRecord = step === null ? null : chrono[step];
-
 	return (
-		<section
-			aria-labelledby="car-map-title"
-			className="car-map overflow-hidden rounded-xl text-slate-100"
-		>
+		<>
 			<div className="flex flex-wrap items-end justify-between gap-4 px-5 pt-5 pb-4 sm:px-6">
 				<div className="flex items-center gap-4">
 					<HealthGauge health={health} />
@@ -323,7 +228,7 @@ export function CarPartsMap({
 					<Select
 						value={type ?? undefined}
 						disabled={saving}
-						onValueChange={(value) => changeType(value as BodyType)}
+						onValueChange={(value) => onChangeType(value as BodyType)}
 					>
 						<SelectTrigger
 							id="car-map-body-type"
@@ -332,7 +237,6 @@ export function CarPartsMap({
 						>
 							<SelectValue placeholder="Elegí el tipo…" />
 						</SelectTrigger>
-						{/* El panel es oscuro en ambos temas: el menú también. */}
 						<SelectContent position="popper" align="end" className="dark">
 							{bodyTypes.map((b) => (
 								<SelectItem key={b} value={b}>
@@ -350,218 +254,451 @@ export function CarPartsMap({
 					ballestas).
 				</p>
 			)}
+		</>
+	);
+}
+
+function CarMapStage({
+	stageRef,
+	webgl,
+	shown,
+	summary,
+	selected,
+	hover,
+	focus,
+	autoRotate,
+	exploded,
+	isolate,
+	mode,
+	healthScore,
+	pins,
+	onHover,
+	onSelect,
+	onInteract,
+	onModeChange,
+	onExplodedChange,
+	onOverview,
+}: {
+	stageRef: React.RefObject<HTMLDivElement | null>;
+	webgl: boolean | null;
+	shown: BodyType;
+	summary: Record<Zone, ZoneSummary>;
+	selected: Zone;
+	hover: Zone | null;
+	focus: { pin: PinId | null; key: number };
+	autoRotate: boolean;
+	exploded: boolean;
+	isolate: boolean;
+	mode: SceneMode;
+	healthScore: number | null;
+	pins: React.RefObject<Partial<Record<PinId, HTMLElement | null>>>;
+	onHover: (zone: Zone | null) => void;
+	onSelect: (zone: Zone, pin?: PinId) => void;
+	onInteract: () => void;
+	onModeChange: (value: SceneMode) => void;
+	onExplodedChange: (on: boolean) => void;
+	onOverview: () => void;
+}) {
+	return (
+		<div
+			ref={stageRef}
+			className="relative h-[380px] scroll-mt-16 sm:h-[460px]"
+		>
+			{webgl === false ? (
+				<p className="grid h-full place-items-center px-8 text-center text-sm text-slate-400">
+					Tu navegador no puede mostrar el modelo 3D. Elegí una zona abajo para
+					ver sus servicios.
+				</p>
+			) : webgl ? (
+				<Suspense fallback={<SceneLoading />}>
+					<CarScene
+						bodyType={shown}
+						summary={summary}
+						selected={selected}
+						hover={hover}
+						onHover={onHover}
+						onSelect={onSelect}
+						focus={focus}
+						autoRotate={autoRotate}
+						exploded={exploded}
+						onInteract={onInteract}
+						isolate={isolate}
+						mode={mode}
+						healthTint={healthColor(healthScore)}
+						pins={pins}
+					/>
+				</Suspense>
+			) : (
+				<SceneLoading />
+			)}
+			{webgl && (
+				<>
+					<div className="pointer-events-none absolute inset-0 overflow-hidden">
+						{pinList.map(({ id, zone, axle }) => (
+							<PinMarker
+								key={id}
+								ref={(el) => {
+									pins.current[id] = el;
+								}}
+								zone={zone}
+								axle={axle}
+								summary={summary[zone]}
+								active={selected === zone || hover === zone}
+								hidden={isolate && mode === "zonas" && selected !== zone}
+								onSelect={() => onSelect(zone, id)}
+								onHover={onHover}
+							/>
+						))}
+					</div>
+					<div className="absolute top-3 left-3 flex flex-wrap gap-2">
+						<ToggleGroup
+							type="single"
+							size="sm"
+							value={mode}
+							onValueChange={(value) => {
+								if (value) onModeChange(value as SceneMode);
+							}}
+							aria-label="Modo de vista"
+							className={cn("rounded-full p-0.5", glassButton)}
+						>
+							<ToggleGroupItem
+								value="zonas"
+								className="rounded-full px-3 text-xs data-[state=on]:bg-white/15 data-[state=on]:text-white"
+							>
+								<ScanLine className="size-3.5" />
+								Zonas
+							</ToggleGroupItem>
+							<ToggleGroupItem
+								value="salud"
+								className="rounded-full px-3 text-xs data-[state=on]:bg-white/15 data-[state=on]:text-white"
+							>
+								<HeartPulse className="size-3.5" />
+								Salud
+							</ToggleGroupItem>
+						</ToggleGroup>
+						<Toggle
+							size="sm"
+							pressed={exploded}
+							onPressedChange={onExplodedChange}
+							aria-label="Vista explotada"
+							className={cn(
+								"rounded-full px-3 text-xs data-[state=on]:bg-sky-300/20 data-[state=on]:text-white",
+								glassButton,
+							)}
+						>
+							<Boxes className="size-3.5" />
+							Explotar
+						</Toggle>
+					</div>
+					<button
+						type="button"
+						onClick={onOverview}
+						aria-label="Vista general"
+						className={cn(
+							"absolute top-3 right-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors",
+							glassButton,
+						)}
+					>
+						<RotateCcw className="size-3.5" />
+						<span className="hidden sm:inline">Vista general</span>
+					</button>
+					<p className="pointer-events-none absolute bottom-3 left-4 hidden items-center gap-1.5 text-xs text-slate-400 sm:flex">
+						<Move3d className="size-3.5" />
+						Arrastrá para girar · pellizcá para acercar
+					</p>
+				</>
+			)}
+		</div>
+	);
+}
+
+function HistoryTimelineBar({
+	chronoLength,
+	step,
+	stepRecord,
+	currentKm,
+	playing,
+	onTogglePlay,
+	onSeek,
+}: {
+	chronoLength: number;
+	step: number | null;
+	stepRecord: HistoryRecord | null;
+	currentKm: number | null | undefined;
+	playing: boolean;
+	onTogglePlay: () => void;
+	onSeek: (value: number) => void;
+}) {
+	if (chronoLength === 0) return null;
+	return (
+		<div className="flex items-center gap-3 border-y border-white/5 bg-slate-950/40 px-4 py-3 sm:px-5">
+			<button
+				type="button"
+				onClick={onTogglePlay}
+				aria-label={playing ? "Pausar historial" : "Reproducir historial"}
+				className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-sky-300/15 text-sky-100 transition-colors hover:bg-sky-300/25"
+			>
+				{playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+			</button>
+			<div className="min-w-0 flex-1">
+				<div className="flex items-baseline justify-between gap-3 text-xs">
+					<span className="truncate text-slate-300">
+						{stepRecord
+							? `${day(stepRecord.performed_on)} · ${stepRecord.summary}`
+							: "Hoy · todo el historial"}
+					</span>
+					<span className="shrink-0 font-mono text-slate-500">
+						{km(stepRecord ? stepRecord.odometer_km : currentKm)}
+					</span>
+				</div>
+				<Slider
+					className="mt-2 [&_[data-slot=slider-range]]:bg-sky-300 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-thumb]]:border-sky-300"
+					min={0}
+					max={chronoLength}
+					step={1}
+					value={[step === null ? chronoLength : step]}
+					onValueChange={([v]) => onSeek(v)}
+					aria-label="Línea de tiempo del historial"
+				/>
+			</div>
+		</div>
+	);
+}
+
+function ZoneTabList({
+	summary,
+	selected,
+	onSelect,
+	onHover,
+}: {
+	summary: Record<Zone, ZoneSummary>;
+	selected: Zone;
+	onSelect: (zone: Zone) => void;
+	onHover: (zone: Zone | null) => void;
+}) {
+	return (
+		<div
+			className="flex gap-2 overflow-x-auto px-4 pt-3 pb-5 [scrollbar-width:none] sm:px-5 lg:flex-wrap"
+			role="tablist"
+			aria-label="Zonas del vehículo"
+		>
+			{zones.map((zone) => {
+				const Icon = zoneIcons[zone];
+				const s = summary[zone];
+				return (
+					<button
+						key={zone}
+						type="button"
+						role="tab"
+						aria-selected={selected === zone}
+						aria-controls="car-map-detail"
+						onClick={() => onSelect(zone)}
+						onMouseEnter={() => onHover(zone)}
+						onMouseLeave={() => onHover(null)}
+						onKeyDown={(e) => moveTab(e, zone, onSelect)}
+						tabIndex={selected === zone ? 0 : -1}
+						className={cn(
+							"flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors",
+							selected === zone
+								? "border-sky-300/60 bg-sky-300/15 text-white"
+								: s.last
+									? "border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/10"
+									: "border-white/5 text-slate-500 hover:bg-white/5",
+						)}
+					>
+						<Icon className="size-4" style={{ color: statusColor[s.status] }} />
+						{zoneInfo[zone].label}
+						{s.events.length > 0 && (
+							<span className="font-mono text-xs text-slate-400">
+								{s.events.length}
+							</span>
+						)}
+					</button>
+				);
+			})}
+		</div>
+	);
+}
+
+export function CarPartsMap({
+	records,
+	currentKm,
+	bodyType,
+	onBodyTypeChange,
+}: {
+	records: HistoryRecord[];
+	currentKm: number | null | undefined;
+	bodyType: BodyType | null | undefined;
+	onBodyTypeChange?: (bodyType: BodyType) => Promise<unknown>;
+}) {
+	const chrono = useMemo(
+		() =>
+			[...records].sort((a, b) => a.performed_on.localeCompare(b.performed_on)),
+		[records],
+	);
+	const [step, setStep] = useState<number | null>(null);
+	const [playing, setPlaying] = useState(false);
+	const view = useMemo(
+		() => computeTimelineView(step, chrono, records, currentKm),
+		[step, chrono, records, currentKm],
+	);
+	const summary = useMemo(
+		() => summarizeZones(view.records, view.km, view.today),
+		[view],
+	);
+	const health = useMemo(() => healthOf(summary), [summary]);
+	const mostRecent = useMemo(() => findMostRecentZone(summary), [summary]);
+
+	const [selected, setSelected] = useState<Zone>(mostRecent ?? "aceite");
+	const [hover, setHover] = useState<Zone | null>(null);
+	const [focus, setFocus] = useState<{ pin: PinId | null; key: number }>({
+		pin: null,
+		key: 0,
+	});
+	const [autoRotate, setAutoRotate] = useState(true);
+	const [isolate, setIsolate] = useState(false);
+	const [exploded, setExploded] = useState(false);
+	const [mode, setMode] = useState<SceneMode>("zonas");
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const [webgl, setWebgl] = useState<boolean | null>(null);
+	const [type, setType] = useState<BodyType | null>(bodyType ?? null);
+	const [saving, setSaving] = useState(false);
+	const pins = useRef<Partial<Record<PinId, HTMLElement | null>>>({});
+	const stage = useRef<HTMLDivElement>(null);
+	const desktop = useIsDesktop();
+	useEffect(() => setWebgl(hasWebGL()), []);
+	useEffect(() => setType(bodyType ?? null), [bodyType]);
+
+	const shown = type ?? "sedan";
+	const plan = plans[shown];
+	const serviced = zones.filter((z) => summary[z].last).length;
+
+	const select = useCallback(
+		(zone: Zone, pin?: PinId) => {
+			setSelected(zone);
+			setAutoRotate(false);
+			setIsolate(true);
+			setFocus((f) => ({ pin: pin ?? (zone as PinId), key: f.key + 1 }));
+			if (!desktop) {
+				stage.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+				setSheetOpen(true);
+			}
+		},
+		[desktop],
+	);
+	const stopRotating = useCallback(() => setAutoRotate(false), []);
+	const overview = () => {
+		setIsolate(false);
+		setFocus((f) => ({ pin: null, key: f.key + 1 }));
+		setAutoRotate(true);
+	};
+	const changeType = async (next: BodyType) => {
+		setType(next);
+		overview();
+		if (!onBodyTypeChange) return;
+		setSaving(true);
+		try {
+			await onBodyTypeChange(next);
+		} catch {
+			setType(bodyType ?? null);
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	useEffect(() => {
+		if (!playing) return;
+		const id = window.setTimeout(() => {
+			const next = step === null ? 0 : step + 1;
+			if (next >= chrono.length) {
+				setPlaying(false);
+				setStep(null);
+				return;
+			}
+			const [zone] = recordZones(chrono[next]);
+			if (zone) setSelected(zone);
+			setStep(next);
+		}, STEP_MS);
+		return () => window.clearTimeout(id);
+	}, [playing, step, chrono]);
+
+	const play = () => {
+		if (playing) return setPlaying(false);
+		setIsolate(false);
+		setMode("zonas");
+		setStep(0);
+		const [zone] = chrono[0] ? recordZones(chrono[0]) : [];
+		if (zone) setSelected(zone);
+		setPlaying(true);
+	};
+
+	const stepRecord = step === null ? null : chrono[step];
+
+	return (
+		<section
+			aria-labelledby="car-map-title"
+			className="car-map overflow-hidden rounded-xl text-slate-100"
+		>
+			<CarMapHeader
+				health={health}
+				serviced={serviced}
+				type={type}
+				saving={saving}
+				onChangeType={changeType}
+			/>
 
 			<div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px]">
 				<div className="min-w-0">
-					<div
-						ref={stage}
-						className="relative h-[380px] scroll-mt-16 sm:h-[460px]"
-					>
-						{webgl === false ? (
-							<p className="grid h-full place-items-center px-8 text-center text-sm text-slate-400">
-								Tu navegador no puede mostrar el modelo 3D. Elegí una zona abajo
-								para ver sus servicios.
-							</p>
-						) : webgl ? (
-							<Suspense fallback={<SceneLoading />}>
-								<CarScene
-									bodyType={shown}
-									summary={summary}
-									selected={selected}
-									hover={hover}
-									onHover={setHover}
-									onSelect={select}
-									focus={focus}
-									autoRotate={autoRotate}
-									exploded={exploded}
-									onInteract={stopRotating}
-									isolate={isolate}
-									mode={mode}
-									healthTint={healthColor(health.score)}
-									pins={pins}
-								/>
-							</Suspense>
-						) : (
-							<SceneLoading />
-						)}
-						{webgl && (
-							<>
-								<div className="pointer-events-none absolute inset-0 overflow-hidden">
-									{pinList.map(({ id, zone, axle }) => (
-										<PinMarker
-											key={id}
-											ref={(el) => {
-												pins.current[id] = el;
-											}}
-											zone={zone}
-											axle={axle}
-											summary={summary[zone]}
-											active={selected === zone || hover === zone}
-											// Aislando una zona, solo quedan sus pines.
-											hidden={isolate && mode === "zonas" && selected !== zone}
-											onSelect={() => select(zone, id)}
-											onHover={setHover}
-										/>
-									))}
-								</div>
-								<div className="absolute top-3 left-3 flex flex-wrap gap-2">
-									<ToggleGroup
-										type="single"
-										size="sm"
-										value={mode}
-										onValueChange={(value) => {
-											if (!value) return;
-											setMode(value as SceneMode);
-											if (value === "salud") setIsolate(false);
-										}}
-										aria-label="Modo de vista"
-										className={cn("rounded-full p-0.5", glassButton)}
-									>
-										<ToggleGroupItem
-											value="zonas"
-											className="rounded-full px-3 text-xs data-[state=on]:bg-white/15 data-[state=on]:text-white"
-										>
-											<ScanLine className="size-3.5" />
-											Zonas
-										</ToggleGroupItem>
-										<ToggleGroupItem
-											value="salud"
-											className="rounded-full px-3 text-xs data-[state=on]:bg-white/15 data-[state=on]:text-white"
-										>
-											<HeartPulse className="size-3.5" />
-											Salud
-										</ToggleGroupItem>
-									</ToggleGroup>
-									<Toggle
-										size="sm"
-										pressed={exploded}
-										onPressedChange={(on) => {
-											setExploded(on);
-											overview();
-										}}
-										aria-label="Vista explotada"
-										className={cn(
-											"rounded-full px-3 text-xs data-[state=on]:bg-sky-300/20 data-[state=on]:text-white",
-											glassButton,
-										)}
-									>
-										<Boxes className="size-3.5" />
-										Explotar
-									</Toggle>
-								</div>
-								<button
-									type="button"
-									onClick={overview}
-									aria-label="Vista general"
-									className={cn(
-										"absolute top-3 right-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors",
-										glassButton,
-									)}
-								>
-									<RotateCcw className="size-3.5" />
-									<span className="hidden sm:inline">Vista general</span>
-								</button>
-								<p className="pointer-events-none absolute bottom-3 left-4 hidden items-center gap-1.5 text-xs text-slate-400 sm:flex">
-									<Move3d className="size-3.5" />
-									Arrastrá para girar · pellizcá para acercar
-								</p>
-							</>
-						)}
-					</div>
-
-					{chrono.length > 0 && (
-						<div className="flex items-center gap-3 border-y border-white/5 bg-slate-950/40 px-4 py-3 sm:px-5">
-							<button
-								type="button"
-								onClick={play}
-								aria-label={
-									playing ? "Pausar historial" : "Reproducir historial"
-								}
-								className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-sky-300/15 text-sky-100 transition-colors hover:bg-sky-300/25"
-							>
-								{playing ? (
-									<Pause className="size-4" />
-								) : (
-									<Play className="size-4" />
-								)}
-							</button>
-							<div className="min-w-0 flex-1">
-								<div className="flex items-baseline justify-between gap-3 text-xs">
-									<span className="truncate text-slate-300">
-										{stepRecord
-											? `${day(stepRecord.performed_on)} · ${stepRecord.summary}`
-											: "Hoy · todo el historial"}
-									</span>
-									<span className="shrink-0 font-mono text-slate-500">
-										{km(stepRecord ? stepRecord.odometer_km : currentKm)}
-									</span>
-								</div>
-								<Slider
-									className="mt-2 [&_[data-slot=slider-range]]:bg-sky-300 [&_[data-slot=slider-track]]:bg-white/10 [&_[data-slot=slider-thumb]]:border-sky-300"
-									min={0}
-									max={chrono.length}
-									step={1}
-									value={[step === null ? chrono.length : step]}
-									onValueChange={([v]) => {
-										setPlaying(false);
-										setStep(v >= chrono.length ? null : v);
-									}}
-									aria-label="Línea de tiempo del historial"
-								/>
-							</div>
-						</div>
-					)}
-
-					<div
-						className="flex gap-2 overflow-x-auto px-4 pt-3 pb-5 [scrollbar-width:none] sm:px-5 lg:flex-wrap"
-						role="tablist"
-						aria-label="Zonas del vehículo"
-					>
-						{zones.map((zone) => {
-							const Icon = zoneIcons[zone];
-							const s = summary[zone];
-							return (
-								<button
-									key={zone}
-									type="button"
-									role="tab"
-									aria-selected={selected === zone}
-									aria-controls="car-map-detail"
-									onClick={() => select(zone)}
-									onMouseEnter={() => setHover(zone)}
-									onMouseLeave={() => setHover(null)}
-									onKeyDown={(e) => moveTab(e, zone, select)}
-									tabIndex={selected === zone ? 0 : -1}
-									className={cn(
-										"flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors",
-										selected === zone
-											? "border-sky-300/60 bg-sky-300/15 text-white"
-											: s.last
-												? "border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/10"
-												: "border-white/5 text-slate-500 hover:bg-white/5",
-									)}
-								>
-									<Icon
-										className="size-4"
-										style={{ color: statusColor[s.status] }}
-									/>
-									{zoneInfo[zone].label}
-									{s.events.length > 0 && (
-										<span className="font-mono text-xs text-slate-400">
-											{s.events.length}
-										</span>
-									)}
-								</button>
-							);
-						})}
-					</div>
+					<CarMapStage
+						stageRef={stage}
+						webgl={webgl}
+						shown={shown}
+						summary={summary}
+						selected={selected}
+						hover={hover}
+						focus={focus}
+						autoRotate={autoRotate}
+						exploded={exploded}
+						isolate={isolate}
+						mode={mode}
+						healthScore={health.score}
+						pins={pins}
+						onHover={setHover}
+						onSelect={select}
+						onInteract={stopRotating}
+						onModeChange={(nextMode) => {
+							setMode(nextMode);
+							if (nextMode === "salud") setIsolate(false);
+						}}
+						onExplodedChange={(on) => {
+							setExploded(on);
+							overview();
+						}}
+						onOverview={overview}
+					/>
+					<HistoryTimelineBar
+						chronoLength={chrono.length}
+						step={step}
+						stepRecord={stepRecord}
+						currentKm={currentKm}
+						playing={playing}
+						onTogglePlay={play}
+						onSeek={(v) => {
+							setPlaying(false);
+							setStep(v >= chrono.length ? null : v);
+						}}
+					/>
+					<ZoneTabList
+						summary={summary}
+						selected={selected}
+						onSelect={select}
+						onHover={setHover}
+					/>
 				</div>
 
 				<ZoneDetail summary={summary[selected]} plan={plan} />
 			</div>
 
-			{/* En celular el detalle sube como hoja al tocar una zona. */}
-			{/* Sin fondo oscuro y a media altura: el modelo sigue visible arriba. */}
 			<Sheet
 				open={sheetOpen && !desktop}
 				onOpenChange={setSheetOpen}

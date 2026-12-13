@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
-	applyFormError,
 	FormActions,
 	NitField,
 	RequiredLegend,
@@ -21,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useCreateWorkshop } from "@/lib/auth";
+import { applyFormError } from "@/lib/form-errors";
 import { queryKeys } from "@/lib/query-keys";
 
 const newWorkshopSchema = z.object({

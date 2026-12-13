@@ -14,7 +14,6 @@ import PhoneInput, {
 } from "react-phone-number-input";
 import flags from "react-phone-number-input/flags";
 import es from "react-phone-number-input/locale/es";
-import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -627,16 +626,6 @@ export function RootError({ className }: { className?: string }) {
 	return (
 		<FormError error={formState.errors.root?.message} className={className} />
 	);
-}
-
-export function applyFormError(
-	form: { setError: (name: "root", error: { message: string }) => void },
-	error: unknown,
-	options?: { toast?: boolean },
-) {
-	const message = errorMessage(error);
-	form.setError("root", { message });
-	if (options?.toast) toast.error(message);
 }
 
 const nitKinds: Record<

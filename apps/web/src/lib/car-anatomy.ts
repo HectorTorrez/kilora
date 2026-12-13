@@ -904,9 +904,10 @@ export function anatomyGeometry(
 
 /** Vistas donde aparece alguna de estas formas. */
 export function viewsShowing(bodyType: BodyType, shapes: Shape[]) {
+	const shapeSet = new Set(shapes);
 	return anatomyViews.filter((v) =>
 		anatomyGeometry(bodyType, v).layers.some(
-			(l) => l.shape && shapes.includes(l.shape),
+			(l) => l.shape && shapeSet.has(l.shape),
 		),
 	);
 }

@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { statusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { orderTone } from "./order-status";
 
 type S = components["schemas"];
 
@@ -142,6 +143,7 @@ export function DetailList({
 	}[];
 	className?: string;
 }) {
+	const counts = new Map<string, number>();
 	return (
 		<dl
 			className={cn(
@@ -149,22 +151,31 @@ export function DetailList({
 				className,
 			)}
 		>
-			{items.map((item, index) => (
-				<Fragment
-					// biome-ignore lint/suspicious/noArrayIndexKey: lista estática.
-					key={index}
-				>
-					<dt className="text-ink-3">{item.label}</dt>
-					<dd
-						className={cn(
-							"min-w-0 text-right font-medium wrap-anywhere",
-							item.mono && "font-mono font-normal tabular-nums",
-						)}
-					>
-						{isBlank(item.value) ? <Missing>{item.empty}</Missing> : item.value}
-					</dd>
-				</Fragment>
-			))}
+			{items.map((item) => {
+				const base =
+					typeof item.label === "string" || typeof item.label === "number"
+						? String(item.label)
+						: "detail";
+				const count = (counts.get(base) ?? 0) + 1;
+				counts.set(base, count);
+				return (
+					<Fragment key={`${base}-${count}`}>
+						<dt className="text-ink-3">{item.label}</dt>
+						<dd
+							className={cn(
+								"min-w-0 text-right font-medium wrap-anywhere",
+								item.mono && "font-mono font-normal tabular-nums",
+							)}
+						>
+							{isBlank(item.value) ? (
+								<Missing>{item.empty}</Missing>
+							) : (
+								item.value
+							)}
+						</dd>
+					</Fragment>
+				);
+			})}
 		</dl>
 	);
 }
@@ -204,19 +215,6 @@ export function CopyField({ value, label }: { value: string; label: string }) {
 		</div>
 	);
 }
-
-const orderTone: Record<S["WorkOrderStatus"], { pill: string; dot: string }> = {
-	recibido: { pill: "bg-secondary text-ink-2", dot: "bg-ink-3" },
-	diagnostico: { pill: "bg-info-soft text-info", dot: "bg-info" },
-	en_reparacion: { pill: "bg-warn-soft text-warn", dot: "bg-warn" },
-	listo: { pill: "bg-ok-soft text-ok", dot: "bg-ok" },
-	cancelado: {
-		pill: "bg-destructive/10 text-destructive",
-		dot: "bg-destructive",
-	},
-};
-
-export const orderDot = (status: S["WorkOrderStatus"]) => orderTone[status].dot;
 
 export function OrderStatusBadge({
 	status,

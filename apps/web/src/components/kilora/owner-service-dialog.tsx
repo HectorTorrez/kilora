@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, subDays } from "date-fns";
 import { ChevronDown, FileText, Plus, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
 	type UseFieldArrayReturn,
 	useFieldArray,
@@ -10,7 +10,6 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import {
-	applyFormError,
 	DateField,
 	NumberField,
 	RootError,
@@ -25,6 +24,7 @@ import {
 	requiredText,
 } from "@/components/kilora/form-schemas";
 import {
+	type ReceiptDraft,
 	type ReceiptFile,
 	ReceiptScan,
 } from "@/components/kilora/receipt-scan";
@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { errorMessage } from "@/lib/api";
+import { applyFormError } from "@/lib/form-errors";
 import { DuplicateServiceError, type ownerActions } from "@/lib/owner";
 import { trackOwnerEvent } from "@/lib/product-events";
 import { emptyServiceDraft } from "@/lib/service-drafts";
@@ -89,6 +90,276 @@ function allowDatePopover(event: {
 	}
 }
 
+function buildManualServiceBody(
+	values: z.output<typeof manualSchema>,
+	receipt: ReceiptFile | null,
+): ManualBody {
+	return {
+		performed_on: values.date,
+		...(receipt ? { receipt } : {}),
+		summary: values.summary,
+		...(values.km ? { odometer_km: Number(values.km) } : {}),
+		...(values.total ? { total: values.total } : {}),
+		workshop_name_text: values.where || "",
+		items: values.items.flatMap((item) => {
+			const description = item.description.trim();
+			if (!description) return [];
+			return [
+				{
+					kind: "trabajo" as const,
+					description,
+					...(item.brand ? { brand: item.brand } : {}),
+					...(item.price ? { price: item.price } : {}),
+				},
+			];
+		}),
+	};
+}
+
+function receiptDraftToFormValues(parsed: ReceiptDraft) {
+	const items = parsed.items.map((item) => ({
+		description: item.description,
+		brand: "",
+		price: item.price ?? "",
+	}));
+	return {
+		values: {
+			date: parsed.performed_on ?? "",
+			km: parsed.odometer_km == null ? "" : String(parsed.odometer_km),
+			summary: parsed.summary,
+			items: items.length ? items : [{ description: "", brand: "", price: "" }],
+			total: parsed.total ?? "",
+			where: parsed.workshop_name ?? "",
+		},
+		hasItems: items.length > 0,
+	};
+}
+
+function bindMobileViewport(sheet: HTMLDivElement | null) {
+	const viewport = window.visualViewport;
+	if (!viewport || !sheet) return;
+	const mobileQuery = window.matchMedia("(max-width: 639px)");
+	const resize = () => {
+		if (mobileQuery.matches) {
+			sheet.style.height = `${viewport.height}px`;
+			sheet.style.top = `${viewport.offsetTop}px`;
+		} else {
+			sheet.style.height = "";
+			sheet.style.top = "";
+		}
+	};
+	resize();
+	viewport.addEventListener("resize", resize);
+	viewport.addEventListener("scroll", resize);
+	mobileQuery.addEventListener("change", resize);
+	return () => {
+		viewport.removeEventListener("resize", resize);
+		viewport.removeEventListener("scroll", resize);
+		mobileQuery.removeEventListener("change", resize);
+		sheet.style.height = "";
+		sheet.style.top = "";
+	};
+}
+
+function QuickServicePresets({
+	summaryValue,
+	onSelect,
+}: {
+	summaryValue: string;
+	onSelect: (preset: string) => void;
+}) {
+	const normalized = summaryValue.trim().toLowerCase();
+	return (
+		<div className="flex flex-wrap gap-1.5">
+			{QUICK_SERVICES.map((preset) => {
+				const active = normalized === preset.toLowerCase();
+				return (
+					<button
+						key={preset}
+						type="button"
+						onClick={() => onSelect(preset)}
+						className={cn(
+							"min-h-10 touch-manipulation rounded-full border px-3.5 py-2 text-xs font-medium transition-colors sm:min-h-8 sm:px-2.5 sm:py-1",
+							active
+								? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
+								: "border-border bg-muted/60 text-foreground hover:bg-muted",
+						)}
+					>
+						{preset}
+					</button>
+				);
+			})}
+		</div>
+	);
+}
+
+function QuickDateButtons({
+	dateValue,
+	todayIso,
+	yesterdayIso,
+	onSelect,
+}: {
+	dateValue: string;
+	todayIso: string;
+	yesterdayIso: string;
+	onSelect: (iso: string) => void;
+}) {
+	const options = [
+		{ label: "Hoy", value: todayIso },
+		{ label: "Ayer", value: yesterdayIso },
+	];
+	return (
+		<div className="flex items-center gap-2">
+			<span className="text-[11px] text-ink-3">Rápido:</span>
+			{options.map((option) => (
+				<button
+					key={option.label}
+					type="button"
+					onClick={() => onSelect(option.value)}
+					className={cn(
+						"min-h-9 touch-manipulation rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-7 sm:px-2.5 sm:py-0.5",
+						dateValue === option.value
+							? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
+							: "border-border bg-muted/60 text-foreground hover:bg-muted",
+					)}
+				>
+					{option.label}
+				</button>
+			))}
+		</div>
+	);
+}
+
+function ServiceDetailsFields({
+	disabled,
+	summaryValue,
+	dateValue,
+	todayIso,
+	yesterdayIso,
+	onSelectSummary,
+	onSelectDate,
+	rows,
+	hasItemErrors,
+	itemsExpanded,
+	onToggleItemsExpanded,
+}: {
+	disabled: boolean;
+	summaryValue: string;
+	dateValue: string;
+	todayIso: string;
+	yesterdayIso: string;
+	onSelectSummary: (value: string) => void;
+	onSelectDate: (value: string) => void;
+	rows: UseFieldArrayReturn<z.input<typeof manualSchema>, "items">;
+	hasItemErrors: boolean;
+	itemsExpanded: boolean | null;
+	onToggleItemsExpanded: (next: boolean) => void;
+}) {
+	return (
+		<fieldset
+			disabled={disabled}
+			className="min-w-0 w-full space-y-4 rounded-xl border bg-card p-4 sm:border-0 sm:bg-transparent sm:p-0"
+		>
+			<legend className="sr-only">Datos del servicio</legend>
+
+			<div className="space-y-2.5">
+				<TextField
+					name="summary"
+					label="¿Qué le hicieron?"
+					placeholder="Ej. Cambio de aceite y filtro"
+					maxLength={200}
+					required
+				/>
+				<QuickServicePresets
+					summaryValue={summaryValue}
+					onSelect={onSelectSummary}
+				/>
+			</div>
+
+			<div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+				<div className="space-y-2">
+					<DateField name="date" label="Fecha del servicio" required />
+					<QuickDateButtons
+						dateValue={dateValue}
+						todayIso={todayIso}
+						yesterdayIso={yesterdayIso}
+						onSelect={onSelectDate}
+					/>
+				</div>
+
+				<TextField
+					name="where"
+					label="Taller o lugar"
+					placeholder="Ej. Taller Los Robles"
+					optional
+				/>
+			</div>
+
+			<div className="grid grid-cols-2 gap-3">
+				<NumberField
+					name="km"
+					label="Kilometraje"
+					optional
+					suffix="km"
+					placeholder="124500"
+					min={0}
+					step={1}
+				/>
+				<NumberField
+					name="total"
+					label="Total"
+					optional
+					prefix="$"
+					placeholder="0.00"
+					min={0}
+					step="0.01"
+				/>
+			</div>
+
+			<ServiceItems
+				rows={rows}
+				hasErrors={hasItemErrors}
+				expanded={itemsExpanded}
+				onToggleExpanded={onToggleItemsExpanded}
+			/>
+		</fieldset>
+	);
+}
+
+function ServiceDialogFooter({
+	busy,
+	draftPending,
+	editingDisabled,
+	onClose,
+}: {
+	busy: boolean;
+	draftPending: boolean;
+	editingDisabled: boolean;
+	onClose: () => void;
+}) {
+	return (
+		<DialogFooter className="shrink-0 flex-col-reverse gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:py-4">
+			<Button
+				type="button"
+				variant="outline"
+				className="h-10 w-full touch-manipulation text-xs text-ink-2 sm:w-auto sm:text-sm sm:text-foreground"
+				disabled={busy || draftPending}
+				onClick={onClose}
+			>
+				<span className="sm:hidden">Cerrar (conserva borrador)</span>
+				<span className="hidden sm:inline">Cerrar y conservar</span>
+			</Button>
+			<SubmitButton
+				pending={busy}
+				disabled={editingDisabled}
+				className="h-11 w-full text-base font-medium sm:h-10 sm:w-auto sm:text-sm"
+			>
+				Guardar servicio
+			</SubmitButton>
+		</DialogFooter>
+	);
+}
+
 export function OwnerServiceDialog({
 	ownerID,
 	vehicleID,
@@ -114,7 +385,7 @@ export function OwnerServiceDialog({
 	const [closeFailed, setCloseFailed] = useState(false);
 	const [reading, setReading] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const [itemsExpandSignal, setItemsExpandSignal] = useState(0);
+	const [itemsExpanded, setItemsExpanded] = useState<boolean | null>(null);
 	const savingRef = useRef(false);
 	const busy = pending || saving;
 	const form = useForm({
@@ -146,8 +417,11 @@ export function OwnerServiceDialog({
 				has_summary: Boolean(form.getValues("summary")?.trim()),
 			});
 			onOpenChange(false);
-		} else setCloseFailed(true);
+		} else {
+			setCloseFailed(true);
+		}
 	};
+
 	const discard = async () => {
 		if (busy || draftPending) return;
 		setDraftPending(true);
@@ -161,6 +435,7 @@ export function OwnerServiceDialog({
 			setDraftPending(false);
 		}
 	};
+
 	const save = async (body: ManualBody) => {
 		if (savingRef.current) return;
 		savingRef.current = true;
@@ -193,56 +468,26 @@ export function OwnerServiceDialog({
 			setSaving(false);
 		}
 	};
+
 	const submit = form.handleSubmit(async (values) => {
 		if (editingDisabled) return;
-		await save({
-			performed_on: values.date,
-			...(receipt ? { receipt } : {}),
-			summary: values.summary,
-			...(values.km ? { odometer_km: Number(values.km) } : {}),
-			...(values.total ? { total: values.total } : {}),
-			workshop_name_text: values.where || "",
-			items: values.items.flatMap((item) => {
-				const description = item.description.trim();
-				if (!description) return [];
-				return [
-					{
-						kind: "trabajo" as const,
-						description,
-						...(item.brand ? { brand: item.brand } : {}),
-						...(item.price ? { price: item.price } : {}),
-					},
-				];
-			}),
-		});
+		await save(buildManualServiceBody(values, receipt));
 	});
-	const fitViewport = useCallback((sheet: HTMLDivElement | null) => {
-		const viewport = window.visualViewport;
-		if (!viewport || !sheet) return;
-		const mobileQuery = window.matchMedia("(max-width: 639px)");
-		const resize = () => {
-			if (mobileQuery.matches) {
-				sheet.style.height = `${viewport.height}px`;
-				sheet.style.top = `${viewport.offsetTop}px`;
-			} else {
-				sheet.style.height = "";
-				sheet.style.top = "";
-			}
-		};
-		resize();
-		viewport.addEventListener("resize", resize);
-		viewport.addEventListener("scroll", resize);
-		mobileQuery.addEventListener("change", resize);
-		return () => {
-			viewport.removeEventListener("resize", resize);
-			viewport.removeEventListener("scroll", resize);
-			mobileQuery.removeEventListener("change", resize);
-			sheet.style.height = "";
-			sheet.style.top = "";
-		};
-	}, []);
+
+	const handleReceiptDraft = (parsed: ReceiptDraft) => {
+		const { values, hasItems } = receiptDraftToFormValues(parsed);
+		form.reset(values, { keepDefaultValues: true });
+		if (hasItems) setItemsExpanded(true);
+		void form.trigger();
+	};
+
+	const fitViewport = useCallback(
+		(sheet: HTMLDivElement | null) => bindMobileViewport(sheet),
+		[],
+	);
 
 	const hasPreviewPane = Boolean(receipt);
+
 	return (
 		<>
 			<Dialog
@@ -306,183 +551,40 @@ export function OwnerServiceDialog({
 										disabled={editingDisabled}
 										onFileChange={setReceipt}
 										onReadingChange={setReading}
-										onDraft={(parsed) => {
-											const items = parsed.items.map((item) => ({
-												description: item.description,
-												brand: "",
-												price: item.price ?? "",
-											}));
-											form.reset(
-												{
-													date: parsed.performed_on ?? "",
-													km:
-														parsed.odometer_km == null
-															? ""
-															: String(parsed.odometer_km),
-													summary: parsed.summary,
-													items: items.length
-														? items
-														: [{ description: "", brand: "", price: "" }],
-													total: parsed.total ?? "",
-													where: parsed.workshop_name ?? "",
-												},
-												{ keepDefaultValues: true },
-											);
-											if (items.length > 0) {
-												setItemsExpandSignal((n) => n + 1);
-											}
-											void form.trigger();
-										}}
+										onDraft={handleReceiptDraft}
 									/>
-
-									<fieldset
+									<ServiceDetailsFields
 										disabled={editingDisabled}
-										className="min-w-0 w-full space-y-4 rounded-xl border bg-card p-4 sm:border-0 sm:bg-transparent sm:p-0"
-									>
-										<legend className="sr-only">Datos del servicio</legend>
-
-										<div className="space-y-2.5">
-											<TextField
-												name="summary"
-												label="¿Qué le hicieron?"
-												placeholder="Ej. Cambio de aceite y filtro"
-												maxLength={200}
-												required
-											/>
-											<div className="flex flex-wrap gap-1.5">
-												{QUICK_SERVICES.map((preset) => {
-													const active =
-														summaryValue.trim().toLowerCase() ===
-														preset.toLowerCase();
-													return (
-														<button
-															key={preset}
-															type="button"
-															onClick={() =>
-																form.setValue("summary", preset, {
-																	shouldDirty: true,
-																	shouldValidate: true,
-																})
-															}
-															className={cn(
-																"min-h-10 touch-manipulation rounded-full border px-3.5 py-2 text-xs font-medium transition-colors sm:min-h-8 sm:px-2.5 sm:py-1",
-																active
-																	? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
-																	: "border-border bg-muted/60 text-foreground hover:bg-muted",
-															)}
-														>
-															{preset}
-														</button>
-													);
-												})}
-											</div>
-										</div>
-
-										<div className="grid gap-4 sm:grid-cols-2 sm:items-start">
-											<div className="space-y-2">
-												<DateField
-													name="date"
-													label="Fecha del servicio"
-													required
-												/>
-												<div className="flex items-center gap-2">
-													<span className="text-[11px] text-ink-3">
-														Rápido:
-													</span>
-													<button
-														type="button"
-														onClick={() =>
-															form.setValue("date", todayIso, {
-																shouldDirty: true,
-																shouldValidate: true,
-															})
-														}
-														className={cn(
-															"min-h-9 touch-manipulation rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-7 sm:px-2.5 sm:py-0.5",
-															dateValue === todayIso
-																? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
-																: "border-border bg-muted/60 text-foreground hover:bg-muted",
-														)}
-													>
-														Hoy
-													</button>
-													<button
-														type="button"
-														onClick={() =>
-															form.setValue("date", yesterdayIso, {
-																shouldDirty: true,
-																shouldValidate: true,
-															})
-														}
-														className={cn(
-															"min-h-9 touch-manipulation rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-7 sm:px-2.5 sm:py-0.5",
-															dateValue === yesterdayIso
-																? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
-																: "border-border bg-muted/60 text-foreground hover:bg-muted",
-														)}
-													>
-														Ayer
-													</button>
-												</div>
-											</div>
-
-											<TextField
-												name="where"
-												label="Taller o lugar"
-												placeholder="Ej. Taller Los Robles"
-												optional
-											/>
-										</div>
-
-										<div className="grid grid-cols-2 gap-3">
-											<NumberField
-												name="km"
-												label="Kilometraje"
-												optional
-												suffix="km"
-												placeholder="124500"
-												min={0}
-												step={1}
-											/>
-											<NumberField
-												name="total"
-												label="Total"
-												optional
-												prefix="$"
-												placeholder="0.00"
-												min={0}
-												step="0.01"
-											/>
-										</div>
-
-										<ServiceItems
-											rows={rows}
-											hasErrors={Boolean(form.formState.errors.items)}
-											expandSignal={itemsExpandSignal}
-										/>
-									</fieldset>
+										summaryValue={summaryValue}
+										dateValue={dateValue}
+										todayIso={todayIso}
+										yesterdayIso={yesterdayIso}
+										onSelectSummary={(value) =>
+											form.setValue("summary", value, {
+												shouldDirty: true,
+												shouldValidate: true,
+											})
+										}
+										onSelectDate={(value) =>
+											form.setValue("date", value, {
+												shouldDirty: true,
+												shouldValidate: true,
+											})
+										}
+										rows={rows}
+										hasItemErrors={Boolean(form.formState.errors.items)}
+										itemsExpanded={itemsExpanded}
+										onToggleItemsExpanded={setItemsExpanded}
+									/>
 									<RootError />
 								</div>
 							</div>
-							<DialogFooter className="shrink-0 flex-col-reverse gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:py-4">
-								<Button
-									type="button"
-									variant="outline"
-									className="h-10 w-full touch-manipulation text-xs text-ink-2 sm:w-auto sm:text-sm sm:text-foreground"
-									disabled={busy || draftPending}
-									onClick={() => void close()}
-								>
-									<span className="sm:hidden">Cerrar (conserva borrador)</span>
-									<span className="hidden sm:inline">Cerrar y conservar</span>
-								</Button>
-								<SubmitButton
-									pending={busy}
-									disabled={editingDisabled}
-									className="h-11 w-full text-base font-medium sm:h-10 sm:w-auto sm:text-sm"
-								>
-									Guardar servicio
-								</SubmitButton>
-							</DialogFooter>
+							<ServiceDialogFooter
+								busy={busy}
+								draftPending={draftPending}
+								editingDisabled={editingDisabled}
+								onClose={() => void close()}
+							/>
 						</form>
 					</Form>
 				</DialogContent>
@@ -527,6 +629,7 @@ function ReceiptSidePreview({ file }: { file: ReceiptFile }) {
 					<iframe
 						src={file.data}
 						title={file.filename}
+						sandbox=""
 						className="h-full min-h-[24rem] w-full rounded-lg border bg-white"
 					/>
 				) : (
@@ -542,28 +645,24 @@ function ReceiptSidePreview({ file }: { file: ReceiptFile }) {
 function ServiceItems({
 	rows,
 	hasErrors,
-	expandSignal,
+	expanded,
+	onToggleExpanded,
 }: {
 	rows: UseFieldArrayReturn<z.input<typeof manualSchema>, "items">;
 	hasErrors: boolean;
-	expandSignal: number;
+	expanded: boolean | null;
+	onToggleExpanded: (next: boolean) => void;
 }) {
 	const populatedCount = rows.fields.filter((row) =>
 		row.description.trim(),
 	).length;
-	const [expanded, setExpanded] = useState(
-		() => populatedCount > 0 || hasErrors,
-	);
-	useEffect(() => {
-		if (expandSignal > 0) setExpanded(true);
-	}, [expandSignal]);
-	const isOpen = expanded || hasErrors;
+	const isOpen = (expanded ?? populatedCount > 0) || hasErrors;
 
 	return (
 		<div className="rounded-xl border bg-muted/25">
 			<button
 				type="button"
-				onClick={() => setExpanded((prev) => !prev)}
+				onClick={() => onToggleExpanded(!isOpen)}
 				aria-expanded={isOpen}
 				className="flex w-full touch-manipulation items-center justify-between gap-2 px-3.5 py-3 text-left"
 			>

@@ -18,7 +18,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
-	applyFormError,
 	PasswordField,
 	PhoneField,
 	RootError,
@@ -43,6 +42,7 @@ import {
 	useUpdateEmailPreferences,
 	useUpdateProfile,
 } from "@/lib/auth";
+import { applyFormError } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 
 const sections = [

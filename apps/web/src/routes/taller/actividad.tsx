@@ -134,20 +134,19 @@ function ActivityPage() {
 	const { data, isLoading, error, isFetching } = useQuery(
 		auditPageQuery(workshopID, offset),
 	);
-	const items = data?.items ?? [];
+	const items = useMemo(() => data?.items ?? [], [data?.items]);
 	const debouncedQuery = useDebouncedValue(query, 150);
 	const q = debouncedQuery.trim().toLowerCase();
-	const filtered = useMemo(
-		() =>
-			items.filter((ev) => {
-				if (entities.length > 0 && !entities.includes(ev.entity)) return false;
-				if (!q) return true;
-				const actor = (ev.actor_name ?? "Sistema").toLowerCase();
-				const action = (actions[ev.action] ?? ev.action).toLowerCase();
-				return actor.includes(q) || action.includes(q);
-			}),
-		[items, entities, q],
-	);
+	const filtered = useMemo(() => {
+		const entitySet = new Set(entities);
+		return items.filter((ev) => {
+			if (entitySet.size > 0 && !entitySet.has(ev.entity)) return false;
+			if (!q) return true;
+			const actor = (ev.actor_name ?? "Sistema").toLowerCase();
+			const action = (actions[ev.action] ?? ev.action).toLowerCase();
+			return actor.includes(q) || action.includes(q);
+		});
+	}, [items, entities, q]);
 	const entityCounts = useMemo(() => {
 		const counts = new Map<string, number>();
 		for (const ev of items) {

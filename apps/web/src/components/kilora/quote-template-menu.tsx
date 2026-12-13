@@ -28,22 +28,17 @@ import {
 	templateTotal,
 	useCanManageQuoteTemplates,
 } from "@/features/taller/quote-templates";
+import { applyFormError } from "@/lib/form-errors";
 import { money } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
 import { FormDialog } from "./form-dialog";
-import {
-	applyFormError,
-	FormActions,
-	RootError,
-	SubmitButton,
-	TextField,
-} from "./form-fields";
+import { FormActions, RootError, SubmitButton, TextField } from "./form-fields";
 import { requiredText } from "./form-schemas";
 import {
 	type QuoteItemValues,
 	quoteItemPayload,
 	quoteItemValues,
-} from "./quote-items-fields";
+} from "./quote-items";
 
 /**
  * Usar una plantilla copia sus ítems al formulario; nada se guarda hasta

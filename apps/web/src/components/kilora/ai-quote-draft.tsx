@@ -175,7 +175,9 @@ function useDictation(onText: (text: string) => void) {
 	const [listening, setListening] = useState(false);
 	const ref = useRef<Recognition | null>(null);
 	const callback = useRef(onText);
-	callback.current = onText;
+	useEffect(() => {
+		callback.current = onText;
+	}, [onText]);
 	useEffect(() => {
 		setSupported(!!recognitionClass());
 		return () => ref.current?.stop();

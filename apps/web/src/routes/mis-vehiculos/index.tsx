@@ -49,6 +49,238 @@ export const Route = createFileRoute("/mis-vehiculos/")({
 	component: Page,
 });
 
+function filterOwnerVehicles(list: OwnerVehicle[], query: string) {
+	const term = query.trim().toLowerCase();
+	if (!term) return list;
+	return list.filter((v) =>
+		`${v.make} ${v.model} ${v.year ?? ""} ${v.plate ?? ""}`
+			.toLowerCase()
+			.includes(term),
+	);
+}
+
+function VehiclesHeader({
+	pending,
+	hasError,
+	showEmpty,
+	count,
+	query,
+	onQueryChange,
+	onOpenNew,
+}: {
+	pending: boolean;
+	hasError: boolean;
+	showEmpty: boolean;
+	count: number;
+	query: string;
+	onQueryChange: (value: string) => void;
+	onOpenNew: () => void;
+}) {
+	return (
+		<div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+			<div className="flex items-center justify-between gap-3">
+				<div className="min-w-0 space-y-1 sm:space-y-1.5">
+					<p className="hidden font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase sm:block">
+						Tu historial, siempre a mano
+					</p>
+					<div className="flex flex-wrap items-center gap-2">
+						<h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+							Mis vehículos
+						</h1>
+						{pending ? (
+							<Skeleton className="h-5 w-20 rounded-full" />
+						) : hasError ? null : (
+							<Badge
+								variant="outline"
+								className="bg-card text-ink-2 tabular-nums"
+							>
+								{plural(count, "vehículo", "vehículos")}
+							</Badge>
+						)}
+					</div>
+				</div>
+				{!showEmpty && (
+					<Button
+						type="button"
+						className="h-10 shrink-0 touch-manipulation md:hidden"
+						onClick={onOpenNew}
+					>
+						<Plus />
+						<span className="sm:hidden">Nuevo</span>
+						<span className="hidden sm:inline">Registrar vehículo</span>
+					</Button>
+				)}
+			</div>
+			<div className="flex items-center gap-2">
+				{!pending && count >= 3 && (
+					<SearchInput
+						type="search"
+						value={query}
+						onChange={(event) => onQueryChange(event.target.value)}
+						aria-label="Filtrar mis vehículos"
+						placeholder="Buscar por placa o modelo…"
+						containerClassName="w-full md:w-64"
+					/>
+				)}
+				{!showEmpty && (
+					<Button
+						type="button"
+						className="hidden h-10 shrink-0 touch-manipulation md:inline-flex"
+						onClick={onOpenNew}
+					>
+						<Plus />
+						Registrar vehículo
+					</Button>
+				)}
+			</div>
+		</div>
+	);
+}
+
+function VehiclesErrorAlert({
+	message,
+	isFetching,
+	onRetry,
+}: {
+	message: string;
+	isFetching: boolean;
+	onRetry: () => void;
+}) {
+	return (
+		<Alert variant="destructive">
+			<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+				<span>{message}</span>
+				<Button
+					type="button"
+					variant="link"
+					size="sm"
+					loading={isFetching}
+					className="h-auto p-0 text-destructive underline"
+					onClick={onRetry}
+				>
+					Reintentar
+				</Button>
+			</AlertDescription>
+		</Alert>
+	);
+}
+
+function EmptyVehiclesCard({ onOpenNew }: { onOpenNew: () => void }) {
+	return (
+		<Card className="items-center gap-6 border-dashed px-6 py-16 text-center shadow-none sm:px-10 sm:py-20">
+			<div className="grid size-16 place-items-center rounded-full bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground">
+				<Car className="size-7" aria-hidden />
+			</div>
+			<div className="max-w-md space-y-2">
+				<h2 className="font-display text-2xl font-bold">
+					Todavía no tenés vehículos
+				</h2>
+				<p className="text-sm leading-relaxed text-ink-3">
+					Agregá tu carro y guardá su primer servicio con una foto del recibo o
+					con tus palabras. Tu taller no necesita usar Kilora.
+				</p>
+			</div>
+			<Button type="button" onClick={onOpenNew}>
+				Registrar mi primer vehículo
+			</Button>
+		</Card>
+	);
+}
+
+function NoMatchingVehiclesCard({
+	query,
+	onClear,
+}: {
+	query: string;
+	onClear: () => void;
+}) {
+	return (
+		<Card className="items-center gap-3 border-dashed px-6 py-12 text-center shadow-none">
+			<p className="font-medium wrap-anywhere">
+				No encontramos vehículos que coincidan con “{query.trim()}”
+			</p>
+			<Button type="button" variant="outline" size="sm" onClick={onClear}>
+				Ver todos los vehículos
+			</Button>
+		</Card>
+	);
+}
+
+function WorkshopOwnerBanner() {
+	return (
+		<section className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center">
+			<div className="flex min-w-0 flex-1 items-start gap-4">
+				<div className="grid size-11 shrink-0 place-items-center rounded-full bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground">
+					<Store className="size-5" aria-hidden />
+				</div>
+				<div className="min-w-0">
+					<p className="font-display text-base font-semibold">
+						¿Tenés un taller?
+					</p>
+					<p className="mt-1 text-sm leading-relaxed text-ink-3">
+						Registrá tus órdenes y compartí el historial con tus clientes.
+					</p>
+				</div>
+			</div>
+			<Button variant="outline" className="w-full shrink-0 sm:w-auto" asChild>
+				<Link to="/onboarding">
+					Registrar mi taller
+					<ArrowRight className="size-4" aria-hidden="true" />
+				</Link>
+			</Button>
+		</section>
+	);
+}
+
+function VehiclesContent({
+	pending,
+	showEmpty,
+	vehiclesCount,
+	filtered,
+	visibleVehicles,
+	query,
+	page,
+	onPageChange,
+	onClearQuery,
+	onOpenNew,
+}: {
+	pending: boolean;
+	showEmpty: boolean;
+	vehiclesCount: number;
+	filtered: OwnerVehicle[];
+	visibleVehicles: OwnerVehicle[];
+	query: string;
+	page: number;
+	onPageChange: (page: number) => void;
+	onClearQuery: () => void;
+	onOpenNew: () => void;
+}) {
+	if (pending) return <VehicleSkeletons />;
+	if (showEmpty) return <EmptyVehiclesCard onOpenNew={onOpenNew} />;
+	if (vehiclesCount > 0 && filtered.length === 0) {
+		return <NoMatchingVehiclesCard query={query} onClear={onClearQuery} />;
+	}
+	if (filtered.length === 0) return null;
+	return (
+		<>
+			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				{visibleVehicles.map((vehicle) => (
+					<VehicleCard key={vehicle.id} vehicle={vehicle} />
+				))}
+			</div>
+			{filtered.length > VEHICLES_PAGE_SIZE && (
+				<ListPagination
+					page={page}
+					total={filtered.length}
+					pageSize={VEHICLES_PAGE_SIZE}
+					onPageChange={onPageChange}
+					className="rounded-xl border bg-card px-4"
+				/>
+			)}
+		</>
+	);
+}
+
 function Page() {
 	const { me } = OwnerRoute.useRouteContext();
 	const { data, error, isFetching, isPending, refetch } = useQuery(
@@ -81,15 +313,10 @@ function Page() {
 			});
 	};
 
-	const filtered = useMemo(() => {
-		const term = query.trim().toLowerCase();
-		if (!term) return vehicles;
-		return vehicles.filter((v) =>
-			`${v.make} ${v.model} ${v.year ?? ""} ${v.plate ?? ""}`
-				.toLowerCase()
-				.includes(term),
-		);
-	}, [vehicles, query]);
+	const filtered = useMemo(
+		() => filterOwnerVehicles(data ?? [], query),
+		[data, query],
+	);
 	const { page, setPage } = useListPage(query.trim().toLowerCase());
 	const visibleVehicles = filtered.slice(
 		(page - 1) * VEHICLES_PAGE_SIZE,
@@ -98,63 +325,15 @@ function Page() {
 
 	return (
 		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-8 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
-			<div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-				<div className="flex items-center justify-between gap-3">
-					<div className="min-w-0 space-y-1 sm:space-y-1.5">
-						<p className="hidden font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase sm:block">
-							Tu historial, siempre a mano
-						</p>
-						<div className="flex flex-wrap items-center gap-2">
-							<h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-								Mis vehículos
-							</h1>
-							{pending ? (
-								<Skeleton className="h-5 w-20 rounded-full" />
-							) : error ? null : (
-								<Badge
-									variant="outline"
-									className="bg-card text-ink-2 tabular-nums"
-								>
-									{plural(vehicles.length, "vehículo", "vehículos")}
-								</Badge>
-							)}
-						</div>
-					</div>
-					{!showEmpty && (
-						<Button
-							type="button"
-							className="h-10 shrink-0 touch-manipulation md:hidden"
-							onClick={() => setOpen(true)}
-						>
-							<Plus />
-							<span className="sm:hidden">Nuevo</span>
-							<span className="hidden sm:inline">Registrar vehículo</span>
-						</Button>
-					)}
-				</div>
-				<div className="flex items-center gap-2">
-					{!pending && vehicles.length >= 3 && (
-						<SearchInput
-							type="search"
-							value={query}
-							onChange={(event) => setQuery(event.target.value)}
-							aria-label="Filtrar mis vehículos"
-							placeholder="Buscar por placa o modelo…"
-							containerClassName="w-full md:w-64"
-						/>
-					)}
-					{!showEmpty && (
-						<Button
-							type="button"
-							className="hidden h-10 shrink-0 touch-manipulation md:inline-flex"
-							onClick={() => setOpen(true)}
-						>
-							<Plus />
-							Registrar vehículo
-						</Button>
-					)}
-				</div>
-			</div>
+			<VehiclesHeader
+				pending={pending}
+				hasError={Boolean(error)}
+				showEmpty={showEmpty}
+				count={vehicles.length}
+				query={query}
+				onQueryChange={setQuery}
+				onOpenNew={() => setOpen(true)}
+			/>
 
 			{vehicleDialog.value && (
 				<OwnerVehicleDialog
@@ -170,107 +349,27 @@ function Page() {
 			)}
 
 			{error && (
-				<Alert variant="destructive">
-					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-						<span>{error.message}</span>
-						<Button
-							type="button"
-							variant="link"
-							size="sm"
-							loading={isFetching}
-							className="h-auto p-0 text-destructive underline"
-							onClick={() => void refetch()}
-						>
-							Reintentar
-						</Button>
-					</AlertDescription>
-				</Alert>
+				<VehiclesErrorAlert
+					message={error.message}
+					isFetching={isFetching}
+					onRetry={() => void refetch()}
+				/>
 			)}
 
-			{pending && <VehicleSkeletons />}
+			<VehiclesContent
+				pending={pending}
+				showEmpty={showEmpty}
+				vehiclesCount={vehicles.length}
+				filtered={filtered}
+				visibleVehicles={visibleVehicles}
+				query={query}
+				page={page}
+				onPageChange={setPage}
+				onClearQuery={() => setQuery("")}
+				onOpenNew={() => setOpen(true)}
+			/>
 
-			{showEmpty && (
-				<Card className="items-center gap-6 border-dashed px-6 py-16 text-center shadow-none sm:px-10 sm:py-20">
-					<div className="grid size-16 place-items-center rounded-full bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground">
-						<Car className="size-7" aria-hidden />
-					</div>
-					<div className="max-w-md space-y-2">
-						<h2 className="font-display text-2xl font-bold">
-							Todavía no tenés vehículos
-						</h2>
-						<p className="text-sm leading-relaxed text-ink-3">
-							Agregá tu carro y guardá su primer servicio con una foto del
-							recibo o con tus palabras. Tu taller no necesita usar Kilora.
-						</p>
-					</div>
-					<Button type="button" onClick={() => setOpen(true)}>
-						Registrar mi primer vehículo
-					</Button>
-				</Card>
-			)}
-
-			{!pending && vehicles.length > 0 && filtered.length === 0 && (
-				<Card className="items-center gap-3 border-dashed px-6 py-12 text-center shadow-none">
-					<p className="font-medium wrap-anywhere">
-						No encontramos vehículos que coincidan con “{query.trim()}”
-					</p>
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						onClick={() => setQuery("")}
-					>
-						Ver todos los vehículos
-					</Button>
-				</Card>
-			)}
-
-			{!pending && filtered.length > 0 && (
-				<>
-					<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						{visibleVehicles.map((vehicle) => (
-							<VehicleCard key={vehicle.id} vehicle={vehicle} />
-						))}
-					</div>
-					{filtered.length > VEHICLES_PAGE_SIZE && (
-						<ListPagination
-							page={page}
-							total={filtered.length}
-							pageSize={VEHICLES_PAGE_SIZE}
-							onPageChange={setPage}
-							className="rounded-xl border bg-card px-4"
-						/>
-					)}
-				</>
-			)}
-
-			{me.memberships.length === 0 && (
-				<section className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center">
-					<div className="flex min-w-0 flex-1 items-start gap-4">
-						<div className="grid size-11 shrink-0 place-items-center rounded-full bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground">
-							<Store className="size-5" aria-hidden />
-						</div>
-						<div className="min-w-0">
-							<p className="font-display text-base font-semibold">
-								¿Tenés un taller?
-							</p>
-							<p className="mt-1 text-sm leading-relaxed text-ink-3">
-								Registrá tus órdenes y compartí el historial con tus clientes.
-							</p>
-						</div>
-					</div>
-					<Button
-						variant="outline"
-						className="w-full shrink-0 sm:w-auto"
-						asChild
-					>
-						<Link to="/onboarding">
-							Registrar mi taller
-							<ArrowRight className="size-4" aria-hidden="true" />
-						</Link>
-					</Button>
-				</section>
-			)}
+			{me.memberships.length === 0 && <WorkshopOwnerBanner />}
 		</main>
 	);
 }
