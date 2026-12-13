@@ -1,7 +1,7 @@
 import type { components } from "@kilora/contracts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ClipboardList, Plus } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
 	type DateRange,
@@ -33,7 +33,6 @@ import {
 import { ordersPageQuery } from "@/features/taller/orders";
 import {
 	useActiveBranch,
-	useCanWriteWorkshop,
 	useTallerContext,
 	useWorkshopId,
 } from "@/features/taller/session";
@@ -97,7 +96,6 @@ function OrdersPage() {
 	const offset = (page - 1) * LIST_PAGE_SIZE;
 	const navigate = useNavigate({ from: "/taller/ordenes/" });
 	const { me } = useTallerContext();
-	const canWrite = useCanWriteWorkshop();
 	const branches = me.memberships.filter((m) => m.workshop_id === workshopID);
 	const { id: branch, setId: setBranch } = useActiveBranch();
 	const [query, setQuery] = useState(urlQ ?? "");
@@ -184,21 +182,7 @@ function OrdersPage() {
 		: undefined;
 	return (
 		<PageBody>
-			<PageHeader
-				eyebrow="Operación"
-				title="Órdenes de trabajo"
-				description="Seguimiento de cada vehículo desde que entra hasta que se publica en su historial."
-				actions={
-					canWrite ? (
-						<Button asChild>
-							<Link to="/taller/ordenes/nueva" search={{ vehiculo: undefined }}>
-								<Plus className="size-4" />
-								Nueva orden
-							</Link>
-						</Button>
-					) : undefined
-				}
-			/>
+			<PageHeader eyebrow="Operación" title="Órdenes de trabajo" />
 
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
 				<div
@@ -257,17 +241,6 @@ function OrdersPage() {
 						placeholder="Buscar por placa, motivo o número"
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
-					/>
-					<FacetFilter
-						label="Estado"
-						selected={statuses}
-						onChange={setStatuses}
-						options={statusValues.map((value) => ({
-							value,
-							label: statusLabel(value),
-							dot: orderDot(value),
-							count: data?.counts[value] ?? 0,
-						}))}
 					/>
 					<DateRangeFilter label="Recibida" value={range} onChange={setRange} />
 					{branches.length > 1 && (
@@ -379,21 +352,7 @@ function OrdersPage() {
 										sortKey="status"
 										sort={sort}
 										onSort={toggle}
-										className="pr-4"
-										filter={
-											<FacetFilter
-												compact
-												label="Estado"
-												selected={statuses}
-												onChange={setStatuses}
-												options={statusValues.map((value) => ({
-													value,
-													label: statusLabel(value),
-													dot: orderDot(value),
-													count: data?.counts[value] ?? 0,
-												}))}
-											/>
-										}
+										className="w-[136px] pr-4 whitespace-nowrap"
 									>
 										Estado
 									</SortableHead>
@@ -415,7 +374,7 @@ function OrdersPage() {
 											<div className="flex items-center gap-2.5">
 												<Plate value={o.plate} />
 												<span
-													className="max-w-[220px] truncate text-[13px] text-ink-2"
+													className="max-w-[150px] truncate text-[13px] text-ink-2 xl:max-w-[220px]"
 													title={`${o.make} ${o.model}`}
 												>
 													{o.make} {o.model}
@@ -423,7 +382,7 @@ function OrdersPage() {
 											</div>
 										</TableCell>
 										<TableCell
-											className="max-w-[280px] truncate text-[13px]"
+											className="max-w-[180px] truncate text-[13px] xl:max-w-[280px]"
 											title={o.reason}
 										>
 											{o.reason}
@@ -434,7 +393,7 @@ function OrdersPage() {
 										>
 											{shortDate(o.received_at)}
 										</TableCell>
-										<TableCell className="pr-4">
+										<TableCell className="w-[136px] pr-4 whitespace-nowrap">
 											<OrderStatusBadge status={o.status} />
 										</TableCell>
 									</TableRow>
