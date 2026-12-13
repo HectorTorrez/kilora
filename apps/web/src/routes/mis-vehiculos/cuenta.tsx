@@ -327,7 +327,6 @@ function ProfileForm({
 	disabled: boolean;
 }) {
 	const update = useUpdateProfile();
-	const router = useRouter();
 	const form = useForm({
 		resolver: zodResolver(profileSchema),
 		defaultValues: { full_name: user.full_name, phone: user.phone ?? "" },
@@ -345,7 +344,6 @@ function ProfileForm({
 							phone: values.phone || null,
 						});
 						form.reset(values);
-						await router.invalidate();
 						toast.success("Perfil actualizado");
 					} catch (error) {
 						applyFormError(form, error);
@@ -495,7 +493,6 @@ function EmailPreferences({
 	email: string;
 }) {
 	const update = useUpdateEmailPreferences();
-	const router = useRouter();
 	return (
 		<Card className="shadow-none">
 			<CardHeader>
@@ -548,8 +545,7 @@ function EmailPreferences({
 						)}
 						onClick={() =>
 							update.mutate(!enabled, {
-								onSuccess: async () => {
-									await router.invalidate();
+								onSuccess: () => {
 									toast.success(
 										enabled
 											? "Correos de mantenimiento pausados"

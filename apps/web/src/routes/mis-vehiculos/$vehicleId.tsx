@@ -81,6 +81,7 @@ import {
 	ownerMaintenanceQuery,
 	ownerPartsMapQuery,
 	ownerVehicleQuery,
+	ownerVehiclesQuery,
 	useOwnerMutation,
 } from "@/lib/owner";
 import { useListPage } from "@/lib/pagination";
@@ -148,6 +149,9 @@ export const Route = createFileRoute("/mis-vehiculos/$vehicleId")({
 				context.queryClient.ensureQueryData(
 					ownerMaintenanceQuery(params.vehicleId),
 				),
+				context.queryClient
+					.ensureQueryData(ownerVehiclesQuery())
+					.catch(() => undefined),
 			]);
 			return { history, vehicle, maintenance };
 		} catch (error) {

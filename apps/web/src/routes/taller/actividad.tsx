@@ -35,6 +35,12 @@ import { useListPage } from "@/lib/pagination";
 type Event = components["schemas"]["AuditEvent"];
 
 export const Route = createFileRoute("/taller/actividad")({
+	loader: async ({ context }) => {
+		const workshopID = context.me.memberships[0].workshop_id;
+		return context.queryClient
+			.ensureQueryData(auditPageQuery(workshopID, 0))
+			.catch(() => undefined);
+	},
 	component: ActivityPage,
 });
 

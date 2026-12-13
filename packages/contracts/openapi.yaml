@@ -1658,6 +1658,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "vehicle_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "security": [
@@ -10436,6 +10445,12 @@
           },
           "model": {
             "type": "string"
+          },
+          "last_odometer_km": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [

@@ -16,6 +16,7 @@ import {
 } from "@/features/taller/recommendations";
 import { categoryLabels } from "@/lib/domain";
 import { day, km, number } from "@/lib/format";
+import { queryKeys } from "@/lib/query-keys";
 import { dueText, type Urgency, urgency } from "@/lib/recommendations";
 import { cn } from "@/lib/utils";
 import { FormDialog } from "./form-dialog";
@@ -94,7 +95,13 @@ function RecommendationForm({
 	const create = useWorkshopMutation(
 		workshopID,
 		recommendationActions(workshopID).recommend,
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [
+				queryKeys.workshop.vehicleRecommendations(workshopID, vehicleID),
+				queryKeys.workshop.recommendationsAll(workshopID),
+			],
+		},
 	);
 	const form = useForm({
 		mode: "onChange",
@@ -210,14 +217,39 @@ export function RecommendationsCard({
 		...vehicleRecommendationsQuery(workshopID, vehicleID),
 		initialData: initialRecommendations,
 	});
+	const recInvalidations = [
+		queryKeys.workshop.vehicleRecommendations(workshopID, vehicleID),
+		queryKeys.workshop.recommendationsAll(workshopID),
+	];
 	const resolve = useWorkshopMutation(
 		workshopID,
 		recommendationActions(workshopID).resolve,
+		{
+			optimistic: {
+				queryKey: queryKeys.workshop.vehicleRecommendations(
+					workshopID,
+					vehicleID,
+				),
+				update: (previous, variables) =>
+					Array.isArray(previous)
+						? previous.map((item) =>
+								item.id === variables.id
+									? { ...item, status: variables.status }
+									: item,
+							)
+						: previous,
+			},
+			invalidate: recInvalidations,
+		},
 	);
 	const [open, setOpen] = useState(false);
 	const actions = recommendationActions(workshopID);
-	const suggest = useWorkshopMutation(workshopID, actions.suggest);
-	const create = useWorkshopMutation(workshopID, actions.recommend);
+	const suggest = useWorkshopMutation(workshopID, actions.suggest, {
+		invalidate: [],
+	});
+	const create = useWorkshopMutation(workshopID, actions.recommend, {
+		invalidate: recInvalidations,
+	});
 	const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
 	const [visiblePendingCount, setVisiblePendingCount] = useState(PENDING_STEP);
 	const drop = (category: string) =>

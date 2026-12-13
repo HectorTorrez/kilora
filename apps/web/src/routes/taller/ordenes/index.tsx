@@ -79,9 +79,27 @@ export const Route = createFileRoute("/taller/ordenes/")({
 			pagina,
 		};
 	},
-	loader: async ({ context }) => {
+	loaderDeps: ({ search: { q, estado, desde, hasta, pagina } }) => ({
+		q,
+		estado,
+		desde,
+		hasta,
+		pagina,
+	}),
+	loader: async ({ context, deps }) => {
 		const workshopID = context.me.memberships[0].workshop_id;
-		return context.queryClient.ensureQueryData(ordersPageQuery(workshopID));
+		const statuses = (deps.estado ? deps.estado.split(",") : []) as Status[];
+		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
+		return context.queryClient.ensureQueryData(
+			ordersPageQuery(
+				workshopID,
+				(deps.q ?? "").trim().toLowerCase(),
+				statuses,
+				offset,
+				undefined,
+				{ from: deps.desde, to: deps.hasta },
+			),
+		);
 	},
 	component: OrdersPage,
 });
@@ -124,7 +142,7 @@ function OrdersPage() {
 			replace: true,
 		});
 
-	const { data, isLoading, error, isFetching } = useQuery({
+	const { data, isLoading, error, isFetching, isStale, refetch } = useQuery({
 		...ordersPageQuery(
 			workshopID,
 			q,
@@ -135,13 +153,9 @@ function OrdersPage() {
 		),
 		placeholderData: keepPreviousData,
 		initialData:
-			!q &&
-			!estado &&
-			!desde &&
-			!hasta &&
 			!branch &&
-			page === 1 &&
-			workshopID === me.memberships[0].workshop_id
+			workshopID === me.memberships[0].workshop_id &&
+			q === (urlQ ?? "").trim().toLowerCase()
 				? initial
 				: undefined,
 	});
@@ -261,6 +275,9 @@ function OrdersPage() {
 					pending={isLoading}
 					error={error}
 					empty={!rows.length}
+					fetching={isFetching && !isLoading}
+					stale={isStale}
+					onRetry={() => void refetch()}
 					errorClassName="m-4"
 					emptyState={
 						<EmptyState

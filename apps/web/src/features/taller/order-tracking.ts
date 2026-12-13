@@ -1,10 +1,11 @@
 import type { components } from "@kilora/contracts";
 import { queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
 
 export const orderTrackingQuery = (workshopID: string, orderID: string) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "order-tracking", orderID],
+		queryKey: queryKeys.workshop.orderTracking(workshopID, orderID),
 		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET(

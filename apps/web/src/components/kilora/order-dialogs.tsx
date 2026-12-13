@@ -9,6 +9,7 @@ import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { orderActions } from "@/features/taller/orders";
 import { isPartKey, partCatalog } from "@/lib/part-catalog";
+import { queryKeys } from "@/lib/query-keys";
 import { FormDialog } from "./form-dialog";
 import {
 	applyFormError,
@@ -92,7 +93,10 @@ function JobForm({
 	const job = useWorkshopMutation(
 		workshopID,
 		orderActions(workshopID, orderID).job,
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [queryKeys.workshop.order(workshopID, orderID)],
+		},
 	);
 	const form = useForm({
 		mode: "onChange",
@@ -211,7 +215,10 @@ function PartForm({
 	const part = useWorkshopMutation(
 		workshopID,
 		orderActions(workshopID, orderID).part,
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [queryKeys.workshop.order(workshopID, orderID)],
+		},
 	);
 	const form = useForm({
 		mode: "onChange",
@@ -330,7 +337,14 @@ function EditOrderForm({
 	const edit = useWorkshopMutation(
 		workshopID,
 		orderActions(workshopID, order.id).edit,
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [
+				queryKeys.workshop.order(workshopID, order.id),
+				queryKeys.workshop.ordersAll(workshopID),
+				queryKeys.workshop.ordersPages(workshopID),
+			],
+		},
 	);
 	const form = useForm({
 		mode: "onChange",
@@ -441,7 +455,15 @@ function CancelOrderForm({
 	const status = useWorkshopMutation(
 		workshopID,
 		orderActions(workshopID, orderID).status,
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [
+				queryKeys.workshop.order(workshopID, orderID),
+				queryKeys.workshop.orderTracking(workshopID, orderID),
+				queryKeys.workshop.ordersAll(workshopID),
+				queryKeys.workshop.ordersPages(workshopID),
+			],
+		},
 	);
 	const form = useForm({
 		mode: "onChange",

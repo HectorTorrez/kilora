@@ -23,6 +23,7 @@ import {
 	inviteOwnerAction,
 } from "@/features/taller/vehicles";
 import { shortDate } from "@/lib/format";
+import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { WhatsAppNotification } from "./whatsapp-notification";
 
@@ -57,7 +58,10 @@ export function OwnerInvitation({
 	const invite = useWorkshopMutation(
 		workshopID,
 		inviteOwnerAction(workshopID, vehicleID),
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [queryKeys.workshop.invitations(workshopID, vehicleID)],
+		},
 	);
 	const [qr, setQr] = useState("");
 	const [page, setPage] = useState(1);

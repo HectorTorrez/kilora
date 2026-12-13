@@ -13,6 +13,7 @@ import {
 } from "@/features/taller/customers";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { phone } from "@/lib/format";
+import { queryKeys } from "@/lib/query-keys";
 import {
 	CustomerPicker,
 	customerPickerDefaults,
@@ -122,7 +123,14 @@ function ChangeCustomerForm({
 	const save = useWorkshopMutation(
 		workshopID,
 		setVehicleCustomerAction(workshopID, vehicleID),
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [
+				queryKeys.workshop.vehicle(workshopID, vehicleID),
+				queryKeys.workshop.vehiclesPages(workshopID),
+				queryKeys.workshop.customersPages(workshopID),
+			],
+		},
 	);
 	const form = useForm({
 		mode: "onChange",

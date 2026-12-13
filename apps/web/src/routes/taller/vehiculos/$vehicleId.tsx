@@ -27,7 +27,11 @@ import {
 	useCanWriteWorkshop,
 	useWorkshopId,
 } from "@/features/taller/session";
-import { historyQuery, vehicleQuery } from "@/features/taller/vehicles";
+import {
+	historyQuery,
+	invitationsQuery,
+	vehicleQuery,
+} from "@/features/taller/vehicles";
 import { date, day, km, number, shortDate } from "@/lib/format";
 import { lastByCategory } from "@/lib/history";
 
@@ -46,11 +50,18 @@ export const Route = createFileRoute("/taller/vehiculos/$vehicleId")({
 				),
 			),
 			unlessFailed(
-				context.queryClient.ensureQueryData(ordersQuery(workshopID)),
+				context.queryClient.ensureQueryData(
+					ordersQuery(workshopID, undefined, undefined, params.vehicleId),
+				),
 			),
 			unlessFailed(
 				context.queryClient.ensureQueryData(
 					vehicleRecommendationsQuery(workshopID, params.vehicleId),
+				),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					invitationsQuery(workshopID, params.vehicleId),
 				),
 			),
 		]);
@@ -79,7 +90,7 @@ function VehiclePage() {
 		initialData: loaded ? initial.history : undefined,
 	});
 	const orders = useQuery({
-		...ordersQuery(workshopID),
+		...ordersQuery(workshopID, undefined, undefined, vehicleId),
 		enabled: !!workshopID,
 		initialData: loaded ? initial.orders : undefined,
 	});
@@ -107,9 +118,7 @@ function VehiclePage() {
 
 	const v = vehicle.data;
 	const records = history.data?.records ?? [];
-	const vehicleOrders = (orders.data ?? []).filter(
-		(o) => o.vehicle_id === v.id,
-	);
+	const vehicleOrders = orders.data ?? [];
 	const openOrder = vehicleOrders.find(
 		(o) => o.status !== "listo" && o.status !== "cancelado",
 	);

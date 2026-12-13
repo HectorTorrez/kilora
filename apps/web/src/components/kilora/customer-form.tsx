@@ -9,6 +9,7 @@ import {
 	updateCustomerAction,
 } from "@/features/taller/customers";
 import { useWorkshopMutation } from "@/features/taller/mutation";
+import { queryKeys } from "@/lib/query-keys";
 import {
 	applyFormError,
 	FormActions,
@@ -41,7 +42,15 @@ export function CustomerForm({
 		customer
 			? updateCustomerAction(workshopID, customer.id)
 			: createCustomerAction(workshopID),
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			invalidate: [
+				queryKeys.workshop.customersPages(workshopID),
+				...(customer
+					? [queryKeys.workshop.customer(workshopID, customer.id)]
+					: []),
+			],
+		},
 	);
 	const form = useForm({
 		mode: "onChange",

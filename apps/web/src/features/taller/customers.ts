@@ -1,7 +1,8 @@
 import type { components } from "@kilora/contracts";
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/lib/api";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { queryKeys } from "@/lib/query-keys";
 
 type S = components["schemas"];
 export type Customer = S["Customer"];
@@ -16,25 +17,28 @@ export const customersPageQuery = (
 	limit = LIST_PAGE_SIZE,
 ) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "customers", "page", q, offset, limit],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.customersPage(workshopID, q, offset, limit),
+		placeholderData: keepPreviousData,
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/customers/page", {
 					params: {
 						path: { workshopID },
 						query: { q: q || undefined, limit, offset },
 					},
+					signal,
 				}),
 			),
 	});
 
 export const customerQuery = (workshopID: string, customerID: string) =>
 	queryOptions({
-		queryKey: ["workshop", workshopID, "customer", customerID],
-		queryFn: async () =>
+		queryKey: queryKeys.workshop.customer(workshopID, customerID),
+		queryFn: async ({ signal }) =>
 			unwrap(
 				await api.GET("/api/v1/workshops/{workshopID}/customers/{customerID}", {
 					params: { path: { workshopID, customerID } },
+					signal,
 				}),
 			),
 	});
