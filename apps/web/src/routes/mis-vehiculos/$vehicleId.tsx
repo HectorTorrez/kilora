@@ -25,7 +25,6 @@ import {
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { PartDialog } from "@/components/kilora/car-anatomy";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
 	applyFormError,
@@ -123,6 +122,12 @@ const SHOW_3D_MAP = false;
 type HistoryRecord = components["schemas"]["HistoryRecord"];
 type CorrectionBody = Parameters<typeof ownerActions.correction>[1];
 const READINGS_PAGE_SIZE = 8;
+
+const LazyPartDialog = lazy(() =>
+	import("@/components/kilora/car-anatomy").then((m) => ({
+		default: m.PartDialog,
+	})),
+);
 
 function withUniqueKeys<T>(
 	items: readonly T[],
@@ -899,30 +904,29 @@ function Page() {
 					onSave={(body) => correction.mutateAsync(body)}
 				/>
 			)}
-			<PartDialog
-				part={viewing?.part ?? null}
-				bodyType={v.body_type}
-				onOpenChange={(open) => !open && setViewing(null)}
-				subtitle={
-					viewing &&
-					[
-						day(viewing.record.performed_on),
-						viewing.record.workshop_name,
-						viewing.record.odometer_km != null
-							? formatKm(viewing.record.odometer_km)
-							: null,
-					]
-						.filter(Boolean)
-						.join(" · ")
-				}
-			>
-				{viewing && (
-					<PartHistory
+			{viewing && (
+				<Suspense fallback={null}>
+					<LazyPartDialog
 						part={viewing.part}
-						records={partsMap.data?.records ?? initial.history.records}
-					/>
-				)}
-			</PartDialog>
+						bodyType={v.body_type}
+						onOpenChange={(open) => !open && setViewing(null)}
+						subtitle={[
+							day(viewing.record.performed_on),
+							viewing.record.workshop_name,
+							viewing.record.odometer_km != null
+								? formatKm(viewing.record.odometer_km)
+								: null,
+						]
+							.filter(Boolean)
+							.join(" · ")}
+					>
+						<PartHistory
+							part={viewing.part}
+							records={partsMap.data?.records ?? initial.history.records}
+						/>
+					</LazyPartDialog>
+				</Suspense>
+			)}
 		</main>
 	);
 }

@@ -1,5 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	Building2,
@@ -27,28 +25,17 @@ import {
 	X,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import { type ReactNode, useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import {
+	lazy,
+	type ReactNode,
+	Suspense,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { toast } from "sonner";
-import { z } from "zod";
-import { AssistantChat } from "@/components/kilora/assistant-chat";
 import { DemoBanner } from "@/components/kilora/demo";
-import { FormDialog } from "@/components/kilora/form-dialog";
-import {
-	applyFormError,
-	FormActions,
-	NitField,
-	RequiredLegend,
-	RootError,
-	SubmitButton,
-	TextField,
-} from "@/components/kilora/form-fields";
-import {
-	optionalNit,
-	requiredText,
-	workshopName,
-} from "@/components/kilora/form-schemas";
-import { TallerCommand } from "@/components/kilora/taller-command";
 import { Button } from "@/components/ui/button";
 import {
 	Drawer,
@@ -65,7 +52,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Form } from "@/components/ui/form";
 import {
 	Tooltip,
 	TooltipContent,
@@ -76,9 +62,23 @@ import {
 	useTallerContext,
 	WorkshopProvider,
 } from "@/features/taller/session";
-import { useCreateWorkshop, useLogout } from "@/lib/auth";
+import { useLogout } from "@/lib/auth";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+const LazyAssistantChat = lazy(() =>
+	import("@/components/kilora/assistant-chat").then((m) => ({
+		default: m.AssistantChat,
+	})),
+);
+const LazyTallerCommand = lazy(() =>
+	import("@/components/kilora/taller-command").then((m) => ({
+		default: m.TallerCommand,
+	})),
+);
+const LazyNewWorkshopDialog = lazy(
+	() => import("@/components/kilora/new-workshop-dialog"),
+);
 
 type NavItem = {
 	to:
@@ -247,20 +247,39 @@ export function AppShell({ children }: { children: ReactNode }) {
 			(m.role === "admin" || m.role === "recepcion"),
 	);
 
-	const selectBranch = (id: string) => {
-		if (id === activeBranchID) return;
-		setStoredBranch(id);
-		try {
-			if (id) localStorage.setItem(branchKey, id);
-			else localStorage.removeItem(branchKey);
-		} catch {}
-		const name = branches.find((b) => b.id === id)?.name;
-		toast.success(
-			name
-				? `Ahora estás en la sucursal ${name}`
-				: "Viendo todas las sucursales",
-		);
-	};
+	const selectBranch = useCallback(
+		(id: string) => {
+			if (id === activeBranchID) return;
+			setStoredBranch(id);
+			try {
+				if (id) localStorage.setItem(branchKey, id);
+				else localStorage.removeItem(branchKey);
+			} catch {}
+			const name = branches.find((b) => b.id === id)?.name;
+			toast.success(
+				name
+					? `Ahora estás en la sucursal ${name}`
+					: "Viendo todas las sucursales",
+			);
+		},
+		[activeBranchID, branchKey, branches],
+	);
+
+	const branchValue = useMemo(
+		() => ({ id: activeBranchID, setId: selectBranch }),
+		[activeBranchID, selectBranch],
+	);
+
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+				event.preventDefault();
+				setCommandOpen((prev) => !prev);
+			}
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, []);
 
 	const selectWorkshop = (id: string) => {
 		if (id === active?.workshop_id) return;
@@ -421,7 +440,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 					key={active?.workshop_id}
 					value={active?.workshop_id ?? ""}
 				>
-					<BranchProvider value={{ id: activeBranchID, setId: selectBranch }}>
+					<BranchProvider value={branchValue}>
 						<div className="print:hidden">
 							<DemoBanner email={me.user.email} />
 						</div>
@@ -429,27 +448,39 @@ export function AppShell({ children }: { children: ReactNode }) {
 					</BranchProvider>
 				</WorkshopProvider>
 				<MobileBottomNav onOpenMenu={() => setMobileOpen(true)} />
-				<TallerCommand
-					open={commandOpen}
-					onOpenChange={setCommandOpen}
-					workshopID={activeWorkshopID}
-					activeBranch={activeBranchID}
-					branches={branches}
-					onSelectBranch={selectBranch}
-					canWrite={canWrite}
-					isAdmin={isAdmin}
-				/>
-				<AssistantChat
-					key={JSON.stringify([me.user.id, activeWorkshopID, activeBranchID])}
-					userID={me.user.id}
-					branchId={activeBranchID || undefined}
-					mode="taller"
-					userName={me.user.full_name}
-					workshopId={active?.workshop_id}
-					open={assistantOpen}
-					onOpenChange={setAssistantOpen}
-					hideFloatingTrigger
-				/>
+				{commandOpen && (
+					<Suspense fallback={null}>
+						<LazyTallerCommand
+							open={commandOpen}
+							onOpenChange={setCommandOpen}
+							workshopID={activeWorkshopID}
+							activeBranch={activeBranchID}
+							branches={branches}
+							onSelectBranch={selectBranch}
+							canWrite={canWrite}
+							isAdmin={isAdmin}
+						/>
+					</Suspense>
+				)}
+				{assistantOpen && (
+					<Suspense fallback={null}>
+						<LazyAssistantChat
+							key={JSON.stringify([
+								me.user.id,
+								activeWorkshopID,
+								activeBranchID,
+							])}
+							userID={me.user.id}
+							branchId={activeBranchID || undefined}
+							mode="taller"
+							userName={me.user.full_name}
+							workshopId={active?.workshop_id}
+							open={assistantOpen}
+							onOpenChange={setAssistantOpen}
+							hideFloatingTrigger
+						/>
+					</Suspense>
+				)}
 			</div>
 		</div>
 	);
@@ -1016,98 +1047,18 @@ function WorkshopSwitcher({
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
-			<FormDialog
-				open={creating}
-				onOpenChange={setCreating}
-				title="Registrar otro taller"
-				description="Quedás como administrador. Podés cambiar entre tus talleres desde este menú cuando quieras."
-			>
-				<NewWorkshopForm
-					onCancel={() => setCreating(false)}
-					onCreated={(id) => {
-						setCreating(false);
-						onSelect(id);
-					}}
-				/>
-			</FormDialog>
-		</>
-	);
-}
-
-const newWorkshopSchema = z.object({
-	name: workshopName,
-	nit: optionalNit,
-	branch_name: requiredText("Ingresá el nombre de la sucursal").max(
-		100,
-		"Usá como máximo 100 caracteres",
-	),
-});
-
-function NewWorkshopForm({
-	onCancel,
-	onCreated,
-}: {
-	onCancel: () => void;
-	onCreated: (id: string) => void;
-}) {
-	const create = useCreateWorkshop();
-	const qc = useQueryClient();
-	const form = useForm({
-		mode: "onChange",
-		resolver: zodResolver(newWorkshopSchema),
-		defaultValues: { name: "", nit: "", branch_name: "Principal" },
-	});
-	const submit = form.handleSubmit(async (values) => {
-		form.clearErrors("root");
-		try {
-			const created = await create.mutateAsync({
-				name: values.name,
-				branch_name: values.branch_name,
-				nit: values.nit || null,
-			});
-			await qc.refetchQueries({ queryKey: ["me"] });
-			toast.success(`${values.name} registrado. Ya estás trabajando en él.`);
-			if (created?.id) onCreated(created.id);
-		} catch (error) {
-			applyFormError(form, error);
-		}
-	});
-	return (
-		<Form {...form}>
-			<form onSubmit={submit} className="grid gap-5" noValidate>
-				<RequiredLegend />
-				<TextField
-					name="name"
-					label="Nombre del taller"
-					maxLength={100}
-					autoFocus
-					required
-				/>
-				<div className="grid gap-5 sm:grid-cols-2">
-					<TextField
-						name="branch_name"
-						label="Primera sucursal"
-						maxLength={100}
-						description="Después podés tener más."
-						required
+			{creating && (
+				<Suspense fallback={null}>
+					<LazyNewWorkshopDialog
+						open={creating}
+						onOpenChange={setCreating}
+						onCreated={(id) => {
+							setCreating(false);
+							onSelect(id);
+						}}
 					/>
-					<NitField optional />
-				</div>
-				<RootError />
-				<FormActions>
-					<Button
-						type="button"
-						variant="outline"
-						className="w-full sm:w-auto"
-						onClick={onCancel}
-					>
-						Cancelar
-					</Button>
-					<SubmitButton pending={create.isPending} pendingLabel="Registrando…">
-						Registrar taller
-					</SubmitButton>
-				</FormActions>
-			</form>
-		</Form>
+				</Suspense>
+			)}
+		</>
 	);
 }

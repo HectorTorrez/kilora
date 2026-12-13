@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { TableHead } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
@@ -27,11 +27,13 @@ export function useTableSort<T, K extends string>(
 	columns: Record<K, (row: T) => SortValue>,
 ) {
 	const [sort, setSort] = useState<SortState<K>>(null);
-	let sorted = rows;
-	if (sort) {
-		const value = columns[sort.key];
+	const columnsRef = useRef(columns);
+	columnsRef.current = columns;
+	const sorted = useMemo(() => {
+		if (!sort) return rows;
+		const value = columnsRef.current[sort.key];
 		const sign = sort.dir === "asc" ? 1 : -1;
-		sorted = [...rows].sort((left, right) => {
+		return [...rows].sort((left, right) => {
 			const a = value(left);
 			const b = value(right);
 			const emptyA = a === null || a === undefined || a === "";
@@ -39,15 +41,18 @@ export function useTableSort<T, K extends string>(
 			if (emptyA || emptyB) return emptyA === emptyB ? 0 : emptyA ? 1 : -1;
 			return compare(a, b) * sign;
 		});
-	}
-	const toggle = (key: K) =>
-		setSort((current) =>
-			current?.key !== key
-				? { key, dir: "asc" }
-				: current.dir === "asc"
-					? { key, dir: "desc" }
-					: null,
-		);
+	}, [rows, sort]);
+	const toggle = useCallback(
+		(key: K) =>
+			setSort((current) =>
+				current?.key !== key
+					? { key, dir: "asc" }
+					: current.dir === "asc"
+						? { key, dir: "desc" }
+						: null,
+			),
+		[],
+	);
 	return { rows: sorted, sort, toggle };
 }
 
