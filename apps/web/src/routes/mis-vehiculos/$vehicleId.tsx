@@ -13,7 +13,6 @@ import {
 	Share2,
 	Sparkles,
 	Store,
-	Wallet,
 } from "lucide-react";
 import {
 	lazy,
@@ -51,7 +50,6 @@ import {
 	InstallAppDialog,
 } from "@/components/kilora/install-app-dialog";
 import { OwnerHistory } from "@/components/kilora/owner-history";
-import { OwnerLastServices } from "@/components/kilora/owner-last-services";
 import { OwnerMaintenanceCard } from "@/components/kilora/owner-maintenance";
 import { OwnerVehicleDialog } from "@/components/kilora/owner-vehicle-dialog";
 import { OwnerVehicleRemoval } from "@/components/kilora/owner-vehicle-removal";
@@ -351,29 +349,31 @@ function Page() {
 		historySummary?.unfiltered_total ??
 		initial.history.unfiltered_total;
 	return (
-		<main className="mx-auto max-w-7xl space-y-4 px-4 py-4 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-6 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
+		<main className="mx-auto max-w-7xl space-y-4 px-4 py-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:space-y-5 sm:px-6 sm:py-6 md:pb-12 lg:px-8">
 			<Link
 				to="/mis-vehiculos"
-				className="inline-flex min-h-10 touch-manipulation items-center gap-1.5 py-1.5 text-sm font-medium text-seal hover:underline sm:min-h-0 sm:py-0"
+				className="inline-flex min-h-10 touch-manipulation items-center gap-1.5 py-1.5 text-sm font-medium text-seal hover:underline sm:min-h-0 sm:py-0 lg:hidden"
 			>
 				<ArrowLeft className="size-4" aria-hidden />
 				Mis vehículos
 			</Link>
 
-			<header className="rounded-2xl bg-foreground p-4 text-background sm:p-6">
-				<div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+			<header className="rounded-2xl border bg-card p-4 text-card-foreground sm:p-5">
+				<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
 					<div className="min-w-0">
-						<div className="flex flex-wrap items-center gap-2.5">
-							<span className="inline-flex max-w-full items-center rounded-md bg-background/15 px-2.5 py-0.5 font-mono text-xs tracking-[0.14em] uppercase wrap-anywhere">
+						<div className="flex flex-wrap items-center gap-2">
+							<span className="inline-flex max-w-full items-center rounded-md border border-foreground/15 bg-secondary px-2.5 py-0.5 font-mono text-xs font-medium tracking-[0.14em] text-foreground uppercase wrap-anywhere">
 								{v.plate || "Sin placa"}
 							</span>
-							<span className="text-xs text-background/70 tabular-nums">
-								{plural(totalHistory, "registro", "registros")}
-							</span>
+							{v.year ? (
+								<span className="font-mono text-xs font-medium text-ink-3 tabular-nums">
+									{v.year}
+								</span>
+							) : null}
 						</div>
-						<div className="mt-2 flex items-start gap-2">
+						<div className="mt-1.5 flex items-center gap-1.5">
 							<h1 className="min-w-0 font-display text-2xl leading-tight font-bold wrap-anywhere sm:text-3xl">
-								{v.make} {v.model} {v.year}
+								{v.make} {v.model}
 							</h1>
 							<Button
 								type="button"
@@ -381,55 +381,100 @@ function Page() {
 								size="icon"
 								aria-label="Editar datos del vehículo"
 								title="Editar datos del vehículo"
-								className="size-10 shrink-0 touch-manipulation text-background/80 hover:bg-background/15 hover:text-background sm:size-9"
+								className="size-9 shrink-0 touch-manipulation text-ink-3 hover:bg-secondary hover:text-foreground"
 								onClick={() => setVehicleOpen(true)}
 							>
-								<Pencil aria-hidden />
+								<Pencil className="size-4" aria-hidden />
 							</Button>
 						</div>
-						<button
-							type="button"
-							onClick={() => setKmOpen(true)}
-							className="mt-3 flex min-h-11 w-full touch-manipulation items-center justify-between gap-3 rounded-xl bg-background/12 px-3.5 py-2 text-left text-sm transition-colors hover:bg-background/20 sm:inline-flex sm:min-h-10 sm:w-auto"
-						>
-							<span className="flex min-w-0 items-center gap-2 font-medium tabular-nums">
-								<Gauge className="size-4 shrink-0 opacity-80" aria-hidden />
-								{formatKm(v.last_odometer_km)}
-							</span>
-							<span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-background/80">
-								<Pencil className="size-3" aria-hidden />
-								Actualizar
-							</span>
-						</button>
 					</div>
 
 					<div className="hidden shrink-0 flex-wrap items-center gap-2 lg:flex">
 						<Button
 							type="button"
 							variant="outline"
-							className="border-background/25 bg-background/10 text-background hover:bg-background/20 hover:text-background"
+							size="sm"
+							className="h-9"
 							onClick={() => setShareOpen(true)}
 						>
-							<Share2 />
+							<Share2 className="size-3.5" />
 							Compartir con mi mecánico
 						</Button>
 						<Button
 							type="button"
 							variant="outline"
-							className="border-background/25 bg-background/10 text-background hover:bg-background/20 hover:text-background"
+							size="sm"
+							className="h-9"
 							onClick={() => setReportOpen(true)}
 						>
-							<FileText />
+							<FileText className="size-3.5" />
 							Reporte para venta
 						</Button>
 						<Button
 							type="button"
-							className="bg-background text-foreground hover:bg-background/90"
+							size="sm"
+							className="h-9"
 							onClick={() => openService("header")}
 						>
-							<Plus />
+							<Plus className="size-4" />
 							Agregar servicio
 						</Button>
+					</div>
+				</div>
+
+				<div className="mt-4 grid grid-cols-2 gap-2.5 border-t pt-3.5 sm:grid-cols-4 sm:gap-3">
+					<button
+						type="button"
+						onClick={() => setKmOpen(true)}
+						aria-label={`Actualizar kilometraje (${formatKm(v.last_odometer_km)})`}
+						className="group flex min-w-0 flex-col items-start rounded-lg border bg-muted/45 px-3 py-2 text-left transition-colors hover:border-seal/40 hover:bg-muted/80"
+					>
+						<span className="flex w-full items-center justify-between gap-1.5 text-[11px] font-medium text-ink-3">
+							<span className="flex min-w-0 items-center gap-1">
+								<Gauge className="size-3 shrink-0" aria-hidden />
+								<span>Kilometraje</span>
+							</span>
+							<span className="inline-flex shrink-0 items-center gap-0.5 text-seal group-hover:underline">
+								<Pencil className="size-3 sm:size-2.5" aria-hidden />
+								<span className="hidden sm:inline">Actualizar</span>
+							</span>
+						</span>
+						<span className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums sm:text-lg">
+							{formatKm(v.last_odometer_km)}
+						</span>
+					</button>
+					{spending && spending.priced_count > 0 ? (
+						<>
+							<div className="min-w-0 rounded-lg bg-muted/45 px-3 py-2">
+								<p className="text-[11px] font-medium text-ink-3">
+									Gasto {spending.year}
+								</p>
+								<p className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums sm:text-lg">
+									{money(spending.year_total)}
+								</p>
+							</div>
+							<div className="min-w-0 rounded-lg bg-muted/45 px-3 py-2">
+								<p className="text-[11px] font-medium text-ink-3">
+									Total histórico
+								</p>
+								<p className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums sm:text-lg">
+									{money(spending.all_total)}
+								</p>
+							</div>
+						</>
+					) : (
+						<div className="min-w-0 rounded-lg bg-muted/45 px-3 py-2 sm:col-span-2">
+							<p className="text-[11px] font-medium text-ink-3">Gastos</p>
+							<p className="mt-0.5 text-sm font-medium text-ink-2">
+								Sin montos registrados
+							</p>
+						</div>
+					)}
+					<div className="min-w-0 rounded-lg bg-muted/45 px-3 py-2">
+						<p className="text-[11px] font-medium text-ink-3">Historial</p>
+						<p className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums sm:text-lg">
+							{plural(totalHistory, "servicio", "servicios")}
+						</p>
 					</div>
 				</div>
 			</header>
@@ -690,58 +735,13 @@ function Page() {
 				))}
 
 			<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[minmax(0,1fr)_310px] lg:grid-cols-[minmax(0,1fr)_360px]">
-				<div className="min-w-0 space-y-6">
-					<div
-						className={cn(
-							mobileTab === "maintenance" ? "block" : "hidden md:block",
-						)}
-					>
-						<OwnerLastServices
-							vehicleID={id}
-							onAddService={() => openService("last_services")}
-						/>
-					</div>
+				<div className="min-w-0 space-y-5">
 					<div
 						className={cn(
 							"space-y-4 sm:space-y-5",
 							mobileTab === "history" ? "block" : "hidden md:block",
 						)}
 					>
-						{spending && spending.priced_count > 0 && (
-							<Card className="gap-3 p-4 shadow-none sm:p-5">
-								<div className="flex flex-wrap items-center justify-between gap-2">
-									<h2 className="flex items-center gap-2 font-display text-base font-bold">
-										<Wallet className="size-4 shrink-0 text-seal" aria-hidden />
-										Resumen de gastos
-									</h2>
-									<span className="text-xs text-ink-3 tabular-nums">
-										{plural(
-											spending.priced_count,
-											"servicio con monto",
-											"servicios con monto",
-										)}
-									</span>
-								</div>
-								<dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
-									<div className="min-w-0 rounded-lg bg-muted/60 px-3 py-2.5">
-										<dt className="text-[11px] font-medium text-ink-3">
-											Año {spending.year}
-										</dt>
-										<dd className="mt-0.5 font-display text-lg font-bold tabular-nums sm:text-xl">
-											{money(spending.year_total)}
-										</dd>
-									</div>
-									<div className="min-w-0 rounded-lg bg-muted/60 px-3 py-2.5">
-										<dt className="text-[11px] font-medium text-ink-3">
-											Total histórico
-										</dt>
-										<dd className="mt-0.5 font-display text-lg font-bold tabular-nums sm:text-xl">
-											{money(spending.all_total)}
-										</dd>
-									</div>
-								</dl>
-							</Card>
-						)}
 						<OwnerHistory
 							key={id}
 							vehicleID={id}

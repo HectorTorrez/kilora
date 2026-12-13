@@ -38,20 +38,26 @@ type OwnerVehicle = components["schemas"]["OwnerVehicle"];
 const VEHICLES_PAGE_SIZE = 24;
 
 export const Route = createFileRoute("/mis-vehiculos/")({
-	loader: ({ context }) =>
-		context.queryClient.ensureQueryData(ownerVehiclesQuery()),
+	loader: async ({ context }) => {
+		try {
+			return await context.queryClient.ensureQueryData(ownerVehiclesQuery());
+		} catch {
+			return undefined;
+		}
+	},
 	component: Page,
 });
 
 function Page() {
 	const { me } = OwnerRoute.useRouteContext();
 	const initial = Route.useLoaderData();
-	const { data, error, isFetching, isPending } = useQuery({
+	const { data, error, isFetching, isPending, refetch } = useQuery({
 		...ownerVehiclesQuery(),
 		initialData: initial,
 	});
 	const vehicles = data ?? [];
 	const pending = data == null && (isPending || isFetching);
+	const showEmpty = !pending && !error && vehicles.length === 0;
 	const [open, setOpen] = useState(false);
 	const vehicleDialog = useDialogSession(open);
 	const [query, setQuery] = useState("");
@@ -94,9 +100,9 @@ function Page() {
 	return (
 		<main className="mx-auto max-w-7xl space-y-6 px-4 py-5 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:space-y-8 sm:px-6 sm:py-8 md:pb-12 lg:px-8">
 			<div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-				<div className="flex items-end justify-between gap-3">
-					<div className="min-w-0 space-y-1 sm:space-y-2">
-						<p className="font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase">
+				<div className="flex items-center justify-between gap-3">
+					<div className="min-w-0 space-y-1 sm:space-y-1.5">
+						<p className="hidden font-mono text-[11px] tracking-[0.14em] text-ink-3 uppercase sm:block">
 							Tu historial, siempre a mano
 						</p>
 						<div className="flex flex-wrap items-center gap-2">
@@ -105,22 +111,27 @@ function Page() {
 							</h1>
 							{pending ? (
 								<Skeleton className="h-5 w-20 rounded-full" />
-							) : (
-								<Badge variant="secondary">
+							) : error ? null : (
+								<Badge
+									variant="outline"
+									className="bg-card text-ink-2 tabular-nums"
+								>
 									{plural(vehicles.length, "vehículo", "vehículos")}
 								</Badge>
 							)}
 						</div>
 					</div>
-					<Button
-						type="button"
-						className="h-10 shrink-0 touch-manipulation md:hidden"
-						onClick={() => setOpen(true)}
-					>
-						<Plus />
-						<span className="sm:hidden">Nuevo</span>
-						<span className="hidden sm:inline">Registrar vehículo</span>
-					</Button>
+					{!showEmpty && (
+						<Button
+							type="button"
+							className="h-10 shrink-0 touch-manipulation md:hidden"
+							onClick={() => setOpen(true)}
+						>
+							<Plus />
+							<span className="sm:hidden">Nuevo</span>
+							<span className="hidden sm:inline">Registrar vehículo</span>
+						</Button>
+					)}
 				</div>
 				<div className="flex items-center gap-2">
 					{!pending && vehicles.length >= 3 && (
@@ -133,14 +144,16 @@ function Page() {
 							containerClassName="w-full md:w-64"
 						/>
 					)}
-					<Button
-						type="button"
-						className="hidden h-10 shrink-0 touch-manipulation md:inline-flex"
-						onClick={() => setOpen(true)}
-					>
-						<Plus />
-						Registrar vehículo
-					</Button>
+					{!showEmpty && (
+						<Button
+							type="button"
+							className="hidden h-10 shrink-0 touch-manipulation md:inline-flex"
+							onClick={() => setOpen(true)}
+						>
+							<Plus />
+							Registrar vehículo
+						</Button>
+					)}
 				</div>
 			</div>
 
@@ -159,13 +172,25 @@ function Page() {
 
 			{error && (
 				<Alert variant="destructive">
-					<AlertDescription>{error.message}</AlertDescription>
+					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+						<span>{error.message}</span>
+						<Button
+							type="button"
+							variant="link"
+							size="sm"
+							loading={isFetching}
+							className="h-auto p-0 text-destructive underline"
+							onClick={() => void refetch()}
+						>
+							Reintentar
+						</Button>
+					</AlertDescription>
 				</Alert>
 			)}
 
 			{pending && <VehicleSkeletons />}
 
-			{!pending && !error && vehicles.length === 0 && (
+			{showEmpty && (
 				<Card className="items-center gap-6 border-dashed px-6 py-16 text-center shadow-none sm:px-10 sm:py-20">
 					<div className="grid size-16 place-items-center rounded-full bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground">
 						<Car className="size-7" aria-hidden />
@@ -319,7 +344,7 @@ function VehicleCard({ vehicle }: { vehicle: OwnerVehicle }) {
 					</div>
 				)}
 				<Separator className="my-3.5" />
-				<div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+				<div className="grid grid-cols-2 gap-3">
 					<Stat
 						icon={Gauge}
 						label="Kilometraje"

@@ -218,14 +218,14 @@ function OwnerHistoryRecord({
 }) {
 	const canCorrect = r.source === "propietario" && r.created_by === userID;
 	return (
-		<Card className="gap-0 p-4 shadow-none sm:p-5">
+		<Card className="gap-0 p-3.5 shadow-none sm:p-4">
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
 				<div className="min-w-0">
 					<p className="font-mono text-xs text-ink-3 tabular-nums">
 						{day(r.performed_on)}
 						{r.odometer_km != null ? ` · ${formatKm(r.odometer_km)}` : ""}
 					</p>
-					<h3 className="mt-1 font-display text-lg leading-snug font-bold wrap-anywhere">
+					<h3 className="mt-0.5 font-display text-base leading-snug font-bold wrap-anywhere sm:text-lg">
 						{r.summary}
 					</h3>
 					<OwnerHistorySource record={r} />
@@ -233,7 +233,7 @@ function OwnerHistoryRecord({
 				{r.total && (
 					<div className="shrink-0 sm:text-right">
 						<span className="block text-[11px] text-ink-3">Total</span>
-						<span className="font-display text-lg font-bold tabular-nums">
+						<span className="font-display text-base font-bold tabular-nums sm:text-lg">
 							{money(r.total)}
 						</span>
 					</div>
@@ -272,7 +272,7 @@ function OwnerHistoryRecord({
 				);
 			})}
 
-			<div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+			<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
 				<ServiceExplanation
 					vehicleID={vehicleID}
 					recordID={r.id}

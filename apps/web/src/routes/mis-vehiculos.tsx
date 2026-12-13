@@ -15,9 +15,9 @@ import {
 	LogOut,
 	Monitor,
 	Moon,
-	Plus,
 	Search,
 	Smartphone,
+	Sparkles,
 	Sun,
 	UserRound,
 } from "lucide-react";
@@ -76,6 +76,7 @@ function Layout() {
 	const navigate = useNavigate();
 	const { theme, setTheme } = useTheme();
 	const [commandOpen, setCommandOpen] = useState(false);
+	const [assistantOpen, setAssistantOpen] = useState(false);
 	const [installOpen, setInstallOpen] = useState(false);
 	const installSupport = useInstallSupport();
 	const pathname = useRouterState({
@@ -97,27 +98,6 @@ function Layout() {
 	const activeVehicle = activeVehicleId
 		? vehicles.find((v) => v.id === activeVehicleId)
 		: undefined;
-
-	const triggerQuickAdd = () => {
-		if (activeVehicleId) {
-			window.dispatchEvent(new CustomEvent(OWNER_ADD_SERVICE_EVENT));
-			return;
-		}
-		if (vehicles.length === 1 && vehicles[0]?.id) {
-			const targetId = vehicles[0].id;
-			pendingAddServiceVehicleId = targetId;
-			void navigate({
-				to: "/mis-vehiculos/$vehicleId",
-				params: { vehicleId: targetId },
-			});
-			return;
-		}
-		if (vehicles.length > 1) {
-			setCommandOpen(true);
-			return;
-		}
-		window.dispatchEvent(new CustomEvent(OWNER_ADD_VEHICLE_EVENT));
-	};
 
 	const signOut = async () => {
 		try {
@@ -162,6 +142,74 @@ function Layout() {
 							>
 								Mis vehículos
 							</Link>
+							{activeVehicle && vehicles.length > 1 && (
+								<div className="hidden items-center gap-1.5 lg:flex">
+									<span aria-hidden className="text-ink-3/70">
+										/
+									</span>
+									<DropdownMenu>
+										<DropdownMenuTrigger asChild>
+											<Button
+												type="button"
+												variant="outline"
+												size="sm"
+												className="h-8 max-w-60 gap-1.5 bg-background/60 px-2.5 text-xs font-medium"
+											>
+												<Car className="size-3.5 shrink-0 text-ink-3" />
+												<span
+													className="truncate"
+													title={`${activeVehicle.make} ${activeVehicle.model}${activeVehicle.plate ? ` · ${activeVehicle.plate}` : ""}`}
+												>
+													{activeVehicle.make} {activeVehicle.model}
+													{activeVehicle.plate
+														? ` · ${activeVehicle.plate}`
+														: ""}
+												</span>
+												<ChevronsUpDown className="size-3 shrink-0 text-ink-3" />
+											</Button>
+										</DropdownMenuTrigger>
+										<DropdownMenuContent align="start" className="w-64">
+											<DropdownMenuLabel className="text-xs font-medium text-ink-3">
+												Cambiar de vehículo
+											</DropdownMenuLabel>
+											{vehicles.map((vehicle) => {
+												const current = vehicle.id === activeVehicle.id;
+												const vehicleLabel = `${vehicle.make} ${vehicle.model}${vehicle.year ? ` ${vehicle.year}` : ""}`;
+												return (
+													<DropdownMenuItem
+														key={vehicle.id}
+														onSelect={() =>
+															void navigate({
+																to: "/mis-vehiculos/$vehicleId",
+																params: { vehicleId: vehicle.id },
+															})
+														}
+														className="gap-2"
+													>
+														<Check
+															className={cn(
+																"size-3.5 shrink-0 text-seal",
+																!current && "opacity-0",
+															)}
+														/>
+														<span
+															className="min-w-0 flex-1 truncate"
+															title={vehicleLabel}
+														>
+															{vehicleLabel}
+														</span>
+														{vehicle.plate && (
+															<span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-ink-3 uppercase">
+																{vehicle.plate}
+															</span>
+														)}
+													</DropdownMenuItem>
+												);
+											})}
+										</DropdownMenuContent>
+									</DropdownMenu>
+								</div>
+							)}
 							<Link
 								to="/mis-vehiculos/cuenta"
 								aria-current={onAccount ? "page" : undefined}
@@ -188,85 +236,44 @@ function Layout() {
 							)}
 						</nav>
 
-						{activeVehicle && vehicles.length > 1 && (
-							<div className="hidden items-center gap-2 lg:flex">
-								<span aria-hidden className="text-ink-3">
-									/
-								</span>
-								<DropdownMenu>
-									<DropdownMenuTrigger asChild>
-										<Button
-											type="button"
-											variant="outline"
-											size="sm"
-											className="h-8 max-w-60 gap-1.5 bg-background/60 px-2.5 text-xs font-medium"
-										>
-											<Car className="size-3.5 shrink-0 text-ink-3" />
-											<span
-												className="truncate"
-												title={`${activeVehicle.make} ${activeVehicle.model}${activeVehicle.plate ? ` · ${activeVehicle.plate}` : ""}`}
-											>
-												{activeVehicle.make} {activeVehicle.model}
-												{activeVehicle.plate ? ` · ${activeVehicle.plate}` : ""}
-											</span>
-											<ChevronsUpDown className="size-3 shrink-0 text-ink-3" />
-										</Button>
-									</DropdownMenuTrigger>
-									<DropdownMenuContent align="start" className="w-64">
-										<DropdownMenuLabel className="text-xs font-medium text-ink-3">
-											Cambiar de vehículo
-										</DropdownMenuLabel>
-										{vehicles.map((vehicle) => {
-											const current = vehicle.id === activeVehicle.id;
-											const vehicleLabel = `${vehicle.make} ${vehicle.model}${vehicle.year ? ` ${vehicle.year}` : ""}`;
-											return (
-												<DropdownMenuItem
-													key={vehicle.id}
-													onSelect={() =>
-														void navigate({
-															to: "/mis-vehiculos/$vehicleId",
-															params: { vehicleId: vehicle.id },
-														})
-													}
-													className="gap-2"
-												>
-													<Check
-														className={cn(
-															"size-3.5 shrink-0 text-seal",
-															!current && "opacity-0",
-														)}
-													/>
-													<span
-														className="min-w-0 flex-1 truncate"
-														title={vehicleLabel}
-													>
-														{vehicleLabel}
-													</span>
-													{vehicle.plate && (
-														<span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-ink-3 uppercase">
-															{vehicle.plate}
-														</span>
-													)}
-												</DropdownMenuItem>
-											);
-										})}
-									</DropdownMenuContent>
-								</DropdownMenu>
-							</div>
-						)}
-
 						<div className="ml-auto flex items-center gap-2">
 							<button
 								type="button"
 								onClick={() => setCommandOpen(true)}
-								className="pressable hidden h-9 w-48 items-center gap-2 rounded-md border bg-background/60 px-2.5 text-left text-[13px] text-ink-3 hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:flex lg:w-56"
+								aria-label="Ir a un vehículo"
+								className="pressable hidden h-9 w-9 items-center justify-center gap-2 rounded-md border bg-background/60 text-left text-[13px] text-ink-3 hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:flex lg:w-52 lg:justify-start lg:px-2.5"
 							>
 								<Search className="size-3.5 shrink-0" aria-hidden />
-								<span className="flex-1 truncate">Ir a un vehículo…</span>
-								<kbd className="inline-flex h-5 items-center rounded border bg-card px-1.5 font-sans text-xs leading-none font-medium text-ink-3">
+								<span className="hidden flex-1 truncate lg:inline">
+									Ir a un vehículo…
+								</span>
+								<kbd className="hidden h-5 items-center rounded border bg-card px-1.5 font-sans text-xs leading-none font-medium text-ink-3 lg:inline-flex">
 									⌘K
 								</kbd>
 							</button>
+
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={() => setAssistantOpen(true)}
+								aria-label="Abrir asistente"
+								className="hidden h-9 gap-1.5 bg-background/60 px-2.5 text-[13px] font-medium text-foreground hover:bg-secondary md:inline-flex"
+							>
+								<Sparkles className="size-3.5 text-seal" aria-hidden />
+								<span className="hidden lg:inline">Asistente</span>
+							</Button>
+
+							<Button
+								type="button"
+								variant="outline"
+								size="icon-sm"
+								onClick={() => setAssistantOpen(true)}
+								aria-label="Abrir asistente"
+								className="size-9 bg-background/60 text-seal md:hidden"
+							>
+								<Sparkles className="size-4" aria-hidden />
+							</Button>
 
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
@@ -282,12 +289,12 @@ function Layout() {
 											{initials(me.user.full_name)}
 										</span>
 										<span
-											className="hidden max-w-40 truncate text-sm font-medium sm:inline"
+											className="hidden max-w-40 truncate text-sm font-medium lg:inline"
 											title={me.user.full_name}
 										>
 											{me.user.full_name}
 										</span>
-										<span className="sr-only sm:hidden">
+										<span className="sr-only lg:hidden">
 											{me.user.full_name}
 										</span>
 									</Button>
@@ -384,12 +391,7 @@ function Layout() {
 					aria-label="Navegación móvil del propietario"
 					className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden print:hidden select-none [-webkit-touch-callout:none]"
 				>
-					<ul
-						className={cn(
-							"grid h-16",
-							onVehicles ? "grid-cols-3" : "grid-cols-2",
-						)}
-					>
+					<ul className="grid h-16 grid-cols-2">
 						<li>
 							<Link
 								to="/mis-vehiculos"
@@ -406,32 +408,6 @@ function Layout() {
 								<span className="max-w-full truncate">Mis vehículos</span>
 							</Link>
 						</li>
-						{onVehicles && (
-							<li>
-								<button
-									type="button"
-									onClick={triggerQuickAdd}
-									aria-label={
-										activeVehicleId || vehicles.length > 0
-											? "Agregar servicio"
-											: "Registrar vehículo"
-									}
-									className="flex h-full w-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-semibold text-seal transition-colors hover:text-seal/80 [&_svg]:transition-[scale] [&_svg]:duration-150 [&_svg]:ease-out active:[&_svg]:scale-90"
-								>
-									<span
-										aria-hidden
-										className="grid size-7 place-items-center rounded-full bg-seal text-primary-foreground shadow-xs"
-									>
-										<Plus className="size-4" />
-									</span>
-									<span className="max-w-full truncate">
-										{activeVehicleId || vehicles.length > 0
-											? "Agregar servicio"
-											: "Nuevo vehículo"}
-									</span>
-								</button>
-							</li>
-						)}
 						<li>
 							<Link
 								to="/mis-vehiculos/cuenta"
@@ -460,6 +436,9 @@ function Layout() {
 					userID={me.user.id}
 					mode="propietario"
 					userName={me.user.full_name}
+					open={assistantOpen}
+					onOpenChange={setAssistantOpen}
+					hideFloatingTrigger
 				/>
 			</div>
 		</AssistantProvider>

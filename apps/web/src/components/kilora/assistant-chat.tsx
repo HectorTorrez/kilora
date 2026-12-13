@@ -332,19 +332,27 @@ export function AssistantChat({
 	userID,
 	branchId,
 	workshopId,
+	open: controlledOpen,
+	onOpenChange: controlledOnOpenChange,
+	hideFloatingTrigger = false,
 }: {
 	mode: "taller" | "propietario";
 	userName: string;
 	userID: string;
 	branchId?: string;
 	workshopId?: string;
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	hideFloatingTrigger?: boolean;
 }) {
 	const scope = JSON.stringify([mode, userID, workshopId, branchId]);
 	const assistant = useAssistantRequest();
 	const queryClient = useQueryClient();
 	const handledRequest = useRef<ServiceQuestion | null>(null);
 	const isMobile = useIsMobileViewport();
-	const [open, setOpen] = useState(false);
+	const [internalOpen, setInternalOpen] = useState(false);
+	const open = controlledOpen ?? internalOpen;
+	const setOpen = controlledOnOpenChange ?? setInternalOpen;
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [draft, setDraft] = useState("");
 	const page = useRouterState({ select: (s) => s.location.pathname });
@@ -590,7 +598,7 @@ export function AssistantChat({
 				service: request,
 			},
 		]);
-	}, [assistant?.request, messages, run, saving]);
+	}, [assistant?.request, messages, run, saving, setOpen]);
 
 	const send = (text: string) => {
 		const content = text.trim().slice(0, MAX_LENGTH);
@@ -624,7 +632,7 @@ export function AssistantChat({
 
 	return (
 		<>
-			{!open && (
+			{!open && !hideFloatingTrigger && (
 				<Button
 					type="button"
 					onClick={() => setOpen(true)}
