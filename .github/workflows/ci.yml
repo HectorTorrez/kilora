@@ -212,7 +212,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Validate production configuration
-        run: docker compose -f compose.production.yaml config --quiet
+        run: |
+          docker compose -f compose.production.yaml config --quiet
+          WEB_ORIGIN=https://release-test.example docker compose -f deploy/compose.prod.yaml config --quiet
       - name: Check production scripts
         run: |
           bash -n scripts/production/*.sh
@@ -227,10 +229,12 @@ jobs:
       (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled') &&
-      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true' || needs.changes.outputs.api == 'true')
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.deploy_cfg == 'true')
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - uses: actions/checkout@v7
+
       - name: Connect to Tailscale
         uses: tailscale/github-action@v4
         with:
@@ -248,16 +252,12 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          from pathlib import Path
           import re
           import urllib.error
           import urllib.parse
           import urllib.request
 
-          mode = os.environ['DEMO_MODE_OVERRIDE']
-          if mode == 'unchanged':
-              raise SystemExit(0)
-          if mode not in ('true', 'false'):
-              raise SystemExit('Invalid demo mode')
           base = os.environ['DOKPLOY_URL'].rstrip('/')
           compose_id = os.environ['DOKPLOY_COMPOSE_ID']
           headers = {'x-api-key': os.environ['DOKPLOY_API_KEY'], 'Content-Type': 'application/json'}
@@ -274,18 +274,21 @@ jobs:
           compose = call('compose.one?' + urllib.parse.urlencode({'composeId': compose_id}))
           print('Dokploy compose source: ' + str(compose.get('sourceType')))
           if compose.get('sourceType') == 'raw':
-              compose_file = compose.get('composeFile') or ''
-              pattern = r'''(?m)^([ \t]+DEMO_MODE:[ \t]*)(?:"(?:true|false)"|'(?:true|false)'|true|false)([ \t]*(?:#.*)?)$'''
-              updated, count = re.subn(pattern, lambda match: match[1] + '${DEMO_MODE:-false}' + match[2], compose_file)
-              if count:
-                  call('compose.update', {'composeId': compose_id, 'composeFile': updated})
-                  print('Updated stored Compose to read DEMO_MODE from the environment')
-          env = compose.get('env') or ''
-          pattern = r'(?m)^(?:export[ \t]+)?DEMO_MODE[ \t]*=.*$'
-          setting = 'DEMO_MODE=' + mode
-          env = re.sub(pattern, setting, env) if re.search(pattern, env) else env.rstrip('\n') + '\n' + setting + '\n'
-          call('compose.saveEnvironment', {'composeId': compose_id, 'env': env, 'createEnvFile': compose.get('createEnvFile', False)})
-          print('Updated DEMO_MODE=' + mode + ' in Dokploy')
+              desired = Path('deploy/compose.prod.yaml').read_text()
+              if (compose.get('composeFile') or '') != desired:
+                  call('compose.update', {'composeId': compose_id, 'composeFile': desired})
+                  print('Synced deploy/compose.prod.yaml to Dokploy')
+
+          mode = os.environ['DEMO_MODE_OVERRIDE']
+          if mode != 'unchanged':
+              if mode not in ('true', 'false'):
+                  raise SystemExit('Invalid demo mode')
+              env = compose.get('env') or ''
+              pattern = r'(?m)^(?:export[ \t]+)?DEMO_MODE[ \t]*=.*$'
+              setting = 'DEMO_MODE=' + mode
+              env = re.sub(pattern, setting, env) if re.search(pattern, env) else env.rstrip('\n') + '\n' + setting + '\n'
+              call('compose.saveEnvironment', {'composeId': compose_id, 'env': env, 'createEnvFile': compose.get('createEnvFile', False)})
+              print('Updated DEMO_MODE=' + mode + ' in Dokploy')
           PY
           curl -fsS -X POST "${DOKPLOY_URL%/}/api/compose.deploy" \
             -H "x-api-key: ${DOKPLOY_API_KEY}" \
