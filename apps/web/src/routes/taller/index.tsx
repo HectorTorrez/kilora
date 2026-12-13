@@ -10,7 +10,7 @@ import {
 	Lightbulb,
 	Mail,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { UrgencyBadge } from "@/components/kilora/recommendations";
 import {
 	EmptyState,
@@ -103,14 +103,21 @@ const board: S["WorkOrderStatus"][] = [
 	"listo",
 ];
 
+const hourFormatter = new Intl.DateTimeFormat("es-SV", {
+	hour: "numeric",
+	hour12: false,
+	timeZone: TIME_ZONE,
+});
+
+const todayFormatter = new Intl.DateTimeFormat("es-SV", {
+	weekday: "long",
+	day: "numeric",
+	month: "long",
+	timeZone: TIME_ZONE,
+});
+
 const greeting = () => {
-	const hour = Number(
-		new Intl.DateTimeFormat("es-SV", {
-			hour: "numeric",
-			hour12: false,
-			timeZone: TIME_ZONE,
-		}).format(new Date()),
-	);
+	const hour = Number(hourFormatter.format(new Date()));
 	return hour < 12
 		? "Buenos días"
 		: hour < 19
@@ -174,21 +181,21 @@ function DashboardPage() {
 		enabled: !!workshopID,
 		initialData: loaded ? initial.pendingQuotes : undefined,
 	});
-	const rank = { vencida: 0, proxima: 1, programada: 2 } as const;
-	const pendingRecs = (recs.data ?? [])
-		.map((rec) => ({
-			rec,
-			level: urgency(rec, rec.last_odometer_km),
-		}))
-		.sort((a, b) => rank[a.level] - rank[b.level]);
-	const overdue = pendingRecs.filter((r) => r.level === "vencida").length;
+	const pendingRecs = useMemo(() => {
+		const rank = { vencida: 0, proxima: 1, programada: 2 } as const;
+		return (recs.data ?? [])
+			.map((rec) => ({
+				rec,
+				level: urgency(rec, rec.last_odometer_km),
+			}))
+			.sort((a, b) => rank[a.level] - rank[b.level]);
+	}, [recs.data]);
+	const overdue = useMemo(
+		() => pendingRecs.filter((r) => r.level === "vencida").length,
+		[pendingRecs],
+	);
 	const firstName = me.user.full_name.trim().split(/\s+/)[0] ?? "";
-	const today = new Intl.DateTimeFormat("es-SV", {
-		weekday: "long",
-		day: "numeric",
-		month: "long",
-		timeZone: TIME_ZONE,
-	}).format(new Date());
+	const today = todayFormatter.format(new Date());
 
 	const queryError =
 		orders.error ?? vehicles.error ?? recs.error ?? pendingQuotes.error;

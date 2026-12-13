@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, MessageCircle, Send } from "lucide-react";
-import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -90,8 +89,17 @@ export function OwnerInvitation({
 		}
 	});
 	useEffect(() => {
-		if (invite.data?.url)
-			void QRCode.toDataURL(invite.data.url, { margin: 1 }).then(setQr);
+		const url = invite.data?.url;
+		if (!url) return;
+		let cancelled = false;
+		void import("qrcode").then(({ default: QRCode }) =>
+			QRCode.toDataURL(url, { margin: 1 }).then((dataUrl) => {
+				if (!cancelled) setQr(dataUrl);
+			}),
+		);
+		return () => {
+			cancelled = true;
+		};
 	}, [invite.data?.url]);
 
 	return (

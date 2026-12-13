@@ -22,16 +22,17 @@ import {
 	UserRound,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AssistantChat } from "@/components/kilora/assistant-chat";
-import { AssistantProvider } from "@/components/kilora/assistant-context";
+import {
+	AssistantProvider,
+	useAssistantRequest,
+} from "@/components/kilora/assistant-context";
 import { DemoBanner } from "@/components/kilora/demo";
 import {
 	canOfferInstall,
 	InstallAppDialog,
 } from "@/components/kilora/install-app-dialog";
-import { OwnerCommand } from "@/components/kilora/owner-command";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -46,6 +47,45 @@ import { initials } from "@/lib/format";
 import { ownerVehiclesQuery } from "@/lib/owner";
 import { useInstallSupport } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
+
+const LazyAssistantChat = lazy(() =>
+	import("@/components/kilora/assistant-chat").then((m) => ({
+		default: m.AssistantChat,
+	})),
+);
+const LazyOwnerCommand = lazy(() =>
+	import("@/components/kilora/owner-command").then((m) => ({
+		default: m.OwnerCommand,
+	})),
+);
+
+function OwnerAssistantHost({
+	userID,
+	userName,
+	open,
+	onOpenChange,
+}: {
+	userID: string;
+	userName: string;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
+	const assistant = useAssistantRequest();
+	if (!open && !assistant?.request) return null;
+	return (
+		<Suspense fallback={null}>
+			<LazyAssistantChat
+				key={userID}
+				userID={userID}
+				mode="propietario"
+				userName={userName}
+				open={open}
+				onOpenChange={onOpenChange}
+				hideFloatingTrigger
+			/>
+		</Suspense>
+	);
+}
 
 export const OWNER_ADD_SERVICE_EVENT = "kilora:owner-add-service";
 export const OWNER_ADD_VEHICLE_EVENT = "kilora:owner-add-vehicle";
@@ -78,6 +118,16 @@ function Layout() {
 	const [commandOpen, setCommandOpen] = useState(false);
 	const [assistantOpen, setAssistantOpen] = useState(false);
 	const [installOpen, setInstallOpen] = useState(false);
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+				event.preventDefault();
+				setCommandOpen((prev) => !prev);
+			}
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, []);
 	const installSupport = useInstallSupport();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
@@ -426,19 +476,20 @@ function Layout() {
 						</li>
 					</ul>
 				</nav>
-				<OwnerCommand
-					open={commandOpen}
-					onOpenChange={setCommandOpen}
-					hasWorkshops={me.memberships.length > 0}
-				/>
-				<AssistantChat
-					key={me.user.id}
+				{commandOpen && (
+					<Suspense fallback={null}>
+						<LazyOwnerCommand
+							open={commandOpen}
+							onOpenChange={setCommandOpen}
+							hasWorkshops={me.memberships.length > 0}
+						/>
+					</Suspense>
+				)}
+				<OwnerAssistantHost
 					userID={me.user.id}
-					mode="propietario"
 					userName={me.user.full_name}
 					open={assistantOpen}
 					onOpenChange={setAssistantOpen}
-					hideFloatingTrigger
 				/>
 			</div>
 		</AssistantProvider>

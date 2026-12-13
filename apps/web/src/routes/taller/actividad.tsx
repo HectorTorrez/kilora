@@ -14,7 +14,7 @@ import {
 	Users,
 	Wrench,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ClearFilters, FacetFilter } from "@/components/kilora/facet-filter";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { QueryContent } from "@/components/kilora/query-content";
@@ -31,6 +31,7 @@ import { useWorkshopId } from "@/features/taller/session";
 import { auditPageQuery } from "@/features/taller/team";
 import { date, TIME_ZONE } from "@/lib/format";
 import { useListPage } from "@/lib/pagination";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 type Event = components["schemas"]["AuditEvent"];
 
@@ -108,20 +109,22 @@ const entityLabels: Record<string, string> = {
 	part: "Piezas",
 };
 
-const dayKey = (value: string) =>
-	new Intl.DateTimeFormat("es-SV", {
-		weekday: "long",
-		day: "numeric",
-		month: "long",
-		timeZone: TIME_ZONE,
-	}).format(new Date(value));
+const dayKeyFormatter = new Intl.DateTimeFormat("es-SV", {
+	weekday: "long",
+	day: "numeric",
+	month: "long",
+	timeZone: TIME_ZONE,
+});
 
-const time = (value: string) =>
-	new Intl.DateTimeFormat("es-SV", {
-		hour: "numeric",
-		minute: "2-digit",
-		timeZone: TIME_ZONE,
-	}).format(new Date(value));
+const timeFormatter = new Intl.DateTimeFormat("es-SV", {
+	hour: "numeric",
+	minute: "2-digit",
+	timeZone: TIME_ZONE,
+});
+
+const dayKey = (value: string) => dayKeyFormatter.format(new Date(value));
+
+const time = (value: string) => timeFormatter.format(new Date(value));
 
 function ActivityPage() {
 	const workshopID = useWorkshopId();
@@ -132,15 +135,30 @@ function ActivityPage() {
 		auditPageQuery(workshopID, offset),
 	);
 	const items = data?.items ?? [];
-	const q = query.trim().toLowerCase();
-	const filtered = items.filter((ev) => {
-		if (entities.length > 0 && !entities.includes(ev.entity)) return false;
-		if (!q) return true;
-		const actor = (ev.actor_name ?? "Sistema").toLowerCase();
-		const action = (actions[ev.action] ?? ev.action).toLowerCase();
-		return actor.includes(q) || action.includes(q);
-	});
-	const availableEntities = [...new Set(items.map((ev) => ev.entity))];
+	const debouncedQuery = useDebouncedValue(query, 150);
+	const q = debouncedQuery.trim().toLowerCase();
+	const filtered = useMemo(
+		() =>
+			items.filter((ev) => {
+				if (entities.length > 0 && !entities.includes(ev.entity)) return false;
+				if (!q) return true;
+				const actor = (ev.actor_name ?? "Sistema").toLowerCase();
+				const action = (actions[ev.action] ?? ev.action).toLowerCase();
+				return actor.includes(q) || action.includes(q);
+			}),
+		[items, entities, q],
+	);
+	const entityCounts = useMemo(() => {
+		const counts = new Map<string, number>();
+		for (const ev of items) {
+			counts.set(ev.entity, (counts.get(ev.entity) ?? 0) + 1);
+		}
+		return counts;
+	}, [items]);
+	const availableEntities = useMemo(
+		() => [...entityCounts.keys()],
+		[entityCounts],
+	);
 	const filtering = !!q || entities.length > 0;
 	const clearFilters = () => {
 		setQuery("");
@@ -171,7 +189,7 @@ function ActivityPage() {
 								options={availableEntities.map((entity) => ({
 									value: entity,
 									label: entityLabels[entity] ?? entity,
-									count: items.filter((ev) => ev.entity === entity).length,
+									count: entityCounts.get(entity) ?? 0,
 								}))}
 							/>
 						)}

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClipboardList, MessageCircle, Plus } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { HistoryTimeline } from "@/components/kilora/history-timeline";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { OwnerInvitation } from "@/components/kilora/owner-invitation";
@@ -94,6 +94,8 @@ function VehiclePage() {
 		enabled: !!workshopID,
 		initialData: loaded ? initial.orders : undefined,
 	});
+	const records = history.data?.records ?? [];
+	const categoryHistory = useMemo(() => lastByCategory(records), [records]);
 
 	if (vehicle.isLoading)
 		return (
@@ -117,7 +119,6 @@ function VehiclePage() {
 		);
 
 	const v = vehicle.data;
-	const records = history.data?.records ?? [];
 	const vehicleOrders = orders.data ?? [];
 	const openOrder = vehicleOrders.find(
 		(o) => o.status !== "listo" && o.status !== "cancelado",
@@ -306,7 +307,7 @@ function VehiclePage() {
 						bodyClassName="p-0 sm:p-0"
 					>
 						<ul className="divide-y text-[13px]">
-							{lastByCategory(records).map(({ category, label, record }) => (
+							{categoryHistory.map(({ category, label, record }) => (
 								<li
 									key={category}
 									className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
