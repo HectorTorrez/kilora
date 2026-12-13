@@ -1,12 +1,11 @@
 import type { components } from "@kilora/contracts";
+import { MapPin } from "lucide-react";
 import { day, km as formatKm } from "@/lib/format";
-import { isPartKey, type PartKey } from "@/lib/part-catalog";
+import { isPartKey, type PartKey, partCatalog } from "@/lib/part-catalog";
 import type { BodyType } from "@/lib/vehicle-plans";
-import { PartButton } from "./car-anatomy";
 
 type HistoryRecord = components["schemas"]["HistoryRecord"];
 
-/** Piezas del catálogo que tocó un servicio, sin repetir. */
 export function recordParts(record: HistoryRecord): PartKey[] {
 	return [
 		...new Set(record.items.map((i) => i.part).filter((p) => isPartKey(p))),
@@ -15,7 +14,6 @@ export function recordParts(record: HistoryRecord): PartKey[] {
 
 export function HistoryPartsStrip({
 	record,
-	bodyType,
 	onOpen,
 }: {
 	record: HistoryRecord;
@@ -25,14 +23,18 @@ export function HistoryPartsStrip({
 	const parts = recordParts(record);
 	if (!parts.length) return null;
 	return (
-		<div className="mt-3 grid gap-2 sm:grid-cols-2">
+		<div className="mt-2.5 flex flex-wrap gap-1.5">
 			{parts.map((part) => (
-				<PartButton
+				<button
 					key={part}
-					part={part}
-					bodyType={bodyType}
-					onOpen={(p) => onOpen(p, record)}
-				/>
+					type="button"
+					onClick={() => onOpen(part, record)}
+					className="pressable inline-flex items-center gap-1.5 rounded-md border bg-muted/50 px-2.5 py-1 text-xs font-medium text-ink-2 transition-colors hover:border-seal/40 hover:bg-seal-soft/50 hover:text-seal dark:hover:border-primary/40 dark:hover:bg-accent/60 dark:hover:text-accent-foreground"
+				>
+					<MapPin className="size-3 shrink-0 text-seal" aria-hidden />
+					<span>{partCatalog[part].label}</span>
+					<span className="text-[11px] text-ink-3">· Ver ubicación</span>
+				</button>
 			))}
 		</div>
 	);
