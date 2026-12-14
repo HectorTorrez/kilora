@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/kilora/form-dialog";
 import {
 	CancelOrderDialog,
 	EditOrderDialog,
@@ -41,14 +42,6 @@ import {
 } from "@/components/kilora/workshop-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -417,38 +410,21 @@ function ReadyConfirmDialog({
 	onConfirm: () => void;
 }) {
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle className="wrap-anywhere">
-						¿Marcar la orden #{orderNumber} como lista?
-					</DialogTitle>
-					<DialogDescription>
-						Al marcarla como lista se publica en el historial del vehículo y ya
-						no se podrá editar. Si necesitás cambiar algo después, tendrás que
-						agregar una corrección.
-					</DialogDescription>
-				</DialogHeader>
-				<DialogFooter>
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => onOpenChange(false)}
-					>
-						Cancelar
-					</Button>
-					<Button
-						type="button"
-						loading={isPending}
-						disabled={isPending}
-						onClick={onConfirm}
-					>
-						<Check className="size-4" />
-						Marcar como lista
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+		<ConfirmDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title={`¿Marcar la orden #${orderNumber} como lista?`}
+			titleClassName="wrap-anywhere"
+			description="Al marcarla como lista se publica en el historial del vehículo y ya no se podrá editar. Si necesitás cambiar algo después, tendrás que agregar una corrección."
+			confirmLabel={
+				<>
+					<Check className="size-4" />
+					Marcar como lista
+				</>
+			}
+			pending={isPending}
+			onConfirm={onConfirm}
+		/>
 	);
 }
 
@@ -809,88 +785,53 @@ function JobsCard({
 				job={partFor}
 				onOpenChange={(open) => !open && setPartFor(null)}
 			/>
-			<Dialog
+			<ConfirmDialog
 				open={!!removing}
 				onOpenChange={(open) => !open && setRemoving(null)}
-			>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle className="wrap-anywhere">
-							¿Eliminar «{removing?.description}»?
-						</DialogTitle>
-						<DialogDescription>
-							{removing?.parts.length
-								? `También se quitan sus ${plural(removing.parts.length, "pieza", "piezas")}.`
-								: "Se quita de la orden y del total a cobrar."}
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button variant="outline" onClick={() => setRemoving(null)}>
-							Volver
-						</Button>
-						<Button
-							variant="destructive"
-							loading={deleteJob.isPending}
-							disabled={deleteJob.isPending}
-							onClick={() =>
-								removing &&
-								deleteJob.mutate(removing.id, {
-									onSuccess: () => {
-										toast.success("Trabajo eliminado");
-										setRemoving(null);
-									},
-								})
-							}
-						>
-							Eliminar trabajo
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-			<Dialog
+				title={`¿Eliminar «${removing?.description ?? ""}»?`}
+				titleClassName="wrap-anywhere"
+				description={
+					removing?.parts.length
+						? `También se quitan sus ${plural(removing.parts.length, "pieza", "piezas")}.`
+						: "Se quita de la orden y del total a cobrar."
+				}
+				cancelLabel="Volver"
+				confirmLabel="Eliminar trabajo"
+				variant="destructive"
+				pending={deleteJob.isPending}
+				onConfirm={() =>
+					removing &&
+					deleteJob.mutate(removing.id, {
+						onSuccess: () => {
+							toast.success("Trabajo eliminado");
+							setRemoving(null);
+						},
+					})
+				}
+			/>
+			<ConfirmDialog
 				open={!!removingPart}
 				onOpenChange={(open) => !open && setRemovingPart(null)}
-			>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle className="wrap-anywhere">
-							¿Quitar pieza «{removingPart?.name}»?
-						</DialogTitle>
-						<DialogDescription>
-							Se quita de este trabajo y del total a cobrar de la orden.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => setRemovingPart(null)}
-						>
-							Volver
-						</Button>
-						<Button
-							type="button"
-							variant="destructive"
-							loading={deletePart.isPending}
-							disabled={deletePart.isPending}
-							onClick={() =>
-								removingPart &&
-								deletePart.mutate(
-									{ jobID: removingPart.jobID, partID: removingPart.partID },
-									{
-										onSuccess: () => {
-											toast.success("Pieza quitada");
-											setRemovingPart(null);
-										},
-									},
-								)
-							}
-						>
-							Quitar pieza
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+				title={`¿Quitar pieza «${removingPart?.name ?? ""}»?`}
+				titleClassName="wrap-anywhere"
+				description="Se quita de este trabajo y del total a cobrar de la orden."
+				cancelLabel="Volver"
+				confirmLabel="Quitar pieza"
+				variant="destructive"
+				pending={deletePart.isPending}
+				onConfirm={() =>
+					removingPart &&
+					deletePart.mutate(
+						{ jobID: removingPart.jobID, partID: removingPart.partID },
+						{
+							onSuccess: () => {
+								toast.success("Pieza quitada");
+								setRemovingPart(null);
+							},
+						},
+					)
+				}
+			/>
 		</SectionCard>
 	);
 }

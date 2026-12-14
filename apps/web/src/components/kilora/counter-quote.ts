@@ -2,7 +2,6 @@ import type { components } from "@kilora/contracts";
 import { z } from "zod";
 import { todayISO } from "@/lib/format";
 import {
-	optionalPhone,
 	optionalText,
 	optionalVehicleText,
 	optionalYearField,
@@ -10,6 +9,7 @@ import {
 	requiredText,
 	vehicleText,
 } from "./form-schemas";
+import { optionalPhone } from "./phone-schema";
 import {
 	blankQuoteItem,
 	quoteItemsSchema,

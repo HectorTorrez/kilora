@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Camera, ChevronRight } from "lucide-react";
+import { BackLink, PageHeader, Plate } from "@/components/kilora/workshop-ui";
 import { Card } from "@/components/ui/card";
 import { ownerVehiclesQuery } from "@/lib/owner";
 
@@ -31,22 +32,21 @@ function Page() {
 
 	return (
 		<main className="mx-auto max-w-xl space-y-5 px-4 py-6 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:py-10 md:pb-12">
-			<div className="flex items-start gap-3">
-				<span
-					aria-hidden
-					className="grid size-11 shrink-0 place-items-center rounded-xl bg-seal text-white dark:bg-primary dark:text-primary-foreground"
-				>
-					<Camera className="size-5" />
-				</span>
-				<div className="min-w-0 space-y-1">
-					<h1 className="font-display text-2xl font-bold tracking-tight">
+			<PageHeader
+				back={<BackLink to="/mis-vehiculos">Mis vehículos</BackLink>}
+				title={
+					<>
+						<span
+							aria-hidden
+							className="grid size-10 shrink-0 place-items-center rounded-xl bg-seal text-white dark:bg-primary dark:text-primary-foreground"
+						>
+							<Camera className="size-5" />
+						</span>
 						Escanear recibo
-					</h1>
-					<p className="text-sm text-ink-2">
-						¿De cuál vehículo es el servicio?
-					</p>
-				</div>
-			</div>
+					</>
+				}
+				description="¿De cuál vehículo es el servicio?"
+			/>
 			<ul className="space-y-2.5">
 				{vehicles.map((vehicle) => (
 					<li key={vehicle.id}>
@@ -58,13 +58,11 @@ function Page() {
 							className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 						>
 							<Card className="flex-row items-center gap-3 p-4 shadow-none transition-colors group-hover:border-seal dark:group-hover:border-primary">
+								<Plate value={vehicle.plate} />
 								<div className="min-w-0 flex-1">
 									<p className="truncate font-medium text-foreground">
 										{vehicle.make} {vehicle.model}
 										{vehicle.year ? ` ${vehicle.year}` : ""}
-									</p>
-									<p className="font-mono text-xs tracking-[0.14em] text-ink-3 uppercase">
-										{vehicle.plate || "Sin placa"}
 									</p>
 								</div>
 								<ChevronRight

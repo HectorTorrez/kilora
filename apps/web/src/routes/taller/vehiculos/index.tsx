@@ -476,6 +476,7 @@ function VehiclesPage() {
 			>
 				<VehicleForm
 					workshopID={workshopID}
+					onCancel={() => setOpen(false)}
 					onCreated={(created) => {
 						setOpen(false);
 						void navigate({

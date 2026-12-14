@@ -1,4 +1,3 @@
-import { isValidPhoneNumber } from "react-phone-number-input";
 import { z } from "zod";
 import { todayISO } from "@/lib/format";
 
@@ -153,14 +152,6 @@ export function pastDateField() {
 		.min(1, "Ingresá la fecha")
 		.refine(isPastDate, "Ingresá una fecha válida que no sea futura");
 }
-
-export const optionalPhone = z
-	.string()
-	.trim()
-	.refine(
-		(value) => !value || isValidPhoneNumber(value),
-		"Ingresá un teléfono válido para el país elegido",
-	);
 
 export const workshopName = requiredText("Ingresá el nombre del taller").max(
 	100,

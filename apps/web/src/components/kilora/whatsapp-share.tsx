@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { isValidPhoneNumber } from "react-phone-number-input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { PhoneNumberInput } from "./form-fields";
+import { PhoneNumberInput } from "./phone-field";
 
 function whatsAppToNumber(whatsAppURL: string, phone: string) {
 	try {

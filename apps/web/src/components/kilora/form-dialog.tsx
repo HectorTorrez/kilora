@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/drawer";
 import { phoneQuery, useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
+import { CancelButton, FormActions } from "./form-fields";
 
 export function FormDialog({
 	open,
@@ -84,5 +86,69 @@ export function FormDialog({
 				{content}
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+export function ConfirmDialog({
+	open,
+	onOpenChange,
+	title,
+	description,
+	children,
+	confirmLabel,
+	cancelLabel = "Cancelar",
+	loadingLabel,
+	variant = "default",
+	pending = false,
+	onConfirm,
+	className,
+	titleClassName,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	title: ReactNode;
+	description?: ReactNode;
+	children?: ReactNode;
+	confirmLabel: ReactNode;
+	cancelLabel?: ReactNode;
+	loadingLabel?: string;
+	variant?: "default" | "destructive";
+	pending?: boolean;
+	onConfirm: () => void;
+	className?: string;
+	titleClassName?: string;
+}) {
+	return (
+		<FormDialog
+			open={open}
+			onOpenChange={(next) => {
+				if (!next && pending) return;
+				onOpenChange(next);
+			}}
+			title={title}
+			description={description}
+			className={cn("sm:max-w-md", className)}
+			titleClassName={titleClassName}
+		>
+			<div className="grid gap-5">
+				{children}
+				<FormActions>
+					<CancelButton disabled={pending} onClick={() => onOpenChange(false)}>
+						{cancelLabel}
+					</CancelButton>
+					<Button
+						type="button"
+						variant={variant}
+						className="w-full sm:w-auto"
+						loading={pending}
+						loadingLabel={loadingLabel}
+						disabled={pending}
+						onClick={onConfirm}
+					>
+						{confirmLabel}
+					</Button>
+				</FormActions>
+			</div>
+		</FormDialog>
 	);
 }

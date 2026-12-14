@@ -6,9 +6,11 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { FormDialog } from "@/components/kilora/form-dialog";
+import { ConfirmDialog, FormDialog } from "@/components/kilora/form-dialog";
 import {
+	CancelButton,
 	FormActions,
+	RequiredLegend,
 	RootError,
 	SubmitButton,
 	TextField,
@@ -31,14 +33,6 @@ import {
 } from "@/components/kilora/workshop-ui";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import {
@@ -186,45 +180,27 @@ function QuoteTemplatesPage() {
 				)}
 			</FormDialog>
 
-			<Dialog
+			<ConfirmDialog
 				open={!!removing}
 				onOpenChange={(value) => {
 					if (!value) setRemoving(null);
 				}}
-			>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle className="wrap-anywhere">
-							¿Eliminar «{removing?.name}»?
-						</DialogTitle>
-						<DialogDescription>
-							Ya no aparecerá al cotizar. Las cotizaciones hechas con esta
-							plantilla no cambian.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button variant="outline" onClick={() => setRemoving(null)}>
-							Cancelar
-						</Button>
-						<Button
-							variant="destructive"
-							loading={remove.isPending}
-							disabled={remove.isPending}
-							onClick={() =>
-								removing &&
-								remove.mutate(removing.id, {
-									onSuccess: () => {
-										toast.success("Plantilla eliminada");
-										setRemoving(null);
-									},
-								})
-							}
-						>
-							Eliminar plantilla
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+				title={`¿Eliminar «${removing?.name ?? ""}»?`}
+				titleClassName="wrap-anywhere"
+				description="Ya no aparecerá al cotizar. Las cotizaciones hechas con esta plantilla no cambian."
+				confirmLabel="Eliminar plantilla"
+				variant="destructive"
+				pending={remove.isPending}
+				onConfirm={() =>
+					removing &&
+					remove.mutate(removing.id, {
+						onSuccess: () => {
+							toast.success("Plantilla eliminada");
+							setRemoving(null);
+						},
+					})
+				}
+			/>
 		</PageBody>
 	);
 }
@@ -272,7 +248,7 @@ function TemplateForm({
 	return (
 		<Form {...form}>
 			<form
-				className="space-y-4"
+				className="grid gap-5"
 				noValidate
 				onSubmit={form.handleSubmit(async (values) => {
 					try {
@@ -286,13 +262,15 @@ function TemplateForm({
 					}
 				})}
 			>
-				<fieldset disabled={save.isPending} className="min-w-0 space-y-4">
+				<fieldset disabled={save.isPending} className="grid min-w-0 gap-5">
+					<RequiredLegend />
 					<TextField
 						name="name"
 						label="Nombre"
 						placeholder="Ej. Servicio de 5,000 km"
 						maxLength={100}
 						autoFocus
+						required
 					/>
 					<QuoteItemsFields
 						initialUnitPrice="0"
@@ -301,9 +279,7 @@ function TemplateForm({
 					/>
 					<RootError />
 					<FormActions>
-						<Button type="button" variant="outline" onClick={onClose}>
-							Cancelar
-						</Button>
+						<CancelButton onClick={onClose} />
 						<SubmitButton pending={save.isPending}>
 							{template ? "Guardar cambios" : "Crear plantilla"}
 						</SubmitButton>

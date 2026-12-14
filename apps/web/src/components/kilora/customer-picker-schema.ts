@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CustomerChoice, CustomerRef } from "@/features/taller/customers";
-import { emailField, optionalPhone, personName } from "./form-schemas";
+import { emailField, personName } from "./form-schemas";
+import { optionalPhone } from "./phone-schema";
 
 export const customerPickerSchema = z
 	.object({

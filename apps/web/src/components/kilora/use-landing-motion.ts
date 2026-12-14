@@ -1,27 +1,8 @@
 import { type RefObject, useEffect, useRef } from "react";
 import type { LandingAudience } from "@/lib/site";
 
-type GsapModules = {
-	gsap: typeof import("gsap").default;
-	ScrollTrigger: typeof import("gsap/ScrollTrigger").ScrollTrigger;
-};
-
-let gsapPromise: Promise<GsapModules> | null = null;
-
-function loadGsap(): Promise<GsapModules> {
-	if (!gsapPromise) {
-		gsapPromise = Promise.all([
-			import("gsap"),
-			import("gsap/ScrollTrigger"),
-		]).then(([gsapModule, scrollTriggerModule]) => {
-			const gsap = gsapModule.default;
-			const { ScrollTrigger } = scrollTriggerModule;
-			gsap.registerPlugin(ScrollTrigger);
-			return { gsap, ScrollTrigger };
-		});
-	}
-	return gsapPromise;
-}
+const POWER3_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+const POWER2_OUT = "cubic-bezier(0.25, 1, 0.5, 1)";
 
 function prefersReducedMotion() {
 	return (
@@ -46,6 +27,112 @@ function formatKilometers(value: number) {
 		.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
+function animateOdometer(
+	element: HTMLElement,
+	start: number,
+	target: number,
+	durationMs: number,
+) {
+	let frameId = 0;
+	let startTime: number | null = null;
+	const delta = target - start;
+
+	const tick = (now: number) => {
+		if (startTime === null) startTime = now;
+		const progress = Math.min(1, (now - startTime) / durationMs);
+		const eased = 1 - (1 - progress) * (1 - progress);
+		element.textContent = formatKilometers(start + delta * eased);
+		if (progress < 1) {
+			frameId = window.requestAnimationFrame(tick);
+		}
+	};
+
+	frameId = window.requestAnimationFrame(tick);
+	return () => window.cancelAnimationFrame(frameId);
+}
+
+function observeBatchReveal(
+	elements: HTMLElement[],
+	{
+		fromTransform,
+		duration,
+		stagger,
+		easing,
+	}: {
+		fromTransform: string;
+		duration: number;
+		stagger: number;
+		easing: string;
+	},
+) {
+	if (elements.length === 0) return () => {};
+
+	const animations: Animation[] = [];
+	const hidden = new Set(elements);
+
+	for (const el of elements) {
+		el.style.opacity = "0";
+		el.style.transform = fromTransform;
+	}
+
+	const reveal = (batch: HTMLElement[]) => {
+		batch.forEach((el, index) => {
+			if (!hidden.has(el)) return;
+			hidden.delete(el);
+			el.style.opacity = "";
+			el.style.transform = "";
+			if (typeof el.animate === "function") {
+				const anim = el.animate(
+					[
+						{ opacity: 0, transform: fromTransform },
+						{ opacity: 1, transform: "translate3d(0, 0, 0)" },
+					],
+					{
+						duration,
+						delay: index * stagger,
+						easing,
+						fill: "backwards",
+					},
+				);
+				animations.push(anim);
+			}
+		});
+	};
+
+	if (typeof IntersectionObserver === "undefined") {
+		reveal(elements);
+		return () => {
+			for (const anim of animations) anim.cancel();
+		};
+	}
+
+	const observer = new IntersectionObserver(
+		(entries) => {
+			const entering: HTMLElement[] = [];
+			for (const entry of entries) {
+				if (entry.isIntersecting) {
+					const target = entry.target as HTMLElement;
+					entering.push(target);
+					observer.unobserve(target);
+				}
+			}
+			if (entering.length > 0) reveal(entering);
+		},
+		{ rootMargin: "0px 0px -12% 0px", threshold: 0.01 },
+	);
+
+	for (const el of elements) observer.observe(el);
+
+	return () => {
+		observer.disconnect();
+		for (const anim of animations) anim.cancel();
+		for (const el of hidden) {
+			el.style.opacity = "";
+			el.style.transform = "";
+		}
+	};
+}
+
 export function useLandingMotion(
 	scopeRef: RefObject<HTMLElement | null>,
 	audience: LandingAudience,
@@ -55,96 +142,60 @@ export function useLandingMotion(
 		const root = scopeRef.current;
 		if (!root) return;
 
-		let cancelled = false;
-		let revertContext: (() => void) | undefined;
+		const cleanups: (() => void)[] = [];
 
 		const cancelSchedule = scheduleAfterPaint(() => {
-			void loadGsap().then(({ gsap, ScrollTrigger }) => {
-				if (cancelled || !scopeRef.current) return;
+			if (!scopeRef.current) return;
 
-				const ctx = gsap.context(() => {
-					const odometer = root.querySelector<HTMLElement>(
-						'[data-motion="odometer"]',
-					);
-					if (odometer) {
-						const target = Number(odometer.dataset.target ?? "0");
-						const start = Number(odometer.dataset.start ?? "0");
-						if (target > 0) {
-							const counter = { value: start };
-							gsap.to(counter, {
-								value: target,
-								duration: 1.05,
-								ease: "power2.out",
-								onUpdate: () => {
-									odometer.textContent = formatKilometers(counter.value);
-								},
-							});
-						}
-					}
+			const odometer = root.querySelector<HTMLElement>(
+				'[data-motion="odometer"]',
+			);
+			if (odometer) {
+				const target = Number(odometer.dataset.target ?? "0");
+				const start = Number(odometer.dataset.start ?? "0");
+				if (target > 0) {
+					cleanups.push(animateOdometer(odometer, start, target, 1050));
+				}
+			}
 
-					const viewportCutoff = window.innerHeight * 0.92;
-					const belowFold = (elements: NodeListOf<HTMLElement>) =>
-						Array.from(elements).filter(
-							(el) => el.getBoundingClientRect().top > viewportCutoff,
-						);
+			const viewportCutoff = window.innerHeight * 0.92;
+			const belowFold = (elements: NodeListOf<HTMLElement>) =>
+				Array.from(elements).filter(
+					(el) => el.getBoundingClientRect().top > viewportCutoff,
+				);
 
-					const revealTargets = belowFold(
-						root.querySelectorAll<HTMLElement>(
-							'[data-motion="section-head-item"], [data-motion="stagger-item"], [data-motion="rise"]',
-						),
-					);
-					if (revealTargets.length > 0) {
-						gsap.set(revealTargets, { autoAlpha: 0, y: 18 });
-						ScrollTrigger.batch(revealTargets, {
-							start: "top 88%",
-							once: true,
-							onEnter: (batch) => {
-								gsap.to(batch, {
-									autoAlpha: 1,
-									y: 0,
-									duration: 0.55,
-									stagger: 0.06,
-									ease: "power3.out",
-									overwrite: true,
-									clearProps: "transform,opacity,visibility",
-								});
-							},
-						});
-					}
+			const revealTargets = belowFold(
+				root.querySelectorAll<HTMLElement>(
+					'[data-motion="section-head-item"], [data-motion="stagger-item"], [data-motion="rise"]',
+				),
+			);
+			cleanups.push(
+				observeBatchReveal(revealTargets, {
+					fromTransform: "translate3d(0, 18px, 0)",
+					duration: 550,
+					stagger: 60,
+					easing: POWER3_OUT,
+				}),
+			);
 
-					const tableRows = belowFold(
-						root.querySelectorAll<HTMLElement>(
-							'[data-motion="table-rows"] tbody tr',
-						),
-					);
-					if (tableRows.length > 0) {
-						gsap.set(tableRows, { autoAlpha: 0, x: -12 });
-						ScrollTrigger.batch(tableRows, {
-							start: "top 88%",
-							once: true,
-							onEnter: (batch) => {
-								gsap.to(batch, {
-									autoAlpha: 1,
-									x: 0,
-									duration: 0.42,
-									stagger: 0.04,
-									ease: "power2.out",
-									overwrite: true,
-									clearProps: "transform,opacity,visibility",
-								});
-							},
-						});
-					}
-				}, root);
-
-				revertContext = () => ctx.revert();
-			});
+			const tableRows = belowFold(
+				root.querySelectorAll<HTMLElement>(
+					'[data-motion="table-rows"] tbody tr',
+				),
+			);
+			cleanups.push(
+				observeBatchReveal(tableRows, {
+					fromTransform: "translate3d(-12px, 0, 0)",
+					duration: 420,
+					stagger: 40,
+					easing: POWER2_OUT,
+				}),
+			);
 		});
 
 		return () => {
-			cancelled = true;
 			cancelSchedule();
-			revertContext?.();
+			for (const cleanup of cleanups) cleanup();
 		};
 	}, [scopeRef, audience]);
 }
@@ -165,53 +216,50 @@ export function usePreviewSwapMotion(
 		const container = containerRef.current;
 		if (!container) return;
 
-		let cancelled = false;
-		let revertContext: (() => void) | undefined;
+		const animations: Animation[] = [];
 
-		void loadGsap().then(({ gsap }) => {
-			if (cancelled || !containerRef.current) return;
-
-			const ctx = gsap.context(() => {
-				const swapItems = container.querySelectorAll(
-					'[data-motion="swap-item"]',
-				);
-				if (swapItems.length > 0) {
-					gsap.fromTo(
-						swapItems,
-						{ autoAlpha: 0, y: 6 },
-						{
-							autoAlpha: 1,
-							y: 0,
-							duration: 0.32,
-							stagger: 0.03,
-							ease: "power2.out",
-							clearProps: "transform,opacity,visibility",
-						},
-					);
-				}
-
-				const badge = container.querySelector('[data-motion="swap-badge"]');
-				if (badge) {
-					gsap.fromTo(
-						badge,
-						{ scale: 0.94, autoAlpha: 0.7 },
-						{
-							scale: 1,
-							autoAlpha: 1,
-							duration: 0.26,
-							ease: "power2.out",
-							clearProps: "transform,opacity,visibility",
-						},
-					);
-				}
-			}, container);
-
-			revertContext = () => ctx.revert();
+		const swapItems = container.querySelectorAll<HTMLElement>(
+			'[data-motion="swap-item"]',
+		);
+		swapItems.forEach((el, index) => {
+			if (typeof el.animate !== "function") return;
+			animations.push(
+				el.animate(
+					[
+						{ opacity: 0, transform: "translate3d(0, 6px, 0)" },
+						{ opacity: 1, transform: "translate3d(0, 0, 0)" },
+					],
+					{
+						duration: 320,
+						delay: index * 30,
+						easing: POWER2_OUT,
+						fill: "backwards",
+					},
+				),
+			);
 		});
 
+		const badge = container.querySelector<HTMLElement>(
+			'[data-motion="swap-badge"]',
+		);
+		if (badge && typeof badge.animate === "function") {
+			animations.push(
+				badge.animate(
+					[
+						{ opacity: 0.7, transform: "scale(0.94)" },
+						{ opacity: 1, transform: "scale(1)" },
+					],
+					{
+						duration: 260,
+						easing: POWER2_OUT,
+						fill: "backwards",
+					},
+				),
+			);
+		}
+
 		return () => {
-			cancelled = true;
-			revertContext?.();
+			for (const anim of animations) anim.cancel();
 		};
 	}, [containerRef, triggerKey]);
 }

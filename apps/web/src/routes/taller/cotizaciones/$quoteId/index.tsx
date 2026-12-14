@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { AIQuoteMessage } from "@/components/kilora/ai-quote-message";
 import { counterQuoteFormValues } from "@/components/kilora/counter-quote";
 import { CounterQuoteForm } from "@/components/kilora/counter-quote-form";
+import { ConfirmDialog } from "@/components/kilora/form-dialog";
 import { FormError } from "@/components/kilora/form-fields";
 import {
 	QuoteOutcomeBadge,
@@ -32,14 +33,6 @@ import {
 } from "@/components/kilora/workshop-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -386,37 +379,25 @@ function ConvertQuoteDialog({
 	onConfirm: () => Promise<void>;
 }) {
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Convertir en orden</DialogTitle>
-					<DialogDescription>
-						Se abre una orden en {quote.branch_name} con el motivo «Cotización{" "}
-						{quoteCode(quote.number)}».
-						{quote.vehicle_id
-							? " Usa el vehículo vinculado."
-							: " Se registra un vehículo provisional con estos datos."}
-					</DialogDescription>
-				</DialogHeader>
-				<DialogFooter>
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => onOpenChange(false)}
-					>
-						Cancelar
-					</Button>
-					<Button
-						type="button"
-						loading={pending}
-						disabled={pending}
-						onClick={onConfirm}
-					>
-						Convertir en orden
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+		<ConfirmDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title="Convertir en orden"
+			description={
+				<>
+					Se abre una orden en {quote.branch_name} con el motivo «Cotización{" "}
+					{quoteCode(quote.number)}».
+					{quote.vehicle_id
+						? " Usa el vehículo vinculado."
+						: " Se registra un vehículo provisional con estos datos."}
+				</>
+			}
+			confirmLabel="Convertir en orden"
+			pending={pending}
+			onConfirm={() => {
+				void onConfirm();
+			}}
+		/>
 	);
 }
 

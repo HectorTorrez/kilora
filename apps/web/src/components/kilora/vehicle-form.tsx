@@ -17,6 +17,7 @@ import {
 	toCustomerChoice,
 } from "./customer-picker-schema";
 import {
+	CancelButton,
 	FormActions,
 	RequiredLegend,
 	RootError,
@@ -47,11 +48,12 @@ const bodyTypeOptions = Object.entries(bodyTypeLabels).map(
 export function VehicleForm({
 	workshopID,
 	customer,
+	onCancel,
 	onCreated,
 }: {
 	workshopID: string;
-	/** Cliente fijo: el vehículo se registra a su nombre sin poder cambiarlo. */
 	customer?: CustomerRef;
+	onCancel?: () => void;
 	onCreated: (vehicle: {
 		id: string;
 		plate: string | null;
@@ -140,6 +142,7 @@ export function VehicleForm({
 				/>
 				<RootError className="sm:col-span-2" />
 				<FormActions>
+					{onCancel && <CancelButton onClick={onCancel} />}
 					<SubmitButton pending={create.isPending}>
 						Registrar vehículo
 					</SubmitButton>

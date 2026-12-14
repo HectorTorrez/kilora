@@ -1,8 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import {
-	ArrowLeft,
 	Bell,
 	Monitor,
 	Moon,
@@ -18,13 +17,18 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
+	CancelButton,
+	FormActions,
 	PasswordField,
-	PhoneField,
+	RequiredLegend,
 	RootError,
 	SubmitButton,
 	TextField,
 } from "@/components/kilora/form-fields";
-import { optionalPhone, personName } from "@/components/kilora/form-schemas";
+import { personName } from "@/components/kilora/form-schemas";
+import { PhoneField } from "@/components/kilora/phone-field";
+import { optionalPhone } from "@/components/kilora/phone-schema";
+import { BackLink, PageHeader } from "@/components/kilora/workshop-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,24 +112,11 @@ function AccountPage() {
 		});
 	return (
 		<main className="mx-auto max-w-5xl space-y-6 px-4 py-5 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:py-8 md:pb-12 lg:px-8">
-			<div className="space-y-3">
-				<Link
-					to="/mis-vehiculos"
-					className="inline-flex items-center gap-1.5 text-sm font-medium text-seal hover:underline"
-				>
-					<ArrowLeft className="size-4" aria-hidden />
-					Mis vehículos
-				</Link>
-				<div>
-					<h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-						Mi cuenta
-					</h1>
-					<p className="mt-1.5 text-sm text-ink-3">
-						Administrá tus datos personales, notificaciones, apariencia y
-						seguridad.
-					</p>
-				</div>
-			</div>
+			<PageHeader
+				back={<BackLink to="/mis-vehiculos">Mis vehículos</BackLink>}
+				title="Mi cuenta"
+				description="Administrá tus datos personales, notificaciones, apariencia y seguridad."
+			/>
 			{demo && (
 				<p className="rounded-lg border bg-secondary p-4 text-sm">
 					Las cuentas demo permiten consultar esta página, pero no modificar sus
@@ -328,6 +319,7 @@ function ProfileForm({
 }) {
 	const update = useUpdateProfile();
 	const form = useForm({
+		mode: "onChange",
 		resolver: zodResolver(profileSchema),
 		defaultValues: { full_name: user.full_name, phone: user.phone ?? "" },
 	});
@@ -354,6 +346,7 @@ function ProfileForm({
 					disabled={disabled || update.isPending}
 					className="grid gap-5"
 				>
+					<RequiredLegend />
 					<TextField
 						name="full_name"
 						label="Nombre completo"
@@ -363,14 +356,14 @@ function ProfileForm({
 					/>
 					<PhoneField name="phone" label="Teléfono" optional />
 					<RootError />
-					<div className="flex justify-end">
+					<FormActions>
 						<SubmitButton
 							pending={update.isPending}
 							disabled={!form.formState.isDirty}
 						>
 							Guardar cambios
 						</SubmitButton>
-					</div>
+					</FormActions>
 				</fieldset>
 			</form>
 		</Form>
@@ -404,6 +397,7 @@ function CredentialsForm({
 			});
 	});
 	const form = useForm({
+		mode: "onChange",
 		resolver: zodResolver(schema),
 		defaultValues: { current_password: "", password: "", confirmation: "" },
 	});
@@ -439,6 +433,7 @@ function CredentialsForm({
 					disabled={disabled || mutation.isPending}
 					className="grid gap-5"
 				>
+					<RequiredLegend />
 					<PasswordField
 						name="current_password"
 						label="Contraseña actual"
@@ -462,12 +457,8 @@ function CredentialsForm({
 						</>
 					)}
 					<RootError />
-					<div className="flex flex-wrap justify-end gap-3">
-						{onCancel && (
-							<Button type="button" variant="outline" onClick={onCancel}>
-								Cancelar
-							</Button>
-						)}
+					<FormActions>
+						{onCancel && <CancelButton onClick={onCancel} />}
 						<SubmitButton
 							pending={mutation.isPending}
 							variant={deleting ? "destructive" : "default"}
@@ -476,7 +467,7 @@ function CredentialsForm({
 								? "Eliminar cuenta permanentemente"
 								: "Cambiar contraseña"}
 						</SubmitButton>
-					</div>
+					</FormActions>
 				</fieldset>
 			</form>
 		</Form>

@@ -11,6 +11,7 @@ import { FormDialog } from "@/components/kilora/form-dialog";
 import {
 	FormError,
 	NumberField,
+	RequiredLegend,
 	RootError,
 	SelectField,
 	TextareaField,
@@ -498,6 +499,7 @@ function NewOrderPage() {
 
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 				<div className="min-w-0 space-y-6">
+					<RequiredLegend />
 					<VehiclePickerCard
 						chosen={chosen}
 						search={search}
@@ -561,6 +563,7 @@ function NewOrderPage() {
 				>
 					<VehicleForm
 						workshopID={workshopID}
+						onCancel={() => setCreating(false)}
 						onCreated={(created) => {
 							setVehicle(created.id);
 							setPicked(undefined);

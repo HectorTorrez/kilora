@@ -9,9 +9,10 @@ import {
 } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { DateField } from "@/components/kilora/date-field";
 import {
-	DateField,
 	NumberField,
+	RequiredLegend,
 	RootError,
 	SubmitButton,
 	TextField,
@@ -261,6 +262,7 @@ function ServiceDetailsFields({
 			className="min-w-0 w-full space-y-4 rounded-xl border bg-card p-4 sm:border-0 sm:bg-transparent sm:p-0"
 		>
 			<legend className="sr-only">Datos del servicio</legend>
+			<RequiredLegend />
 
 			<div className="space-y-2.5">
 				<TextField

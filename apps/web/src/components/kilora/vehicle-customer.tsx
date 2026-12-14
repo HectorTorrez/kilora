@@ -22,7 +22,12 @@ import {
 	toCustomerChoice,
 } from "./customer-picker-schema";
 import { FormDialog } from "./form-dialog";
-import { FormActions, RootError, SubmitButton } from "./form-fields";
+import {
+	CancelButton,
+	FormActions,
+	RootError,
+	SubmitButton,
+} from "./form-fields";
 import { DetailList, SectionCard } from "./workshop-ui";
 
 const schema = z.object({ customer: customerPickerSchema });
@@ -149,6 +154,7 @@ function ChangeCustomerForm({
 				<CustomerPicker workshopID={workshopID} autoFocus />
 				<RootError />
 				<FormActions>
+					<CancelButton onClick={onDone} />
 					<SubmitButton pending={save.isPending}>Guardar</SubmitButton>
 				</FormActions>
 			</form>

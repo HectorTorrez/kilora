@@ -12,14 +12,16 @@ import { useWorkshopMutation } from "@/features/taller/mutation";
 import { applyFormError } from "@/lib/form-errors";
 import { queryKeys } from "@/lib/query-keys";
 import {
+	CancelButton,
 	FormActions,
-	PhoneField,
 	RequiredLegend,
 	RootError,
 	SubmitButton,
 	TextField,
 } from "./form-fields";
-import { emailField, optionalPhone, personName } from "./form-schemas";
+import { emailField, personName } from "./form-schemas";
+import { PhoneField } from "./phone-field";
+import { optionalPhone } from "./phone-schema";
 
 const schema = z.object({
 	full_name: personName,
@@ -27,14 +29,15 @@ const schema = z.object({
 	email: z.union([z.literal(""), emailField]),
 });
 
-/** Alta o edición de un cliente del taller. */
 export function CustomerForm({
 	workshopID,
 	customer,
+	onCancel,
 	onSaved,
 }: {
 	workshopID: string;
 	customer?: Pick<Customer, "id" | "full_name" | "phone" | "email">;
+	onCancel?: () => void;
 	onSaved: (customer: Customer) => void;
 }) {
 	const save = useWorkshopMutation(
@@ -98,6 +101,7 @@ export function CustomerForm({
 				/>
 				<RootError className="sm:col-span-2" />
 				<FormActions>
+					{onCancel && <CancelButton onClick={onCancel} />}
 					<SubmitButton pending={save.isPending}>
 						{customer ? "Guardar cambios" : "Registrar cliente"}
 					</SubmitButton>

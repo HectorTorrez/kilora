@@ -20,9 +20,10 @@ import { day, km, number } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { dueText, type Urgency, urgency } from "@/lib/recommendations";
 import { cn } from "@/lib/utils";
+import { DateField } from "./date-field";
 import { FormDialog } from "./form-dialog";
 import {
-	DateField,
+	CancelButton,
 	FormActions,
 	NumberField,
 	RequiredLegend,
@@ -179,14 +180,7 @@ function RecommendationForm({
 				/>
 				<RootError />
 				<FormActions>
-					<Button
-						type="button"
-						variant="outline"
-						className="w-full sm:w-auto"
-						onClick={onDone}
-					>
-						Cancelar
-					</Button>
+					<CancelButton onClick={onDone} />
 					<SubmitButton pending={create.isPending}>
 						Guardar recomendación
 					</SubmitButton>

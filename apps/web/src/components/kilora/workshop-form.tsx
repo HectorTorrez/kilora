@@ -4,22 +4,17 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { adminActions } from "@/features/taller/team";
 import { applyFormError } from "@/lib/form-errors";
 import { queryKeys } from "@/lib/query-keys";
+import { FormDialog } from "./form-dialog";
 import {
+	CancelButton,
 	FormActions,
 	NitField,
+	RequiredLegend,
 	RootError,
 	SubmitButton,
 	TextField,
@@ -46,24 +41,18 @@ export function EditWorkshopDialog({
 	onOpenChange: (open: boolean) => void;
 }) {
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Editar datos del taller</DialogTitle>
-					<DialogDescription>
-						Así aparece tu taller en órdenes, cotizaciones y en el historial de
-						los vehículos.
-					</DialogDescription>
-				</DialogHeader>
-				{open && (
-					<WorkshopForm
-						workshopID={workshopID}
-						workshop={workshop}
-						onDone={() => onOpenChange(false)}
-					/>
-				)}
-			</DialogContent>
-		</Dialog>
+		<FormDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title="Editar datos del taller"
+			description="Así aparece tu taller en órdenes, cotizaciones y en el historial de los vehículos."
+		>
+			<WorkshopForm
+				workshopID={workshopID}
+				workshop={workshop}
+				onDone={() => onOpenChange(false)}
+			/>
+		</FormDialog>
 	);
 }
 
@@ -110,7 +99,8 @@ function WorkshopForm({
 
 	return (
 		<Form {...form}>
-			<form onSubmit={submit} className="grid gap-4" noValidate>
+			<form onSubmit={submit} className="grid gap-5" noValidate>
+				<RequiredLegend />
 				<TextField
 					name="name"
 					label="Nombre comercial"
@@ -129,9 +119,7 @@ function WorkshopForm({
 				)}
 				<RootError />
 				<FormActions>
-					<Button type="button" variant="outline" onClick={onDone}>
-						Cancelar
-					</Button>
+					<CancelButton onClick={onDone} />
 					<SubmitButton pending={update.isPending}>
 						Guardar cambios
 					</SubmitButton>

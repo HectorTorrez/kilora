@@ -6,14 +6,6 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { orderActions } from "@/features/taller/orders";
@@ -22,6 +14,7 @@ import { date, money, number, plural } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
 import { queryKeys } from "@/lib/query-keys";
 import { AIQuoteMessage, type Shared } from "./ai-quote-message";
+import { ConfirmDialog } from "./form-dialog";
 import {
 	blankQuoteItem,
 	quoteItemPayload,
@@ -344,33 +337,15 @@ function TransferItemsDialog({
 	onConfirm: () => void;
 }) {
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>¿Pasar ítems de la cotización a trabajos?</DialogTitle>
-					<DialogDescription>
-						{formatTransferDescription(plan)}
-					</DialogDescription>
-				</DialogHeader>
-				<DialogFooter>
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => onOpenChange(false)}
-					>
-						Cancelar
-					</Button>
-					<Button
-						type="button"
-						loading={pending}
-						disabled={pending}
-						onClick={onConfirm}
-					>
-						Pasar ítems
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+		<ConfirmDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			title="¿Pasar ítems de la cotización a trabajos?"
+			description={formatTransferDescription(plan)}
+			confirmLabel="Pasar ítems"
+			pending={pending}
+			onConfirm={onConfirm}
+		/>
 	);
 }
 

@@ -20,13 +20,14 @@ import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { type CounterQuoteValues, counterQuoteSchema } from "./counter-quote";
 import {
 	NumberField,
-	PhoneField,
+	RequiredLegend,
 	RootError,
 	SelectField,
 	SubmitButton,
 	TextareaField,
 	TextField,
 } from "./form-fields";
+import { PhoneField } from "./phone-field";
 import { quoteItemPayload } from "./quote-items";
 import { QuoteItemsFields } from "./quote-items-fields";
 import {
@@ -34,7 +35,7 @@ import {
 	VehicleModelField,
 	VehicleYearField,
 } from "./vehicle-fields";
-import { DetailList, SectionCard, StepTitle } from "./workshop-ui";
+import { DetailList, Plate, SectionCard, StepTitle } from "./workshop-ui";
 
 type Schemas = components["schemas"];
 
@@ -102,7 +103,7 @@ function CustomerSection({
 			}
 		>
 			{linkedCustomer ? (
-				<div className="flex items-center gap-3 rounded-lg border border-seal bg-seal-soft px-3 py-2 text-sm">
+				<div className="flex items-center gap-3 rounded-md border border-seal/30 bg-seal-soft/50 p-3 text-sm">
 					<UserRound className="size-4 shrink-0 text-seal" />
 					<p className="min-w-0 flex-1">
 						<span className="block truncate font-semibold">{customer}</span>
@@ -112,11 +113,11 @@ function CustomerSection({
 					</p>
 					<Button
 						type="button"
-						variant="outline"
+						variant="ghost"
 						size="sm"
 						onClick={onUnlinkCustomer}
 					>
-						Quitar vínculo
+						Cambiar
 					</Button>
 				</div>
 			) : (
@@ -195,21 +196,23 @@ function VehicleSearchResults({
 		);
 	}
 	return (
-		<ul aria-label="Vehículos del taller" className="grid gap-2">
+		<ul aria-label="Vehículos del taller" className="grid gap-2 sm:grid-cols-2">
 			{matches.map((vehicle) => (
 				<li key={vehicle.id}>
 					<button
 						type="button"
-						className="w-full rounded-lg border bg-background px-4 py-3 text-left hover:border-seal hover:bg-seal-soft"
+						className="pressable flex w-full items-center gap-3 rounded-md border bg-background/50 p-2.5 text-left hover:border-seal/40 hover:bg-seal-soft/40"
 						onClick={() => onPick(vehicle)}
 					>
-						<span className="font-mono text-sm">
-							{vehicle.plate || "Sin placa"}
-						</span>
-						<span className="text-ink-3">
-							{" "}
-							· {vehicle.make} {vehicle.model}
-							{vehicle.year ? ` ${vehicle.year}` : ""}
+						<Plate value={vehicle.plate} />
+						<span className="min-w-0 flex-1">
+							<span className="block truncate text-[13px] font-medium">
+								{vehicle.make} {vehicle.model}
+								{vehicle.year ? ` ${vehicle.year}` : ""}
+							</span>
+							<span className="block truncate text-xs text-ink-3">
+								{vehicle.customer?.full_name || "Sin cliente"}
+							</span>
 						</span>
 					</button>
 				</li>
@@ -278,15 +281,15 @@ function VehicleSection({
 						}}
 					/>
 					{linked ? (
-						<div className="flex items-center justify-between gap-3 rounded-lg border border-seal bg-seal-soft px-3 py-2 text-sm">
-							<p>Vinculado a un vehículo del taller</p>
+						<div className="flex items-center justify-between gap-3 rounded-md border border-seal/30 bg-seal-soft/50 p-3 text-sm">
+							<p className="font-medium">Vinculado a un vehículo del taller</p>
 							<Button
 								type="button"
-								variant="outline"
+								variant="ghost"
 								size="sm"
 								onClick={onUnlinkVehicle}
 							>
-								Quitar vínculo
+								Cambiar
 							</Button>
 						</div>
 					) : null}
@@ -571,6 +574,7 @@ export function CounterQuoteForm({
 				noValidate
 			>
 				<div className="min-w-0 space-y-6">
+					<RequiredLegend />
 					<CustomerSection
 						workshopID={workshopID}
 						customer={customer}

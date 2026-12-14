@@ -31,7 +31,12 @@ import { queryKeys } from "@/lib/query-keys";
 import { useDialogSession } from "@/lib/use-dialog-session";
 import { cn } from "@/lib/utils";
 import { FormDialog } from "./form-dialog";
-import { FormActions, NumberField, SubmitButton } from "./form-fields";
+import {
+	CancelButton,
+	FormActions,
+	NumberField,
+	SubmitButton,
+} from "./form-fields";
 
 type Item = components["schemas"]["OwnerMaintenanceItem"];
 const statuses: Record<Item["status"], string> = {
@@ -539,10 +544,10 @@ function IntervalDialog({
 			description="Usá el intervalo del manual o el indicado por tu taller. Se aplica solo a este vehículo. Dejá vacío o en cero el límite que no uses; si indicás ambos, se usa el que ocurra primero."
 			className="sm:max-w-md"
 		>
-			<div className="grid gap-4">
+			<div className="grid gap-5">
 				<Form {...form}>
 					<form
-						className="space-y-4"
+						className="grid gap-5"
 						onSubmit={form.handleSubmit((values) =>
 							save.mutate(
 								{ km: Number(values.km), months: Number(values.months) },
@@ -570,14 +575,7 @@ function IntervalDialog({
 							step={1}
 						/>
 						<FormActions>
-							<Button
-								type="button"
-								variant="outline"
-								onClick={onClose}
-								disabled={pending}
-							>
-								Cancelar
-							</Button>
+							<CancelButton onClick={onClose} disabled={pending} />
 							<SubmitButton pending={pending}>Guardar intervalo</SubmitButton>
 						</FormActions>
 					</form>

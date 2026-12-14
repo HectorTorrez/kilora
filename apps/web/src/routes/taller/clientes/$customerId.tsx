@@ -241,6 +241,7 @@ function CustomerPage() {
 				<CustomerForm
 					workshopID={workshopID}
 					customer={c}
+					onCancel={() => setEditing(false)}
 					onSaved={() => setEditing(false)}
 				/>
 			</FormDialog>
@@ -257,6 +258,7 @@ function CustomerPage() {
 				<VehicleForm
 					workshopID={workshopID}
 					customer={c}
+					onCancel={() => setAdding(false)}
 					onCreated={(created) => {
 						setAdding(false);
 						void navigate({

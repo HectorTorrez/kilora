@@ -18,7 +18,8 @@ import {
 import { phone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CustomerPickerValues } from "./customer-picker-schema";
-import { PhoneField, TextField } from "./form-fields";
+import { TextField } from "./form-fields";
+import { PhoneField } from "./phone-field";
 
 function useDebounced<T>(value: T, ms = 200) {
 	const [debounced, setDebounced] = useState(value);

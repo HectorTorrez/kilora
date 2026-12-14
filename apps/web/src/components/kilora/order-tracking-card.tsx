@@ -24,6 +24,7 @@ import {
 } from "@/lib/order-tracking";
 import { FormDialog } from "./form-dialog";
 import {
+	CancelButton,
 	FormActions,
 	RootError,
 	SubmitButton,
@@ -290,7 +291,7 @@ function TrackingEditor({
 	return (
 		<Form {...form}>
 			<form
-				className="space-y-4"
+				className="grid gap-5"
 				noValidate
 				onSubmit={form.handleSubmit(async (values) => {
 					try {
@@ -311,7 +312,7 @@ function TrackingEditor({
 					}
 				})}
 			>
-				<fieldset disabled={update.isPending} className="space-y-4">
+				<fieldset disabled={update.isPending} className="grid gap-5">
 					<TextareaField
 						name="message"
 						label="Mensaje que verá el cliente"
@@ -334,9 +335,7 @@ function TrackingEditor({
 					</p>
 					<RootError />
 					<FormActions>
-						<Button type="button" variant="outline" onClick={onClose}>
-							Cancelar
-						</Button>
+						<CancelButton onClick={onClose} />
 						<SubmitButton pending={update.isPending}>
 							Guardar actualización
 						</SubmitButton>

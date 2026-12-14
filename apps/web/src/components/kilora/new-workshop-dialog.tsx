@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
+	CancelButton,
 	FormActions,
 	NitField,
 	RequiredLegend,
@@ -17,7 +18,6 @@ import {
 	requiredText,
 	workshopName,
 } from "@/components/kilora/form-schemas";
-import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useCreateWorkshop } from "@/lib/auth";
 import { applyFormError } from "@/lib/form-errors";
@@ -108,14 +108,7 @@ function NewWorkshopForm({
 				</div>
 				<RootError />
 				<FormActions>
-					<Button
-						type="button"
-						variant="outline"
-						className="w-full sm:w-auto"
-						onClick={onCancel}
-					>
-						Cancelar
-					</Button>
+					<CancelButton onClick={onCancel} />
 					<SubmitButton pending={create.isPending} pendingLabel="Registrando…">
 						Registrar taller
 					</SubmitButton>

@@ -4,7 +4,6 @@ import { Lock } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { orderActions } from "@/features/taller/orders";
@@ -13,6 +12,7 @@ import { isPartKey, partCatalog } from "@/lib/part-catalog";
 import { queryKeys } from "@/lib/query-keys";
 import { FormDialog } from "./form-dialog";
 import {
+	CancelButton,
 	FormActions,
 	NumberField,
 	RequiredLegend,
@@ -31,19 +31,6 @@ import {
 import { PartField, PartPreview } from "./part-picker";
 
 type S = components["schemas"];
-
-function Cancel({ onClick }: { onClick: () => void }) {
-	return (
-		<Button
-			type="button"
-			variant="outline"
-			className="w-full sm:w-auto"
-			onClick={onClick}
-		>
-			Cancelar
-		</Button>
-	);
-}
 
 const jobSchema = z.object({
 	description: requiredText("Ingresá el trabajo realizado").max(
@@ -153,7 +140,7 @@ function JobForm({
 				<PartPreview name="part" />
 				<RootError />
 				<FormActions>
-					<Cancel onClick={onDone} />
+					<CancelButton onClick={onDone} />
 					<SubmitButton pending={job.isPending}>Agregar trabajo</SubmitButton>
 				</FormActions>
 			</form>
@@ -283,7 +270,7 @@ function PartForm({
 				</div>
 				<RootError />
 				<FormActions>
-					<Cancel onClick={onDone} />
+					<CancelButton onClick={onDone} />
 					<SubmitButton pending={part.isPending}>Agregar pieza</SubmitButton>
 				</FormActions>
 			</form>
@@ -404,7 +391,7 @@ function EditOrderForm({
 				/>
 				<RootError />
 				<FormActions>
-					<Cancel onClick={onDone} />
+					<CancelButton onClick={onDone} />
 					<SubmitButton pending={edit.isPending}>Guardar cambios</SubmitButton>
 				</FormActions>
 			</form>
@@ -486,6 +473,7 @@ function CancelOrderForm({
 	return (
 		<Form {...form}>
 			<form onSubmit={submit} className="grid gap-5" noValidate>
+				<RequiredLegend />
 				<TextareaField
 					name="reason"
 					label="Motivo de la cancelación"
@@ -495,14 +483,7 @@ function CancelOrderForm({
 				/>
 				<RootError />
 				<FormActions>
-					<Button
-						type="button"
-						variant="outline"
-						className="w-full sm:w-auto"
-						onClick={onDone}
-					>
-						Volver
-					</Button>
+					<CancelButton onClick={onDone}>Volver</CancelButton>
 					<SubmitButton
 						pending={status.isPending}
 						pendingLabel="Cancelando…"

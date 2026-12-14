@@ -316,6 +316,7 @@ function CustomersPage() {
 			>
 				<CustomerForm
 					workshopID={workshopID}
+					onCancel={() => setOpen(false)}
 					onSaved={(created) => {
 						setOpen(false);
 						void openCustomer(created.id);

@@ -32,7 +32,14 @@ import { applyFormError } from "@/lib/form-errors";
 import { money } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
 import { FormDialog } from "./form-dialog";
-import { FormActions, RootError, SubmitButton, TextField } from "./form-fields";
+import {
+	CancelButton,
+	FormActions,
+	RequiredLegend,
+	RootError,
+	SubmitButton,
+	TextField,
+} from "./form-fields";
 import { requiredText } from "./form-schemas";
 import {
 	type QuoteItemValues,
@@ -220,13 +227,15 @@ function SaveTemplateForm({
 					})(event);
 				}}
 			>
-				<fieldset disabled={create.isPending} className="space-y-4">
+				<fieldset disabled={create.isPending} className="grid gap-5">
+					<RequiredLegend />
 					<TextField
 						name="name"
 						label="Nombre"
 						placeholder="Ej. Servicio de 5,000 km"
 						maxLength={100}
 						autoFocus
+						required
 					/>
 					<p className="text-xs text-ink-3">
 						{items.length} {items.length === 1 ? "ítem" : "ítems"} ·{" "}
@@ -242,9 +251,7 @@ function SaveTemplateForm({
 					</p>
 					<RootError />
 					<FormActions>
-						<Button type="button" variant="outline" onClick={onClose}>
-							Cancelar
-						</Button>
+						<CancelButton onClick={onClose} />
 						<SubmitButton pending={create.isPending}>
 							Guardar plantilla
 						</SubmitButton>

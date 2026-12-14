@@ -6,16 +6,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import { ownerActions } from "@/lib/owner";
 import { queryKeys } from "@/lib/query-keys";
+import { ConfirmDialog } from "./form-dialog";
 
 type Removal = components["schemas"]["OwnerVehicleRemoval"];
 
@@ -105,40 +98,23 @@ export function OwnerVehicleRemoval({
 					{text.action}
 				</Button>
 			</Card>
-			<Dialog
+			<ConfirmDialog
 				open={open}
-				onOpenChange={(next) => !remove.isPending && setOpen(next)}
+				onOpenChange={setOpen}
+				title={text.title}
+				description={name}
+				confirmLabel={text.action}
+				loadingLabel="Procesando…"
+				variant="destructive"
+				pending={remove.isPending}
+				onConfirm={() => remove.mutate()}
 			>
-				<DialogContent className="sm:max-w-md">
-					<DialogHeader>
-						<DialogTitle>{text.title}</DialogTitle>
-						<DialogDescription>{name}</DialogDescription>
-					</DialogHeader>
-					<ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-2">
-						{text.consequences.map((item) => (
-							<li key={item}>{item}</li>
-						))}
-					</ul>
-					<DialogFooter>
-						<Button
-							type="button"
-							variant="outline"
-							disabled={remove.isPending}
-							onClick={() => setOpen(false)}
-						>
-							Cancelar
-						</Button>
-						<Button
-							type="button"
-							variant="destructive"
-							disabled={remove.isPending}
-							onClick={() => remove.mutate()}
-						>
-							{remove.isPending ? "Procesando…" : text.action}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+				<ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-2">
+					{text.consequences.map((item) => (
+						<li key={item}>{item}</li>
+					))}
+				</ul>
+			</ConfirmDialog>
 		</>
 	);
 }

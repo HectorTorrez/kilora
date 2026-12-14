@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { day, money, shortDate } from "@/lib/format";
 import type { SavedServiceDraft } from "@/lib/service-drafts";
 import { FormDialog } from "./form-dialog";
-import { FormActions } from "./form-fields";
+import { CancelButton, FormActions } from "./form-fields";
 
 type Duplicate = components["schemas"]["DuplicateService"];
 export function ServiceDraftNotice({
@@ -153,16 +153,12 @@ export function DuplicateServiceDialog({
 				Si se trata de otro servicio, podés guardarlo de todos modos.
 			</p>
 			<FormActions>
-				<Button
-					type="button"
-					variant="outline"
-					disabled={pending}
-					onClick={onCancel}
-				>
+				<CancelButton disabled={pending} onClick={onCancel}>
 					Volver y revisar
-				</Button>
+				</CancelButton>
 				<Button
 					type="button"
+					className="w-full sm:w-auto"
 					loading={pending}
 					loadingLabel="Guardando…"
 					onClick={onConfirm}

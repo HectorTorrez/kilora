@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
+	CancelButton,
 	FormActions,
 	RequiredLegend,
 	RootError,
@@ -21,8 +22,6 @@ import {
 	VehicleModelField,
 	VehicleYearField,
 } from "@/components/kilora/vehicle-fields";
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { bodyTypeLabels } from "@/lib/domain";
 import { applyFormError } from "@/lib/form-errors";
@@ -113,7 +112,6 @@ export function OwnerVehicleDialog({
 			onOpenChange={onOpenChange}
 			title={title}
 			description={description}
-			titleClassName="font-display text-xl"
 			className="max-h-[min(40rem,calc(100dvh-2rem))] sm:max-w-xl"
 		>
 			<Form {...form}>
@@ -142,19 +140,10 @@ export function OwnerVehicleDialog({
 						className="sm:col-span-2"
 					/>
 					<RootError />
-					<DialogFooter className="sm:col-span-2">
-						<FormActions className="w-full">
-							<Button
-								type="button"
-								variant="outline"
-								className="w-full sm:w-auto"
-								onClick={() => onOpenChange(false)}
-							>
-								Cancelar
-							</Button>
-							<SubmitButton pending={pending}>{submitLabel}</SubmitButton>
-						</FormActions>
-					</DialogFooter>
+					<FormActions>
+						<CancelButton onClick={() => onOpenChange(false)} />
+						<SubmitButton pending={pending}>{submitLabel}</SubmitButton>
+					</FormActions>
 				</form>
 			</Form>
 		</FormDialog>

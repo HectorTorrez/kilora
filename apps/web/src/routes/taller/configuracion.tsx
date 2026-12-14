@@ -17,9 +17,11 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { FormDialog } from "@/components/kilora/form-dialog";
+import { ConfirmDialog, FormDialog } from "@/components/kilora/form-dialog";
 import {
+	CancelButton,
 	FormActions,
+	RequiredLegend,
 	RootError,
 	SelectField,
 	SubmitButton,
@@ -36,14 +38,6 @@ import {
 } from "@/components/kilora/workshop-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkshopMutation } from "@/features/taller/mutation";
@@ -476,45 +470,27 @@ function TeamCard({
 				/>
 			</FormDialog>
 
-			<Dialog
+			<ConfirmDialog
 				open={!!removing}
 				onOpenChange={(v) => {
 					if (!v) setRemoving(null);
 				}}
-			>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle className="wrap-anywhere">
-							¿Quitar a {removing?.full_name} de {removing?.branch_name}?
-						</DialogTitle>
-						<DialogDescription>
-							Pierde el acceso a esa sucursal. Sus órdenes y registros se
-							conservan.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button variant="outline" onClick={() => setRemoving(null)}>
-							Cancelar
-						</Button>
-						<Button
-							variant="destructive"
-							loading={remove.isPending}
-							disabled={remove.isPending}
-							onClick={() =>
-								removing &&
-								remove.mutate(removing.id, {
-									onSuccess: () => {
-										toast.success("Miembro quitado");
-										setRemoving(null);
-									},
-								})
-							}
-						>
-							Quitar acceso
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+				title={`¿Quitar a ${removing?.full_name ?? ""} de ${removing?.branch_name ?? ""}?`}
+				titleClassName="wrap-anywhere"
+				description="Pierde el acceso a esa sucursal. Sus órdenes y registros se conservan."
+				confirmLabel="Quitar acceso"
+				variant="destructive"
+				pending={remove.isPending}
+				onConfirm={() =>
+					removing &&
+					remove.mutate(removing.id, {
+						onSuccess: () => {
+							toast.success("Miembro quitado");
+							setRemoving(null);
+						},
+					})
+				}
+			/>
 		</SectionCard>
 	);
 }
@@ -556,6 +532,7 @@ function MemberForm({
 	return (
 		<Form {...form}>
 			<form onSubmit={submit} className="grid gap-5" noValidate>
+				<RequiredLegend />
 				<TextField
 					name="email"
 					label="Correo"
@@ -584,14 +561,7 @@ function MemberForm({
 				</div>
 				<RootError />
 				<FormActions>
-					<Button
-						type="button"
-						variant="outline"
-						className="w-full sm:w-auto"
-						onClick={onDone}
-					>
-						Cancelar
-					</Button>
+					<CancelButton onClick={onDone} />
 					<SubmitButton pending={add.isPending} pendingLabel="Agregando…">
 						Agregar miembro
 					</SubmitButton>
