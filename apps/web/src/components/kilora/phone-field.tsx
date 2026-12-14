@@ -1,10 +1,10 @@
 import { ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import PhoneInput, {
 	type Country,
 	getCountryCallingCode,
 } from "react-phone-number-input";
-import flags from "react-phone-number-input/flags";
 import es from "react-phone-number-input/locale/es";
 import { FormControl, FormField } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,31 @@ const phoneCountryOrder: ("|" | "..." | Country)[] = [
 	"...",
 ];
 
+type Flags = typeof import("react-phone-number-input/flags")["default"];
+let loadedFlags: Flags | undefined;
+
+function useFlags() {
+	const [flags, setFlags] = useState(loadedFlags);
+	useEffect(() => {
+		if (loadedFlags) return;
+		let cancelled = false;
+		const load = async () => {
+			try {
+				const module = await import("react-phone-number-input/flags");
+				loadedFlags = module.default;
+				if (!cancelled) setFlags(loadedFlags);
+			} catch {
+				loadedFlags = undefined;
+			}
+		};
+		void load();
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+	return flags;
+}
+
 function PhoneCountrySelect({
 	value,
 	onChange,
@@ -39,12 +64,13 @@ function PhoneCountrySelect({
 	disabled?: boolean;
 	readOnly?: boolean;
 } & Omit<React.ComponentProps<"select">, "value" | "onChange">) {
-	const Flag = value ? flags[value] : undefined;
+	const flags = useFlags();
+	const Flag = value ? flags?.[value] : undefined;
 	return (
 		<div className="relative flex shrink-0 items-center gap-1.5 border-r border-input bg-muted px-3 text-sm text-ink-3 focus-within:text-foreground">
-			{Flag ? (
+			{value ? (
 				<span className="flex h-3.5 w-5 overflow-hidden rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0/0.1)] [&_svg]:size-full">
-					<Flag title={value ? (es[value] ?? value) : ""} />
+					{Flag && <Flag title={es[value] ?? value} />}
 				</span>
 			) : null}
 			<span className="font-mono">

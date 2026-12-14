@@ -52,7 +52,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { orderIntakeQuery } from "@/features/taller/order-intake";
 import { orderTrackingQuery } from "@/features/taller/order-tracking";
-import { orderActions, orderQuery } from "@/features/taller/orders";
+import {
+	listedOrderVehicle,
+	orderActions,
+	orderQuery,
+	withoutJob,
+	withoutPart,
+} from "@/features/taller/orders";
 import { vehicleRecommendationsQuery } from "@/features/taller/recommendations";
 import {
 	unlessFailed,
@@ -72,45 +78,53 @@ import {
 } from "@/lib/format";
 import { amountCents, formatCents, lineCents } from "@/lib/money";
 import { queryKeys } from "@/lib/query-keys";
+import { warm } from "@/lib/route-data";
 import { cn } from "@/lib/utils";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 type S = components["schemas"];
 export const Route = createFileRoute("/taller/ordenes/$orderId")({
-	loader: async ({ context, params }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
-		const order = await unlessFailed(
-			context.queryClient.ensureQueryData(
-				orderQuery(workshopID, params.orderId),
-			),
+	loader: ({ context, params }) => {
+		const { workshopID } = selectedWorkspace(context.me);
+		const { queryClient } = context;
+		const loadVehicle = async () => {
+			const order = unlessFailed(
+				queryClient.ensureQueryData(orderQuery(workshopID, params.orderId)),
+			);
+			const vehicleID =
+				listedOrderVehicle(queryClient, workshopID, params.orderId) ??
+				(await order)?.vehicle_id;
+			if (!vehicleID) return;
+			await Promise.all([
+				order,
+				unlessFailed(
+					queryClient.ensureQueryData(vehicleQuery(workshopID, vehicleID)),
+				),
+				unlessFailed(
+					queryClient.ensureQueryData(
+						vehicleRecommendationsQuery(workshopID, vehicleID),
+					),
+				),
+				unlessFailed(
+					queryClient.ensureQueryData(invitationsQuery(workshopID, vehicleID)),
+				),
+			]);
+		};
+		return warm(
+			Promise.all([
+				loadVehicle(),
+				unlessFailed(
+					queryClient.ensureQueryData(
+						orderTrackingQuery(workshopID, params.orderId),
+					),
+				),
+				unlessFailed(
+					queryClient.ensureQueryData(
+						orderIntakeQuery(workshopID, params.orderId),
+					),
+				),
+			]),
 		);
-		if (!order) return;
-		await Promise.all([
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					vehicleQuery(workshopID, order.vehicle_id),
-				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					orderTrackingQuery(workshopID, order.id),
-				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					orderIntakeQuery(workshopID, order.id),
-				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					vehicleRecommendationsQuery(workshopID, order.vehicle_id),
-				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					invitationsQuery(workshopID, order.vehicle_id),
-				),
-			),
-		]);
 	},
 	component: OrderPage,
 });
@@ -453,6 +467,7 @@ function OrderDetail({
 			queryKeys.workshop.ordersPages(workshopID),
 			queryKeys.workshop.history(workshopID, order.vehicle_id),
 		],
+		background: true,
 	});
 	const [cancelOpen, setCancelOpen] = useState(false);
 	const [editOpen, setEditOpen] = useState(false);
@@ -613,11 +628,20 @@ function JobsCard({
 		queryKeys.workshop.order(workshopID, order.id),
 		queryKeys.workshop.ordersPages(workshopID),
 	];
+	const orderKey = orderQuery(workshopID, order.id).queryKey;
 	const deleteJob = useWorkshopMutation(workshopID, a.deleteJob, {
 		invalidate: orderInvalidations,
+		apply: (qc, jobID) =>
+			qc.setQueryData(orderKey, (current) =>
+				current ? withoutJob(current, jobID) : current,
+			),
 	});
 	const deletePart = useWorkshopMutation(workshopID, a.deletePart, {
 		invalidate: orderInvalidations,
+		apply: (qc, { jobID, partID }) =>
+			qc.setQueryData(orderKey, (current) =>
+				current ? withoutPart(current, jobID, partID) : current,
+			),
 	});
 	const [jobOpen, setJobOpen] = useState(false);
 	const [partFor, setPartFor] = useState<{

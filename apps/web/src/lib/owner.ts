@@ -1,6 +1,7 @@
 import type { components } from "@kilora/contracts";
 import {
 	keepPreviousData,
+	type QueryClient,
 	type QueryKey,
 	queryOptions,
 	useMutation,
@@ -219,16 +220,22 @@ export const ownerActions = {
 };
 export function useOwnerMutation<T, R>(
 	fn: (input: T) => Promise<R>,
-	options?: { invalidateKeys?: readonly QueryKey[] },
+	options?: {
+		invalidateKeys?: readonly QueryKey[];
+		apply?: (qc: QueryClient, input: T, result: R) => void;
+		background?: boolean;
+	},
 ) {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: fn,
-		onSuccess: () => {
+		onSuccess: (result, input) => {
+			options?.apply?.(qc, input, result);
 			const keys = options?.invalidateKeys ?? [queryKeys.owner.all()];
-			return Promise.all(
+			const refreshed = Promise.all(
 				keys.map((queryKey) => qc.invalidateQueries({ queryKey })),
 			);
+			return options?.background || options?.apply ? undefined : refreshed;
 		},
 	});
 }

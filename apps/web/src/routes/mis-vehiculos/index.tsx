@@ -31,6 +31,7 @@ import {
 } from "@/lib/owner";
 import { useListPage } from "@/lib/pagination";
 import { queryKeys } from "@/lib/query-keys";
+import { warm } from "@/lib/route-data";
 import { useDialogSession } from "@/lib/use-dialog-session";
 import { cn } from "@/lib/utils";
 import { OWNER_ADD_VEHICLE_EVENT, Route as OwnerRoute } from "../mis-vehiculos";
@@ -39,13 +40,12 @@ type OwnerVehicle = components["schemas"]["OwnerVehicle"];
 const VEHICLES_PAGE_SIZE = 24;
 
 export const Route = createFileRoute("/mis-vehiculos/")({
-	loader: async ({ context }) => {
-		try {
-			await context.queryClient.ensureQueryData(ownerVehiclesQuery());
-		} catch {
-			return;
-		}
-	},
+	loader: ({ context }) =>
+		warm(
+			context.queryClient
+				.ensureQueryData(ownerVehiclesQuery())
+				.catch(() => undefined),
+		),
 	component: Page,
 });
 
@@ -294,6 +294,7 @@ function Page() {
 	const [query, setQuery] = useState("");
 	const create = useOwnerMutation(ownerActions.create, {
 		invalidateKeys: [queryKeys.owner.vehicles()],
+		background: true,
 	});
 	const navigate = useNavigate();
 	useEffect(() => {

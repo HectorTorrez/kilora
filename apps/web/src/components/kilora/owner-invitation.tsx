@@ -60,6 +60,7 @@ export function OwnerInvitation({
 		{
 			inlineErrors: true,
 			invalidate: [queryKeys.workshop.invitations(workshopID, vehicleID)],
+			background: true,
 		},
 	);
 	const [qr, setQr] = useState("");

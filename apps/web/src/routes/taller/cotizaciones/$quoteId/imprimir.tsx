@@ -13,10 +13,11 @@ import { counterQuoteQuery, storedQuoteShare } from "@/features/taller/quotes";
 import { unlessFailed, useWorkshopId } from "@/features/taller/session";
 import { date, day, money, phone, quoteCode } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 export const Route = createFileRoute("/taller/cotizaciones/$quoteId/imprimir")({
 	loader: async ({ context, params }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
+		const { workshopID } = selectedWorkspace(context.me);
 		await unlessFailed(
 			context.queryClient.ensureQueryData(
 				counterQuoteQuery(workshopID, params.quoteId),

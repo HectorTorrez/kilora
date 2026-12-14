@@ -155,11 +155,28 @@ function TrackingLinkControls({
 	const trackingKey = [
 		["workshop", workshopID, "order-tracking", orderID],
 	] as const;
+	const settingsKey = orderTrackingQuery(workshopID, orderID).queryKey;
 	const share = useWorkshopMutation(workshopID, actions.share, {
 		invalidate: trackingKey,
+		apply: (qc, _variables, link) =>
+			qc.setQueryData(settingsKey, (current) =>
+				current
+					? {
+							...current,
+							share: {
+								shared_at: link.shared_at,
+								expires_at: link.expires_at,
+							},
+						}
+					: current,
+			),
 	});
 	const revoke = useWorkshopMutation(workshopID, actions.revoke, {
 		invalidate: trackingKey,
+		apply: (qc) =>
+			qc.setQueryData(settingsKey, (current) =>
+				current ? { ...current, share: null } : current,
+			),
 	});
 	const visibleLink =
 		created &&
@@ -286,6 +303,11 @@ function TrackingEditor({
 		{
 			inlineErrors: true,
 			invalidate: [["workshop", workshopID, "order-tracking", order.id]],
+			apply: (qc, body) =>
+				qc.setQueryData(
+					orderTrackingQuery(workshopID, order.id).queryKey,
+					(current) => (current ? { ...current, ...body } : current),
+				),
 		},
 	);
 	return (

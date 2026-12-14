@@ -22,6 +22,7 @@ self.addEventListener("activate", (event) => {
 						.map((key) => caches.delete(key)),
 				),
 			)
+			.then(() => self.registration.navigationPreload?.enable())
 			.then(() => self.clients.claim()),
 	);
 });
@@ -30,9 +31,11 @@ self.addEventListener("fetch", (event) => {
 	const { request } = event;
 	if (request.method !== "GET" || request.mode !== "navigate") return;
 	event.respondWith(
-		fetch(request).catch(async () => {
-			const offline = await caches.match(OFFLINE_URL);
-			return offline ?? Response.error();
-		}),
+		Promise.resolve(event.preloadResponse)
+			.then((preloaded) => preloaded ?? fetch(request))
+			.catch(async () => {
+				const offline = await caches.match(OFFLINE_URL);
+				return offline ?? Response.error();
+			}),
 	);
 });

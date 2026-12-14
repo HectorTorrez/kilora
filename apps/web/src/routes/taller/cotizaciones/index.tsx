@@ -39,7 +39,9 @@ import { quoteOutcomeLabels } from "@/lib/domain";
 import { date, money, quoteCode, shortDate } from "@/lib/format";
 import { validateFilteredListSearch } from "@/lib/list-search";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { warm } from "@/lib/route-data";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 type Outcome = components["schemas"]["CounterQuote"]["outcome"];
 const outcomeValues: Outcome[] = [
@@ -65,15 +67,23 @@ export const Route = createFileRoute("/taller/cotizaciones/")({
 		hasta,
 		pagina,
 	}),
-	loader: async ({ context, deps }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
+	loader: ({ context, deps }) => {
+		const { workshopID } = selectedWorkspace(context.me);
 		const outcomes = (deps.estado ? deps.estado.split(",") : []) as Outcome[];
 		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
-		await context.queryClient.ensureQueryData(
-			counterQuotesQuery(workshopID, (deps.q ?? "").trim(), outcomes, offset, {
-				from: deps.desde,
-				to: deps.hasta,
-			}),
+		return warm(
+			context.queryClient.ensureQueryData(
+				counterQuotesQuery(
+					workshopID,
+					(deps.q ?? "").trim(),
+					outcomes,
+					offset,
+					{
+						from: deps.desde,
+						to: deps.hasta,
+					},
+				),
+			),
 		);
 	},
 	component: QuotesPage,

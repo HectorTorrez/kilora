@@ -6,6 +6,7 @@ import { Form } from "@/components/ui/form";
 import {
 	type Customer,
 	createCustomerAction,
+	customerQuery,
 	updateCustomerAction,
 } from "@/features/taller/customers";
 import { useWorkshopMutation } from "@/features/taller/mutation";
@@ -53,6 +54,11 @@ export function CustomerForm({
 					? [queryKeys.workshop.customer(workshopID, customer.id)]
 					: []),
 			],
+			apply: (qc, _variables, saved) =>
+				qc.setQueryData(
+					customerQuery(workshopID, saved.id).queryKey,
+					(current) => (current ? { ...current, ...saved } : current),
+				),
 		},
 	);
 	const form = useForm({

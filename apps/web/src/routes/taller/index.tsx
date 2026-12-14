@@ -43,7 +43,9 @@ import {
 	TIME_ZONE,
 } from "@/lib/format";
 import { dueText, urgency } from "@/lib/recommendations";
+import { warm } from "@/lib/route-data";
 import { cn } from "@/lib/utils";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 type S = components["schemas"];
 
@@ -51,45 +53,47 @@ const DASHBOARD_ORDERS_LIMIT = 50;
 const DASHBOARD_VEHICLES_LIMIT = 10;
 
 export const Route = createFileRoute("/taller/")({
-	loader: async ({ context }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
-		await Promise.all([
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					ordersPageQuery(
-						workshopID,
-						"",
-						[],
-						0,
-						undefined,
-						{},
-						DASHBOARD_ORDERS_LIMIT,
+	loader: ({ context }) => {
+		const { workshopID, branchID } = selectedWorkspace(context.me);
+		return warm(
+			Promise.all([
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						ordersPageQuery(
+							workshopID,
+							"",
+							[],
+							0,
+							branchID,
+							{},
+							DASHBOARD_ORDERS_LIMIT,
+						),
 					),
 				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					vehiclesPageQuery(
-						workshopID,
-						"",
-						["provisional"],
-						0,
-						{},
-						DASHBOARD_VEHICLES_LIMIT,
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						vehiclesPageQuery(
+							workshopID,
+							"",
+							["provisional"],
+							0,
+							{},
+							DASHBOARD_VEHICLES_LIMIT,
+						),
 					),
 				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					recommendationsQuery(workshopID, "pendiente"),
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						recommendationsQuery(workshopID, "pendiente"),
+					),
 				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					counterQuotesQuery(workshopID, "", ["pendiente"]),
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						counterQuotesQuery(workshopID, "", ["pendiente"]),
+					),
 				),
-			),
-		]);
+			]),
+		);
 	},
 	component: DashboardPage,
 });
@@ -709,6 +713,7 @@ function DashboardPage() {
 		vehicles.data?.counts,
 	);
 	const loading = orders.isLoading || vehicles.isLoading;
+	const statsLoading = loading || recs.isLoading || pendingQuotes.isLoading;
 	const pendingRecs = useMemo(
 		() => rankRecommendations(recs.data ?? []),
 		[recs.data],
@@ -751,7 +756,7 @@ function DashboardPage() {
 			/>
 
 			<DashboardStats
-				loading={loading}
+				loading={statsLoading}
 				openCount={openCount}
 				repairingCount={repairingCount}
 				pendingQuotesTotal={pendingQuotes.data?.total ?? 0}

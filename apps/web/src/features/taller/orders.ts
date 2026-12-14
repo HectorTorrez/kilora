@@ -1,5 +1,9 @@
 import type { components } from "@kilora/contracts";
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	type QueryClient,
+	queryOptions,
+} from "@tanstack/react-query";
 import type { DateRange } from "@/components/kilora/date-range-filter";
 import { api, unwrap } from "@/lib/api";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
@@ -42,6 +46,58 @@ export const orderQuery = (workshopID: string, orderID: string) =>
 				}),
 			),
 	});
+export function listedOrderVehicle(
+	queryClient: QueryClient,
+	workshopID: string,
+	orderID: string,
+): string | undefined {
+	const pages = queryClient.getQueriesData<S["WorkOrderPage"]>({
+		queryKey: queryKeys.workshop.ordersPages(workshopID),
+	});
+	for (const [, page] of pages) {
+		const listed = page?.items.find((order) => order.id === orderID);
+		if (listed) return listed.vehicle_id;
+	}
+	return undefined;
+}
+
+type OrderDetail = S["WorkOrderDetail"];
+
+export const withJob = (order: OrderDetail, job: S["Job"]): OrderDetail => ({
+	...order,
+	jobs: [...order.jobs.filter((j) => j.id !== job.id), { ...job, parts: [] }],
+});
+export const withoutJob = (order: OrderDetail, jobID: string): OrderDetail => ({
+	...order,
+	jobs: order.jobs.filter((job) => job.id !== jobID),
+});
+const mapJob = (
+	order: OrderDetail,
+	jobID: string,
+	update: (job: S["JobDetail"]) => S["JobDetail"],
+): OrderDetail => ({
+	...order,
+	jobs: order.jobs.map((job) => (job.id === jobID ? update(job) : job)),
+});
+export const withPart = (
+	order: OrderDetail,
+	jobID: string,
+	part: S["Part"],
+): OrderDetail =>
+	mapJob(order, jobID, (job) => ({
+		...job,
+		parts: [...job.parts.filter((p) => p.id !== part.id), part],
+	}));
+export const withoutPart = (
+	order: OrderDetail,
+	jobID: string,
+	partID: string,
+): OrderDetail =>
+	mapJob(order, jobID, (job) => ({
+		...job,
+		parts: job.parts.filter((part) => part.id !== partID),
+	}));
+
 export const createOrderAction =
 	(workshopID: string) => async (body: S["CreateWorkOrder"]) =>
 		unwrap(

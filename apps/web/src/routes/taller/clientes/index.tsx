@@ -32,20 +32,24 @@ import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { number, phone, plural, shortDate } from "@/lib/format";
 import { validatePaginatedSearch } from "@/lib/list-search";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { warm } from "@/lib/route-data";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 export const Route = createFileRoute("/taller/clientes/")({
 	validateSearch: validatePaginatedSearch,
 	loaderDeps: ({ search: { q, pagina } }) => ({ q, pagina }),
-	loader: async ({ context, deps }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
+	loader: ({ context, deps }) => {
+		const { workshopID } = selectedWorkspace(context.me);
 		const normalizedQ = (deps.q ?? "")
 			.trim()
 			.toLowerCase()
 			.replace(/[\s-]/g, "");
 		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
-		return context.queryClient.ensureQueryData(
-			customersPageQuery(workshopID, normalizedQ, offset),
+		return warm(
+			context.queryClient.ensureQueryData(
+				customersPageQuery(workshopID, normalizedQ, offset),
+			),
 		);
 	},
 	component: CustomersPage,

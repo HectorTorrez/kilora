@@ -1,5 +1,5 @@
 import type { components } from "@kilora/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import {
 	ArrowLeft,
@@ -65,6 +65,7 @@ import {
 	useInstallSupport,
 } from "@/lib/pwa";
 import { queryKeys } from "@/lib/query-keys";
+import { warm } from "@/lib/route-data";
 import { useDialogSession } from "@/lib/use-dialog-session";
 import { cn } from "@/lib/utils";
 import {
@@ -97,6 +98,7 @@ const SHOW_3D_MAP = false;
 
 type HistoryRecord = components["schemas"]["HistoryRecord"];
 type OwnerVehicleDetail = components["schemas"]["OwnerVehicle"];
+type OwnerHistorySummary = components["schemas"]["OwnerHistory"];
 type MobileTab = "history" | "maintenance" | "details";
 const READINGS_PAGE_SIZE = 8;
 
@@ -123,26 +125,24 @@ export const Route = createFileRoute("/mis-vehiculos/$vehicleId")({
 		search.escanear === true || search.escanear === "true"
 			? { escanear: true }
 			: {},
-	loader: async ({ context, params }) => {
-		try {
-			await Promise.all([
-				context.queryClient.ensureQueryData(
-					ownerHistoryQuery(params.vehicleId),
-				),
-				context.queryClient.ensureQueryData(
-					ownerVehicleQuery(params.vehicleId),
-				),
-				context.queryClient.ensureQueryData(
-					ownerMaintenanceQuery(params.vehicleId),
-				),
-				context.queryClient
-					.ensureQueryData(ownerVehiclesQuery())
-					.catch(() => undefined),
-			]);
-		} catch (error) {
-			if (isNotFound(error)) throw notFound();
-			throw error;
-		}
+	loader: ({ context, params }) => {
+		const { queryClient } = context;
+		const load = async () => {
+			try {
+				await Promise.all([
+					queryClient.ensureQueryData(ownerHistoryQuery(params.vehicleId)),
+					queryClient.ensureQueryData(ownerVehicleQuery(params.vehicleId)),
+					queryClient.ensureQueryData(ownerMaintenanceQuery(params.vehicleId)),
+					queryClient
+						.ensureQueryData(ownerVehiclesQuery())
+						.catch(() => undefined),
+				]);
+			} catch (error) {
+				if (isNotFound(error)) throw notFound();
+				throw error;
+			}
+		};
+		return warm(load());
 	},
 	notFoundComponent: VehicleNotFound,
 	component: Page,
@@ -192,6 +192,23 @@ function buildPartDialogSubtitle(record: HistoryRecord) {
 }
 
 function useVehicleMutations(id: string) {
+	const applyVehicle = (
+		qc: QueryClient,
+		_variables: unknown,
+		saved: OwnerVehicleDetail,
+	) =>
+		qc.setQueryData(ownerVehicleQuery(id).queryKey, (current) =>
+			current
+				? {
+						...current,
+						make: saved.make,
+						model: saved.model,
+						year: saved.year,
+						plate: saved.plate,
+						body_type: saved.body_type,
+					}
+				: current,
+		);
 	const manual = useOwnerMutation(
 		(body: Parameters<typeof ownerActions.manual>[1]) =>
 			ownerActions.manual(id, body),
@@ -202,6 +219,7 @@ function useVehicleMutations(id: string) {
 				queryKeys.owner.maintenance(id),
 				queryKeys.owner.vehicles(),
 			],
+			background: true,
 		},
 	);
 	const km = useOwnerMutation((n: number) => ownerActions.odometer(id, n), {
@@ -210,6 +228,7 @@ function useVehicleMutations(id: string) {
 			queryKeys.owner.maintenance(id),
 			queryKeys.owner.vehicles(),
 		],
+		background: true,
 	});
 	const updateVehicle = useOwnerMutation(
 		(body: Parameters<typeof ownerActions.update>[1]) =>
@@ -220,6 +239,7 @@ function useVehicleMutations(id: string) {
 				queryKeys.owner.historyAll(id),
 				queryKeys.owner.vehicles(),
 			],
+			apply: applyVehicle,
 		},
 	);
 	const bodyType = useOwnerMutation(
@@ -227,6 +247,7 @@ function useVehicleMutations(id: string) {
 			ownerActions.bodyType(id, type),
 		{
 			invalidateKeys: [queryKeys.owner.vehicle(id), queryKeys.owner.vehicles()],
+			apply: applyVehicle,
 		},
 	);
 	const correction = useOwnerMutation(
@@ -239,6 +260,7 @@ function useVehicleMutations(id: string) {
 				queryKeys.owner.maintenance(id),
 				queryKeys.owner.vehicles(),
 			],
+			background: true,
 		},
 	);
 	return { manual, km, updateVehicle, bodyType, correction };
@@ -879,9 +901,34 @@ function VehicleContentGrid({
 
 function Page() {
 	const { vehicleId: id } = Route.useParams();
+	const vehicle = useQuery(ownerVehicleQuery(id));
+	const history = useQuery(ownerHistoryQuery(id));
+
+	if (isNotFound(vehicle.error)) return <VehicleNotFound />;
+	if (vehicle.error && !vehicle.data) throw vehicle.error;
+	if (history.error && !history.data) throw history.error;
+	if (!vehicle.data || !history.data || history.isPlaceholderData) {
+		return (
+			<main className="mx-auto max-w-7xl p-6 lg:p-8">
+				<Skeleton className="h-32" aria-label="Cargando historial…" />
+			</main>
+		);
+	}
+	return (
+		<VehiclePage id={id} vehicle={vehicle.data} historySummary={history.data} />
+	);
+}
+
+function VehiclePage({
+	id,
+	vehicle: v,
+	historySummary,
+}: {
+	id: string;
+	vehicle: OwnerVehicleDetail;
+	historySummary: OwnerHistorySummary;
+}) {
 	const { me } = OwnerLayout.useRouteContext();
-	const { data: v } = useQuery(ownerVehicleQuery(id));
-	const { data: historySummary } = useQuery(ownerHistoryQuery(id));
 	const { data: maintenance } = useQuery(ownerMaintenanceQuery(id));
 	const { escanear } = Route.useSearch();
 	const navigate = Route.useNavigate();
@@ -946,17 +993,9 @@ function Page() {
 		[maintenance],
 	);
 
-	if (!v) {
-		return (
-			<main className="mx-auto max-w-7xl p-6 lg:p-8">
-				<Skeleton className="h-32" aria-label="Cargando historial…" />
-			</main>
-		);
-	}
-
 	const manualOpen = serviceDialog.open || Boolean(escanear);
 	const scanFirst = serviceDialog.scanFirst || Boolean(escanear);
-	const totalHistory = v.history_count ?? historySummary?.unfiltered_total ?? 0;
+	const totalHistory = v.history_count ?? historySummary.unfiltered_total ?? 0;
 
 	const handleManualOpenChange = (nextOpen: boolean) => {
 		setServiceDialog((prev) => ({
@@ -1132,7 +1171,7 @@ function Page() {
 			<VehiclePartViewerDialog
 				viewing={viewing}
 				bodyType={v.body_type}
-				records={partsMap.data?.records ?? historySummary?.records ?? []}
+				records={partsMap.data?.records ?? historySummary.records ?? []}
 				onClose={() => setViewing(null)}
 			/>
 		</main>

@@ -53,21 +53,25 @@ import {
 } from "@/features/taller/team";
 import { applyFormError } from "@/lib/form-errors";
 import { date, initials } from "@/lib/format";
+import { warm } from "@/lib/route-data";
 import { cn } from "@/lib/utils";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 type Role = components["schemas"]["MemberInput"]["role"];
 
 export const Route = createFileRoute("/taller/configuracion")({
-	loader: async ({ context }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
-		await Promise.all([
-			unlessFailed(
-				context.queryClient.ensureQueryData(workshopQuery(workshopID)),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(membersQuery(workshopID)),
-			),
-		]);
+	loader: ({ context }) => {
+		const { workshopID } = selectedWorkspace(context.me);
+		return warm(
+			Promise.all([
+				unlessFailed(
+					context.queryClient.ensureQueryData(workshopQuery(workshopID)),
+				),
+				unlessFailed(
+					context.queryClient.ensureQueryData(membersQuery(workshopID)),
+				),
+			]),
+		);
 	},
 	component: SettingsPage,
 });

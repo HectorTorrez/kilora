@@ -102,6 +102,7 @@ function RecommendationForm({
 				queryKeys.workshop.vehicleRecommendations(workshopID, vehicleID),
 				queryKeys.workshop.recommendationsAll(workshopID),
 			],
+			background: true,
 		},
 	);
 	const form = useForm({
@@ -231,6 +232,7 @@ export function RecommendationsCard({
 						: previous,
 			},
 			invalidate: recInvalidations,
+			background: true,
 		},
 	);
 	const [open, setOpen] = useState(false);
@@ -240,6 +242,7 @@ export function RecommendationsCard({
 	});
 	const create = useWorkshopMutation(workshopID, actions.recommend, {
 		invalidate: recInvalidations,
+		background: true,
 	});
 	const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
 	const [visiblePendingCount, setVisiblePendingCount] = useState(PENDING_STEP);

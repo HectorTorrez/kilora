@@ -40,7 +40,9 @@ import {
 import { date, shortDate, statusLabel } from "@/lib/format";
 import { validateFilteredListSearch } from "@/lib/list-search";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { warm } from "@/lib/route-data";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 type Status = components["schemas"]["WorkOrderStatus"];
 const statusValues: Status[] = [
@@ -67,18 +69,20 @@ export const Route = createFileRoute("/taller/ordenes/")({
 		hasta,
 		pagina,
 	}),
-	loader: async ({ context, deps }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
+	loader: ({ context, deps }) => {
+		const { workshopID, branchID } = selectedWorkspace(context.me);
 		const statuses = (deps.estado ? deps.estado.split(",") : []) as Status[];
 		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
-		await context.queryClient.ensureQueryData(
-			ordersPageQuery(
-				workshopID,
-				(deps.q ?? "").trim().toLowerCase(),
-				statuses,
-				offset,
-				undefined,
-				{ from: deps.desde, to: deps.hasta },
+		return warm(
+			context.queryClient.ensureQueryData(
+				ordersPageQuery(
+					workshopID,
+					(deps.q ?? "").trim().toLowerCase(),
+					statuses,
+					offset,
+					branchID,
+					{ from: deps.desde, to: deps.hasta },
+				),
 			),
 		);
 	},
@@ -261,7 +265,15 @@ function OrdersPage() {
 			replace: true,
 		});
 
-	const { data, isLoading, error, isFetching, isStale, refetch } = useQuery({
+	const {
+		data,
+		isLoading,
+		error,
+		isFetching,
+		isPlaceholderData,
+		isStale,
+		refetch,
+	} = useQuery({
 		...ordersPageQuery(
 			workshopID,
 			q,
@@ -345,8 +357,8 @@ function OrdersPage() {
 					pending={isLoading}
 					error={error}
 					empty={!rows.length}
-					fetching={isFetching && !isLoading}
-					stale={isStale}
+					refreshing={isPlaceholderData}
+					stale={isStale && !isFetching}
 					onRetry={() => void refetch()}
 					errorClassName="m-4"
 					emptyState={

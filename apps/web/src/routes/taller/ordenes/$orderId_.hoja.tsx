@@ -19,10 +19,11 @@ import { categoryLabels } from "@/lib/domain";
 import { date, day, km, phone, statusLabel } from "@/lib/format";
 import { lastByCategory } from "@/lib/history";
 import { dueText, urgency } from "@/lib/recommendations";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 export const Route = createFileRoute("/taller/ordenes/$orderId_/hoja")({
 	loader: async ({ context, params }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
+		const { workshopID } = selectedWorkspace(context.me);
 		const [order] = await Promise.all([
 			unlessFailed(
 				context.queryClient.ensureQueryData(

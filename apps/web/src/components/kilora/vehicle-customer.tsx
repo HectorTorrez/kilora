@@ -12,6 +12,7 @@ import {
 	setVehicleCustomerAction,
 } from "@/features/taller/customers";
 import { useWorkshopMutation } from "@/features/taller/mutation";
+import { vehicleQuery } from "@/features/taller/vehicles";
 import { applyFormError } from "@/lib/form-errors";
 import { phone } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
@@ -131,6 +132,11 @@ function ChangeCustomerForm({
 				queryKeys.workshop.vehiclesPages(workshopID),
 				queryKeys.workshop.customersPages(workshopID),
 			],
+			apply: (qc, _variables, saved) =>
+				qc.setQueryData(
+					vehicleQuery(workshopID, vehicleID).queryKey,
+					(current) => (current ? { ...current, customer: saved } : current),
+				),
 		},
 	);
 	const form = useForm({

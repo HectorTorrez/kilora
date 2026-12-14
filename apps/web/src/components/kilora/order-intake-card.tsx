@@ -254,7 +254,7 @@ export function OrderIntakeCard({
 	const saveIntake = useWorkshopMutation(
 		workshopID,
 		intakeActions(workshopID, order.id).create,
-		{ inlineErrors: true },
+		{ inlineErrors: true, background: true },
 	);
 
 	async function handleSave() {

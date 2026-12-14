@@ -35,37 +35,41 @@ import {
 } from "@/features/taller/vehicles";
 import { date, day, km, number, shortDate } from "@/lib/format";
 import { lastByCategory } from "@/lib/history";
+import { warm } from "@/lib/route-data";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 export const Route = createFileRoute("/taller/vehiculos/$vehicleId")({
-	loader: async ({ context, params }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
-		await Promise.all([
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					vehicleQuery(workshopID, params.vehicleId),
+	loader: ({ context, params }) => {
+		const { workshopID } = selectedWorkspace(context.me);
+		return warm(
+			Promise.all([
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						vehicleQuery(workshopID, params.vehicleId),
+					),
 				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					historyQuery(workshopID, params.vehicleId),
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						historyQuery(workshopID, params.vehicleId),
+					),
 				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					ordersQuery(workshopID, undefined, undefined, params.vehicleId),
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						ordersQuery(workshopID, undefined, undefined, params.vehicleId),
+					),
 				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					vehicleRecommendationsQuery(workshopID, params.vehicleId),
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						vehicleRecommendationsQuery(workshopID, params.vehicleId),
+					),
 				),
-			),
-			unlessFailed(
-				context.queryClient.ensureQueryData(
-					invitationsQuery(workshopID, params.vehicleId),
+				unlessFailed(
+					context.queryClient.ensureQueryData(
+						invitationsQuery(workshopID, params.vehicleId),
+					),
 				),
-			),
-		]);
+			]),
+		);
 	},
 	component: VehiclePage,
 });
@@ -267,7 +271,7 @@ function VehiclePage() {
 		[history.data?.records],
 	);
 
-	if (vehicle.isLoading)
+	if (vehicle.isLoading || history.isLoading || orders.isLoading)
 		return (
 			<PageBody>
 				<Skeleton className="h-24" />

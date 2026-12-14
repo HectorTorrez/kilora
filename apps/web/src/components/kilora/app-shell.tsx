@@ -65,7 +65,14 @@ import {
 } from "@/features/taller/session";
 import { useLogout } from "@/lib/auth";
 import { initials } from "@/lib/format";
+import { useIdlePreload } from "@/lib/route-data";
 import { cn } from "@/lib/utils";
+import {
+	branchStorageKey,
+	readLocalStorage,
+	workshopStorageKey,
+	writeLocalStorage,
+} from "@/lib/workspace-selection";
 
 const LazyTallerCommand = lazy(() =>
 	import("@/components/kilora/taller-command").then((m) => ({
@@ -230,21 +237,6 @@ function resolveWorkspaceState(
 		isAdmin,
 		branchName,
 	};
-}
-
-function readLocalStorage(key: string): string {
-	try {
-		return localStorage.getItem(key) ?? "";
-	} catch {
-		return "";
-	}
-}
-
-function writeLocalStorage(key: string, value: string | null) {
-	try {
-		if (value === null) localStorage.removeItem(key);
-		else localStorage.setItem(key, value);
-	} catch {}
 }
 
 function MobileHeader({
@@ -418,8 +410,27 @@ function AppShellOverlays({
 	);
 }
 
+const PRELOADED_PAGES = [
+	"/taller/ordenes",
+	"/taller/vehiculos",
+	"/taller/clientes",
+	"/taller/cotizaciones",
+	"/taller/ordenes/nueva",
+	"/taller",
+] as const;
+const PRELOADED_SCREENS = [
+	"/taller/ordenes/$orderId",
+	"/taller/vehiculos/$vehicleId",
+	"/taller/clientes/$customerId",
+	"/taller/cotizaciones/$quoteId/",
+	"/taller/cotizaciones/nueva",
+	"/taller/cotizaciones/plantillas",
+	"/taller/configuracion",
+] as const;
+
 export function AppShell({ children }: { children: ReactNode }) {
 	const { me } = useTallerContext();
+	useIdlePreload(PRELOADED_PAGES, PRELOADED_SCREENS);
 	const logout = useLogout();
 	const navigate = useNavigate();
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -430,7 +441,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const [collapsed, setCollapsed] = useState(false);
 
 	useEffect(() => {
-		setSelected(readLocalStorage(`kilora-workshop-${me.user.id}`));
+		setSelected(readLocalStorage(workshopStorageKey(me.user.id)));
 		setCollapsed(readLocalStorage("kilora-sidebar-collapsed") === "1");
 	}, [me.user.id]);
 
@@ -450,7 +461,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 		me.memberships.find((m) => m.workshop_id === selected)?.workshop_id ??
 		me.memberships[0]?.workshop_id ??
 		"";
-	const branchKey = `kilora-branch-${me.user.id}-${initialWorkshopID}`;
+	const branchKey = branchStorageKey(me.user.id, initialWorkshopID);
 	const [storedBranch, setStoredBranch] = useState("");
 	useEffect(() => {
 		setStoredBranch(readLocalStorage(branchKey));
@@ -484,7 +495,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const selectWorkshop = (id: string) => {
 		if (id === ws.active?.workshop_id) return;
 		setSelected(id);
-		writeLocalStorage(`kilora-workshop-${me.user.id}`, id);
+		writeLocalStorage(workshopStorageKey(me.user.id), id);
 		const name = ws.workshops.find((w) => w.id === id)?.name;
 		if (name) toast.success(`Ahora estás en ${name}`);
 		const section = pathname.split("/").slice(0, 3).join("/");

@@ -72,6 +72,7 @@ export function VehicleForm({
 				queryKeys.workshop.vehiclesPages(workshopID),
 				queryKeys.workshop.customersPages(workshopID),
 			],
+			background: true,
 		},
 	);
 	const form = useForm({

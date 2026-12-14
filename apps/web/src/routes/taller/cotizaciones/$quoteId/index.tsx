@@ -1,5 +1,5 @@
 import type { components } from "@kilora/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
 	ArrowRight,
@@ -439,14 +439,22 @@ function QuoteDetailPage() {
 		queryKeys.workshop.counterQuote(workshopID, quoteId),
 		queryKeys.workshop.counterQuotesAll(workshopID),
 	];
+	const applyQuote = (
+		qc: QueryClient,
+		_variables: unknown,
+		saved: components["schemas"]["CounterQuote"],
+	) => qc.setQueryData(counterQuoteQuery(workshopID, quoteId).queryKey, saved);
 	const update = useWorkshopMutation(workshopID, actions.update, {
 		invalidate: quoteInvalidations,
+		apply: applyQuote,
 	});
 	const outcome = useWorkshopMutation(workshopID, actions.outcome, {
 		invalidate: quoteInvalidations,
+		apply: applyQuote,
 	});
 	const share = useWorkshopMutation(workshopID, actions.share, {
 		invalidate: [queryKeys.workshop.counterQuote(workshopID, quoteId)],
+		background: true,
 	});
 	const convert = useWorkshopMutation(workshopID, actions.convert, {
 		invalidate: [
@@ -455,6 +463,7 @@ function QuoteDetailPage() {
 			queryKeys.workshop.ordersPages(workshopID),
 			queryKeys.workshop.vehiclesPages(workshopID),
 		],
+		background: true,
 	});
 	const items = useTableSort(data?.items ?? [], {
 		description: (item) => item.description,

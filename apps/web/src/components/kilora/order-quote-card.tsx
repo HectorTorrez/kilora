@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
+import type { QueryClient } from "@tanstack/react-query";
 import { ArrowDownToLine, MessageCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -8,7 +9,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
-import { orderActions } from "@/features/taller/orders";
+import { orderActions, orderQuery } from "@/features/taller/orders";
 import { api, unwrap } from "@/lib/api";
 import { date, money, number, plural } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
@@ -365,14 +366,25 @@ export function OrderQuoteCard({
 	const readOnly = locked || !canWrite;
 	const actions = orderActions(workshopID, order.id);
 	const quoteInvalidations = [queryKeys.workshop.order(workshopID, order.id)];
+	const applyQuote = (
+		qc: QueryClient,
+		_variables: unknown,
+		saved: S["Quote"],
+	) =>
+		qc.setQueryData(orderQuery(workshopID, order.id).queryKey, (current) =>
+			current ? { ...current, quote: saved } : current,
+		);
 	const quote = useWorkshopMutation(workshopID, actions.quote, {
 		invalidate: quoteInvalidations,
+		apply: applyQuote,
 	});
 	const share = useWorkshopMutation(workshopID, actions.share, {
 		invalidate: quoteInvalidations,
+		background: true,
 	});
 	const outcome = useWorkshopMutation(workshopID, actions.outcome, {
 		invalidate: quoteInvalidations,
+		apply: applyQuote,
 	});
 	const transfer = useWorkshopMutation(workshopID, (plan: TransferPlan) =>
 		executeQuoteTransfer(actions, order.jobs[0]?.id ?? "", plan),

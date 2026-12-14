@@ -12,7 +12,7 @@ export function QueryContent({
 	emptyState,
 	loading,
 	errorClassName,
-	fetching,
+	refreshing,
 	stale,
 	onRetry,
 	children,
@@ -23,7 +23,7 @@ export function QueryContent({
 	emptyState: ReactNode;
 	loading?: ReactNode;
 	errorClassName?: string;
-	fetching?: boolean;
+	refreshing?: boolean;
 	stale?: boolean;
 	onRetry?: () => void;
 	children: ReactNode;
@@ -54,28 +54,19 @@ export function QueryContent({
 	if (empty) return emptyState;
 	return (
 		<div className="relative">
-			{(fetching || (stale && onRetry)) && (
+			{stale && onRetry && (
 				<div className="mb-2 flex items-center justify-end gap-2 text-xs text-ink-3">
-					{fetching ? (
-						<span className="inline-flex items-center gap-1.5">
-							<RefreshCw className="size-3 animate-spin" />
-							Actualizando…
-						</span>
-					) : (
-						<button
-							type="button"
-							onClick={onRetry}
-							className={cn(
-								"inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-1",
-							)}
-						>
-							<RefreshCw className="size-3" />
-							Datos previos · Actualizar
-						</button>
-					)}
+					<button
+						type="button"
+						onClick={onRetry}
+						className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-1"
+					>
+						<RefreshCw className="size-3" />
+						Datos previos · Actualizar
+					</button>
 				</div>
 			)}
-			<div className={cn(fetching && "opacity-75 transition-opacity")}>
+			<div className={cn(refreshing && "opacity-75 transition-opacity")}>
 				{children}
 			</div>
 		</div>

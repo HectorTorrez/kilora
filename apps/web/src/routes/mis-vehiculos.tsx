@@ -44,6 +44,7 @@ import { meQuery, useLogout } from "@/lib/auth";
 import { initials } from "@/lib/format";
 import { ownerVehiclesQuery } from "@/lib/owner";
 import { canOfferInstall, useInstallSupport } from "@/lib/pwa";
+import { useIdlePreload } from "@/lib/route-data";
 import { cn } from "@/lib/utils";
 
 const LazyOwnerCommand = lazy(() =>
@@ -356,7 +357,11 @@ function OwnerMobileNav({
 	);
 }
 
+const PRELOADED_PAGES = ["/mis-vehiculos", "/mis-vehiculos/cuenta"] as const;
+const PRELOADED_SCREENS = ["/mis-vehiculos/$vehicleId"] as const;
+
 function Layout() {
+	useIdlePreload(PRELOADED_PAGES, PRELOADED_SCREENS);
 	const { me } = Route.useRouteContext();
 	const logout = useLogout();
 	const navigate = useNavigate();

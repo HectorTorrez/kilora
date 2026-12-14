@@ -6,7 +6,12 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
-import { orderActions } from "@/features/taller/orders";
+import {
+	orderActions,
+	orderQuery,
+	withJob,
+	withPart,
+} from "@/features/taller/orders";
 import { applyFormError } from "@/lib/form-errors";
 import { isPartKey, partCatalog } from "@/lib/part-catalog";
 import { queryKeys } from "@/lib/query-keys";
@@ -83,6 +88,10 @@ function JobForm({
 		{
 			inlineErrors: true,
 			invalidate: [queryKeys.workshop.order(workshopID, orderID)],
+			apply: (qc, _variables, saved) =>
+				qc.setQueryData(orderQuery(workshopID, orderID).queryKey, (current) =>
+					current ? withJob(current, saved) : current,
+				),
 		},
 	);
 	const form = useForm({
@@ -205,6 +214,10 @@ function PartForm({
 		{
 			inlineErrors: true,
 			invalidate: [queryKeys.workshop.order(workshopID, orderID)],
+			apply: (qc, { jobID }, saved) =>
+				qc.setQueryData(orderQuery(workshopID, orderID).queryKey, (current) =>
+					current ? withPart(current, jobID, saved) : current,
+				),
 		},
 	);
 	const form = useForm({
@@ -331,6 +344,10 @@ function EditOrderForm({
 				queryKeys.workshop.ordersAll(workshopID),
 				queryKeys.workshop.ordersPages(workshopID),
 			],
+			apply: (qc, _variables, saved) =>
+				qc.setQueryData(orderQuery(workshopID, order.id).queryKey, (current) =>
+					current ? { ...current, ...saved } : current,
+				),
 		},
 	);
 	const form = useForm({
@@ -450,6 +467,10 @@ function CancelOrderForm({
 				queryKeys.workshop.ordersAll(workshopID),
 				queryKeys.workshop.ordersPages(workshopID),
 			],
+			apply: (qc, _variables, saved) =>
+				qc.setQueryData(orderQuery(workshopID, orderID).queryKey, (current) =>
+					current ? { ...current, ...saved } : current,
+				),
 		},
 	);
 	const form = useForm({

@@ -31,16 +31,20 @@ import { useWorkshopId } from "@/features/taller/session";
 import { auditPageQuery } from "@/features/taller/team";
 import { date, TIME_ZONE } from "@/lib/format";
 import { useListPage } from "@/lib/pagination";
+import { warm } from "@/lib/route-data";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 type Event = components["schemas"]["AuditEvent"];
 
 export const Route = createFileRoute("/taller/actividad")({
-	loader: async ({ context }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
-		return context.queryClient
-			.ensureQueryData(auditPageQuery(workshopID, 0))
-			.catch(() => undefined);
+	loader: ({ context }) => {
+		const { workshopID } = selectedWorkspace(context.me);
+		return warm(
+			context.queryClient
+				.ensureQueryData(auditPageQuery(workshopID, 0))
+				.catch(() => undefined),
+		);
 	},
 	component: ActivityPage,
 });

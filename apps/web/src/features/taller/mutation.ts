@@ -1,4 +1,5 @@
 import {
+	type QueryClient,
 	type QueryKey,
 	useMutation,
 	useQueryClient,
@@ -19,6 +20,8 @@ export function useWorkshopMutation<T, R>(
 		inlineErrors?: boolean;
 		invalidate?: readonly QueryKey[];
 		optimistic?: OptimisticPatch<T>;
+		apply?: (qc: QueryClient, variables: T, result: R) => void;
+		background?: boolean;
 	},
 ) {
 	const qc = useQueryClient();
@@ -32,6 +35,9 @@ export function useWorkshopMutation<T, R>(
 			qc.setQueryData(queryKey, (current) => update(current, variables));
 			return { queryKey, previous };
 		},
+		onSuccess: (result, variables) => {
+			options?.apply?.(qc, variables, result);
+		},
 		onError: (error, _variables, context) => {
 			if (context?.queryKey) {
 				qc.setQueryData(context.queryKey, context.previous);
@@ -41,9 +47,10 @@ export function useWorkshopMutation<T, R>(
 		onSettled: (_data, error) => {
 			if (error && !options?.optimistic) return;
 			const keys = options?.invalidate ?? [queryKeys.workshop.all(workshopID)];
-			return Promise.all(
+			const refreshed = Promise.all(
 				keys.map((queryKey) => qc.invalidateQueries({ queryKey })),
 			);
+			return options?.background || options?.apply ? undefined : refreshed;
 		},
 	});
 }

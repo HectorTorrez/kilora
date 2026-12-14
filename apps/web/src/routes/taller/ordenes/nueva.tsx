@@ -39,7 +39,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import { intakeActions } from "@/features/taller/order-intake";
-import { createOrderAction } from "@/features/taller/orders";
+import { createOrderAction, orderQuery } from "@/features/taller/orders";
 import {
 	unlessFailed,
 	useActiveBranch,
@@ -55,8 +55,10 @@ import {
 	type IntakeDraftState,
 	toIntakeInput,
 } from "@/lib/intake";
+import { warm } from "@/lib/route-data";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 const VEHICLE_PICKER_LIMIT = 6;
 
@@ -66,21 +68,20 @@ export const Route = createFileRoute("/taller/ordenes/nueva")({
 	}),
 	loaderDeps: ({ search: { vehiculo } }) => ({ vehiculo }),
 	loader: async ({ context, deps }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
-		await Promise.all([
+		const { workshopID } = selectedWorkspace(context.me);
+		const { queryClient } = context;
+		const vehicles = warm(
 			unlessFailed(
-				context.queryClient.ensureQueryData(
+				queryClient.ensureQueryData(
 					vehiclesPageQuery(workshopID, "", [], 0, {}, VEHICLE_PICKER_LIMIT),
 				),
 			),
-			deps.vehiculo
-				? unlessFailed(
-						context.queryClient.ensureQueryData(
-							vehicleQuery(workshopID, deps.vehiculo),
-						),
-					)
-				: Promise.resolve(),
-		]);
+		);
+		if (deps.vehiculo)
+			await unlessFailed(
+				queryClient.ensureQueryData(vehicleQuery(workshopID, deps.vehiculo)),
+			);
+		await vehicles;
 	},
 	component: NewOrderPage,
 });
@@ -436,7 +437,14 @@ function NewOrderPage() {
 	const create = useWorkshopMutation(
 		workshopID,
 		createOrderAction(workshopID),
-		{ inlineErrors: true },
+		{
+			inlineErrors: true,
+			apply: (qc, _variables, created) =>
+				qc.setQueryData(orderQuery(workshopID, created.id).queryKey, {
+					...created,
+					jobs: [],
+				}),
+		},
 	);
 	const matches = data?.items ?? [];
 	const chosen =

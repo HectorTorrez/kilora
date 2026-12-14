@@ -23,13 +23,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { customerQuery } from "@/features/taller/customers";
 import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { date, km, phone, shortDate } from "@/lib/format";
+import { warm } from "@/lib/route-data";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 export const Route = createFileRoute("/taller/clientes/$customerId")({
-	loader: async ({ context, params }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
-		return context.queryClient
-			.ensureQueryData(customerQuery(workshopID, params.customerId))
-			.catch(() => undefined);
+	loader: ({ context, params }) => {
+		const { workshopID } = selectedWorkspace(context.me);
+		return warm(
+			context.queryClient
+				.ensureQueryData(customerQuery(workshopID, params.customerId))
+				.catch(() => undefined),
+		);
 	},
 	component: CustomerPage,
 });

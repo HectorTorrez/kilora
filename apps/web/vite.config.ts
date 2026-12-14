@@ -53,7 +53,7 @@ const config = defineConfig({
 	plugins: [
 		apiProxy(),
 		devtools(),
-		nitro(),
+		nitro({ compressPublicAssets: { gzip: true, brotli: true } }),
 		tailwindcss(),
 		tanstackStart(),
 		viteReact(),

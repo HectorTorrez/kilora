@@ -43,7 +43,9 @@ import { vehiclesPageQuery } from "@/features/taller/vehicles";
 import { km, phone, shortDate } from "@/lib/format";
 import { validateFilteredListSearch } from "@/lib/list-search";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { warm } from "@/lib/route-data";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { selectedWorkspace } from "@/lib/workspace-selection";
 
 type VStatus = Exclude<components["schemas"]["VehicleStatus"], "archivado">;
 const vStatusValues: VStatus[] = ["provisional", "vinculado"];
@@ -58,20 +60,22 @@ export const Route = createFileRoute("/taller/vehiculos/")({
 		hasta,
 		pagina,
 	}),
-	loader: async ({ context, deps }) => {
-		const workshopID = context.me.memberships[0].workshop_id;
+	loader: ({ context, deps }) => {
+		const { workshopID } = selectedWorkspace(context.me);
 		const statuses = (deps.estado ? deps.estado.split(",") : []) as VStatus[];
 		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
 		const normalizedQ = (deps.q ?? "")
 			.trim()
 			.toLowerCase()
 			.replace(/[\s-]/g, "");
-		await unlessFailed(
-			context.queryClient.ensureQueryData(
-				vehiclesPageQuery(workshopID, normalizedQ, statuses, offset, {
-					from: deps.desde,
-					to: deps.hasta,
-				}),
+		return warm(
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					vehiclesPageQuery(workshopID, normalizedQ, statuses, offset, {
+						from: deps.desde,
+						to: deps.hasta,
+					}),
+				),
 			),
 		);
 	},

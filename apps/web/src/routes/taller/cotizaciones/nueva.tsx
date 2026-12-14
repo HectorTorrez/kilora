@@ -12,7 +12,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { customerQuery } from "@/features/taller/customers";
 import { useWorkshopMutation } from "@/features/taller/mutation";
-import { createCounterQuoteAction } from "@/features/taller/quotes";
+import {
+	counterQuoteQuery,
+	createCounterQuoteAction,
+} from "@/features/taller/quotes";
 import {
 	useActiveBranch,
 	useTallerContext,
@@ -63,6 +66,13 @@ function NewQuotePage() {
 	const create = useWorkshopMutation(
 		workshopID,
 		createCounterQuoteAction(workshopID),
+		{
+			apply: (qc, _variables, created) =>
+				qc.setQueryData(
+					counterQuoteQuery(workshopID, created.id).queryKey,
+					created,
+				),
+		},
 	);
 	const customer = useQuery({
 		...customerQuery(workshopID, cliente ?? ""),
