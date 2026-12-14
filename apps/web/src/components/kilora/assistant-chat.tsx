@@ -40,6 +40,7 @@ import {
 } from "@/lib/assistant";
 import { queryKeys } from "@/lib/query-keys";
 import { useAssistantConfirmation } from "@/lib/use-assistant-confirmation";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { DuplicateServiceDialog } from "./owner-service-feedback";
 
@@ -342,15 +343,7 @@ function loadMessages(mode: string): ChatMessage[] {
 }
 
 function useIsMobileViewport() {
-	const [isMobile, setIsMobile] = useState(false);
-	useEffect(() => {
-		const media = window.matchMedia("(max-width: 767px)");
-		const sync = () => setIsMobile(media.matches);
-		sync();
-		media.addEventListener("change", sync);
-		return () => media.removeEventListener("change", sync);
-	}, []);
-	return isMobile;
+	return useMediaQuery("(max-width: 767px)");
 }
 
 function hasMobileStickyActionBar(

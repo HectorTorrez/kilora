@@ -13,6 +13,7 @@ import { QueryContent } from "@/components/kilora/query-content";
 import { QuoteOutcomeBadge } from "@/components/kilora/quote-outcome";
 import { outcomeDot } from "@/components/kilora/quote-outcomes";
 import { SortableHead, useTableSort } from "@/components/kilora/sortable-table";
+import { StatusFilterTabs } from "@/components/kilora/status-filter-tabs";
 import {
 	EmptyState,
 	ListToolbar,
@@ -35,10 +36,10 @@ import {
 import { counterQuotesQuery } from "@/features/taller/quotes";
 import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { quoteOutcomeLabels } from "@/lib/domain";
-import { date, money, number, quoteCode, shortDate } from "@/lib/format";
+import { date, money, quoteCode, shortDate } from "@/lib/format";
+import { validateFilteredListSearch } from "@/lib/list-search";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { cn } from "@/lib/utils";
 
 type Outcome = components["schemas"]["CounterQuote"]["outcome"];
 const outcomeValues: Outcome[] = [
@@ -48,34 +49,15 @@ const outcomeValues: Outcome[] = [
 	"no_respondio",
 ];
 
+const outcomeTabOptions = outcomeValues.map((value) => ({
+	value,
+	label: quoteOutcomeLabels[value],
+	dot: outcomeDot(value),
+}));
+
 export const Route = createFileRoute("/taller/cotizaciones/")({
-	validateSearch: (
-		search: Record<string, unknown>,
-	): {
-		q?: string;
-		estado?: string;
-		desde?: string;
-		hasta?: string;
-		pagina?: number;
-	} => {
-		const values = String(search.estado ?? "")
-			.split(",")
-			.filter((v): v is Outcome => outcomeValues.includes(v as Outcome));
-		const day = (v: unknown) =>
-			typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined;
-		const q =
-			typeof search.q === "string" && search.q.trim() ? search.q : undefined;
-		const rawPage = Number(search.pagina);
-		const pagina =
-			Number.isInteger(rawPage) && rawPage > 1 ? rawPage : undefined;
-		return {
-			q,
-			estado: values.length ? values.join(",") : undefined,
-			desde: day(search.desde),
-			hasta: day(search.hasta),
-			pagina,
-		};
-	},
+	validateSearch: (search: Record<string, unknown>) =>
+		validateFilteredListSearch(search, outcomeValues),
 	loaderDeps: ({ search: { q, estado, desde, hasta, pagina } }) => ({
 		q,
 		estado,
@@ -120,70 +102,6 @@ function buildOutcomeOptions(counts: Record<string, number> | undefined) {
 		dot: outcomeDot(value),
 		count: counts?.[value] ?? 0,
 	}));
-}
-
-function QuoteOutcomeTabs({
-	outcomes,
-	counts,
-	totalCounts,
-	onChange,
-}: {
-	outcomes: Outcome[];
-	counts: Record<string, number> | undefined;
-	totalCounts: number | undefined;
-	onChange: (values: Outcome[]) => void;
-}) {
-	return (
-		<div
-			role="tablist"
-			aria-label="Filtrar cotizaciones por estado"
-			className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
-		>
-			<button
-				type="button"
-				role="tab"
-				aria-selected={outcomes.length === 0}
-				onClick={() => onChange([])}
-				className={cn(
-					"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-					outcomes.length === 0
-						? "border-seal bg-seal-soft text-seal"
-						: "bg-card text-ink-2 hover:bg-secondary",
-				)}
-			>
-				Todas
-				{totalCounts !== undefined && (
-					<span className="font-mono text-[11px] opacity-80 tabular-nums">
-						{number(totalCounts)}
-					</span>
-				)}
-			</button>
-			{outcomeValues.map((value) => {
-				const active = outcomes.length === 1 && outcomes[0] === value;
-				return (
-					<button
-						key={value}
-						type="button"
-						role="tab"
-						aria-selected={active}
-						onClick={() => onChange(active ? [] : [value])}
-						className={cn(
-							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-							active
-								? "border-seal bg-seal-soft text-seal"
-								: "bg-card text-ink-2 hover:bg-secondary",
-						)}
-					>
-						<span className={cn("size-2 rounded-full", outcomeDot(value))} />
-						{quoteOutcomeLabels[value]}
-						<span className="font-mono text-[11px] opacity-80 tabular-nums">
-							{number(counts?.[value] ?? 0)}
-						</span>
-					</button>
-				);
-			})}
-		</div>
-	);
 }
 
 function QuotesEmptyState({
@@ -468,9 +386,6 @@ function QuotesPage() {
 		setQuery("");
 		void navigate({ search: {}, replace: true });
 	};
-	const totalCounts = data
-		? outcomeValues.reduce((sum, s) => sum + (data.counts[s] ?? 0), 0)
-		: undefined;
 
 	return (
 		<PageBody>
@@ -498,11 +413,13 @@ function QuotesPage() {
 				}
 			/>
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
-				<QuoteOutcomeTabs
-					outcomes={outcomes}
+				<StatusFilterTabs
+					ariaLabel="Filtrar cotizaciones por estado"
+					allLabel="Todas"
+					options={outcomeTabOptions}
+					selected={outcomes}
 					counts={data?.counts}
-					totalCounts={totalCounts}
-					onChange={setOutcomes}
+					onSelect={setOutcomes}
 				/>
 				<ListToolbar>
 					<SearchInput

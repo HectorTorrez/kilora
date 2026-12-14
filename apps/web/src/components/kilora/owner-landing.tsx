@@ -17,9 +17,17 @@ import {
 import { RadioGroup } from "radix-ui";
 import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
-
 import { OWNER_FAQS } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import {
+	LANDING_SECTION_FRAME,
+	LANDING_SECTION_LABEL,
+	LandingClosing,
+	LandingFaq,
+	LandingHiddenPill,
+	LandingHonestItem,
+	LandingSectionHead,
+} from "./landing-sections";
 import { usePreviewSwapMotion } from "./use-landing-motion";
 
 type Viewer = "tu" | "mecanico" | "comprador";
@@ -110,8 +118,8 @@ const RECORDS: ExampleRecord[] = [
 	},
 ];
 
-const SECTION_LABEL =
-	"font-mono text-xs uppercase tracking-[0.12em] text-ink-3";
+const SECTION_LABEL = LANDING_SECTION_LABEL;
+const SECTION_FRAME = LANDING_SECTION_FRAME;
 
 const HERO_HIGHLIGHTS = [
 	{ label: "Gratis", desktopOnly: true },
@@ -463,17 +471,8 @@ function Concealable({
 	children: ReactNode;
 }) {
 	return (
-		<span data-motion="swap-item">{hidden ? <HiddenPill /> : children}</span>
-	);
-}
-
-function HiddenPill({ iconOnlyOnPhone }: { iconOnlyOnPhone?: boolean }) {
-	return (
-		<span className="inline-flex h-[18px] items-center gap-1 rounded-full border border-dashed border-input px-2 align-middle text-xs leading-none text-ink-3 max-md:px-1.5">
-			<Lock className="size-3" aria-hidden="true" />
-			<span className={iconOnlyOnPhone ? "max-md:sr-only" : undefined}>
-				Oculto
-			</span>
+		<span data-motion="swap-item">
+			{hidden ? <LandingHiddenPill /> : children}
 		</span>
 	);
 }
@@ -522,45 +521,6 @@ function RecordSource({
 	);
 }
 
-function OwnerSectionHead({
-	id,
-	titleId,
-	label,
-	title,
-	children,
-}: {
-	id: string;
-	titleId: string;
-	label: string;
-	title: string;
-	children?: ReactNode;
-}) {
-	return (
-		<div id={id} className="max-w-[720px] scroll-mt-[72px]">
-			<p data-motion="section-head-item" className={SECTION_LABEL}>
-				{label}
-			</p>
-			<h2
-				id={titleId}
-				data-motion="section-head-item"
-				className="mt-3 font-display text-[clamp(1.875rem,3.2vw,2.75rem)] max-[361px]:text-[1.625rem] leading-[1.08] font-bold tracking-[-0.025em] text-balance"
-			>
-				{title}
-			</h2>
-			{children && (
-				<p
-					data-motion="section-head-item"
-					className="mt-4 text-[16.5px] leading-relaxed text-pretty text-ink-2 md:text-lg"
-				>
-					{children}
-				</p>
-			)}
-		</div>
-	);
-}
-
-const SECTION_FRAME = "frame px-5 py-16 max-[361px]:px-4 md:px-8 md:py-24";
-
 const STEPS = [
 	{
 		title: "Registra tu carro",
@@ -591,7 +551,7 @@ export function OwnerReceiptFlow() {
 	return (
 		<section aria-labelledby="como-funciona-title" className="border-b">
 			<div className={SECTION_FRAME}>
-				<OwnerSectionHead
+				<LandingSectionHead
 					id="como-funciona"
 					titleId="como-funciona-title"
 					label="Cómo funciona"
@@ -807,7 +767,7 @@ export function OwnerShare() {
 	return (
 		<section aria-labelledby="compartir-title" className="border-b">
 			<div className={SECTION_FRAME}>
-				<OwnerSectionHead
+				<LandingSectionHead
 					id="compartir"
 					titleId="compartir-title"
 					label="Compartir"
@@ -815,7 +775,7 @@ export function OwnerShare() {
 				>
 					Manda un enlace por WhatsApp. Cada quien ve solo lo que le toca, y no
 					necesita cuenta.
-				</OwnerSectionHead>
+				</LandingSectionHead>
 				<div className="mt-10 max-w-[880px] md:mt-14">
 					<table
 						data-motion="table-rows"
@@ -932,7 +892,7 @@ function AccessValue({ value }: { value: Access }) {
 			</span>
 		);
 	}
-	return <HiddenPill iconOnlyOnPhone />;
+	return <LandingHiddenPill iconOnlyOnPhone />;
 }
 
 const PLAN_ITEMS = [
@@ -946,7 +906,7 @@ export function OwnerPricing() {
 	return (
 		<section aria-labelledby="precios-title" className="border-b">
 			<div className={SECTION_FRAME}>
-				<OwnerSectionHead
+				<LandingSectionHead
 					id="precios"
 					titleId="precios-title"
 					label="Precio"
@@ -994,17 +954,17 @@ export function OwnerPricing() {
 							Lo que Kilora es, y lo que no
 						</h3>
 						<ul className="mt-4 grid gap-3.5 text-[15px] text-ink-2">
-							<HonestItem icon={ShieldCheck}>
+							<LandingHonestItem icon={ShieldCheck}>
 								El sello verifica al taller, no cada reparación.
-							</HonestItem>
-							<HonestItem icon={User}>
+							</LandingHonestItem>
+							<LandingHonestItem icon={User}>
 								Lo que agregas tú queda marcado como tuyo, para que nadie lo
 								confunda con un registro del taller.
-							</HonestItem>
-							<HonestItem icon={Info}>
+							</LandingHonestItem>
+							<LandingHonestItem icon={Info}>
 								Kilora tiene lo que tú o tus talleres registran. No conoce el
 								pasado del carro antes de eso.
-							</HonestItem>
+							</LandingHonestItem>
 						</ul>
 					</div>
 				</div>
@@ -1013,132 +973,20 @@ export function OwnerPricing() {
 	);
 }
 
-function HonestItem({
-	icon: Icon,
-	children,
-}: {
-	icon: typeof Info;
-	children: ReactNode;
-}) {
-	return (
-		<li className="grid grid-cols-[22px_minmax(0,1fr)] gap-2.5">
-			<Icon className="mt-0.5 size-[18px] text-seal" aria-hidden="true" />
-			<span>{children}</span>
-		</li>
-	);
-}
-
-function OwnerFaqItem({
-	question,
-	answer,
-	defaultOpen,
-}: {
-	question: string;
-	answer: string;
-	defaultOpen: boolean;
-}) {
-	return (
-		<details
-			open={defaultOpen}
-			data-motion="stagger-item"
-			className="group border-b"
-		>
-			<summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
-				<h3>{question}</h3>
-				<Plus
-					className="size-[18px] shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-45"
-					aria-hidden="true"
-				/>
-			</summary>
-			<p className="max-w-[64ch] pr-10 pb-5 text-[15px] text-ink-2">{answer}</p>
-		</details>
-	);
-}
-
 export function OwnerFaq() {
-	return (
-		<section aria-labelledby="preguntas-title" className="border-b">
-			<div className={SECTION_FRAME}>
-				<OwnerSectionHead
-					id="preguntas"
-					titleId="preguntas-title"
-					label="Preguntas"
-					title="Lo que nos preguntan."
-				/>
-				<div className="mt-8 max-w-[880px] border-t md:mt-10">
-					{OWNER_FAQS.map((faq, index) => (
-						<OwnerFaqItem
-							key={faq.q}
-							question={faq.q}
-							answer={faq.a}
-							defaultOpen={index === 0}
-						/>
-					))}
-				</div>
-			</div>
-		</section>
-	);
+	return <LandingFaq items={OWNER_FAQS} />;
 }
 
 export function OwnerClosing({ demoEnabled }: { demoEnabled: boolean }) {
 	return (
-		<section
-			aria-labelledby="cierre-title"
-			data-header-tone="dark"
-			className="bg-[#111827] text-[#eef1f4] dark:border-b dark:border-border dark:bg-[#131a24]"
-		>
-			<div className="frame px-5 max-[361px]:px-4 md:px-8 xl:border-white/10">
-				<div
-					data-motion="rise"
-					className="grid grid-cols-1 gap-8 py-16 md:py-[88px] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
-				>
-					<div>
-						<h2
-							id="cierre-title"
-							className="max-w-[16em] font-display text-[clamp(1.875rem,3.4vw,2.875rem)] leading-[1.06] font-bold tracking-[-0.025em] text-balance"
-						>
-							Empieza con el último recibo que tengas a mano.
-						</h2>
-						<p className="mt-3.5 text-[17px] text-[#c7d0da]">
-							Gratis y sin tarjeta.
-						</p>
-					</div>
-					<div className="grid gap-1 md:flex md:flex-wrap md:gap-3">
-						<Link
-							to="/registro"
-							search={{ redirect: undefined }}
-							className={cn(
-								buttonVariants({ size: "lg" }),
-								"h-12 bg-white text-base text-[#1e4f8f] hover:bg-[#e3ebf6] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90",
-							)}
-						>
-							Crear mi historial gratis
-						</Link>
-						{demoEnabled && (
-							<Link
-								to="/login"
-								search={{ redirect: undefined }}
-								className={cn(
-									buttonVariants({ size: "lg", variant: "outline" }),
-									"h-11 border-0 bg-transparent text-base text-[#eef1f4] underline decoration-white/30 underline-offset-4 shadow-none hover:bg-white/5 hover:text-white dark:bg-transparent dark:hover:bg-white/5 md:h-12 md:border md:border-white/25 md:no-underline md:dark:border-white/25",
-								)}
-							>
-								Ver la demo
-							</Link>
-						)}
-					</div>
-					<p className="border-t border-white/10 pt-6 text-[15px] text-[#c7d0da] lg:col-span-2">
-						¿Tienes un taller?{" "}
-						<Link
-							to="/talleres"
-							className="inline-flex min-h-11 items-center gap-1.5 font-medium text-[#eef1f4] underline decoration-white/30 underline-offset-4"
-						>
-							Kilora para talleres
-							<ArrowRight className="size-4" aria-hidden="true" />
-						</Link>
-					</p>
-				</div>
-			</div>
-		</section>
+		<LandingClosing
+			title="Empieza con el último recibo que tengas a mano."
+			subtitle="Gratis y sin tarjeta."
+			primaryLabel="Crear mi historial gratis"
+			demoEnabled={demoEnabled}
+			switchPrompt="¿Tienes un taller?"
+			switchLabel="Kilora para talleres"
+			switchTo="/talleres"
+		/>
 	);
 }

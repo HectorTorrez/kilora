@@ -10,7 +10,7 @@ import {
 } from "date-fns";
 import { es } from "date-fns/locale";
 import { CalendarDays, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { DateRange as PickerRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -20,6 +20,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { todayISO } from "@/lib/format";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
 /** Rango de fechas en formato AAAA-MM-DD; ambos extremos son inclusivos. */
@@ -209,14 +210,7 @@ export function DateRangeFilter({
 }) {
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState<PickerRange | undefined>();
-	const [twoMonths, setTwoMonths] = useState(false);
-	useEffect(() => {
-		const mq = window.matchMedia("(min-width: 768px)");
-		const sync = () => setTwoMonths(mq.matches);
-		sync();
-		mq.addEventListener("change", sync);
-		return () => mq.removeEventListener("change", sync);
-	}, []);
+	const twoMonths = useMediaQuery("(min-width: 768px)");
 	const active = !!(value.from || value.to);
 	const options = presets();
 	const today = toDate(todayISO()) ?? new Date();

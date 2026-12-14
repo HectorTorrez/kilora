@@ -8,23 +8,18 @@ import {
 	FileText,
 	LayoutDashboard,
 	LayoutTemplate,
-	LogOut,
 	MapPin,
 	Menu,
-	Monitor,
-	Moon,
 	PanelLeftClose,
 	PanelLeftOpen,
 	Plus,
 	Search,
 	ShieldCheck,
 	Sparkles,
-	Sun,
 	UserRound,
 	Users,
 	X,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 import {
 	lazy,
 	type ReactNode,
@@ -36,6 +31,12 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { DemoBanner } from "@/components/kilora/demo";
+import {
+	LazyAssistantChat,
+	SignOutMenuItem,
+	UserMenuHeader,
+	useCommandShortcut,
+} from "@/components/kilora/shell-shared";
 import { Button } from "@/components/ui/button";
 import {
 	Drawer,
@@ -66,11 +67,6 @@ import { useLogout } from "@/lib/auth";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const LazyAssistantChat = lazy(() =>
-	import("@/components/kilora/assistant-chat").then((m) => ({
-		default: m.AssistantChat,
-	})),
-);
 const LazyTallerCommand = lazy(() =>
 	import("@/components/kilora/taller-command").then((m) => ({
 		default: m.TallerCommand,
@@ -249,19 +245,6 @@ function writeLocalStorage(key: string, value: string | null) {
 		if (value === null) localStorage.removeItem(key);
 		else localStorage.setItem(key, value);
 	} catch {}
-}
-
-function useCommandShortcut(onToggle: () => void) {
-	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-				event.preventDefault();
-				onToggle();
-			}
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [onToggle]);
 }
 
 function MobileHeader({
@@ -910,12 +893,6 @@ function SidebarAssistantButton({
 	);
 }
 
-const themeOptions = [
-	["light", "Claro", Sun],
-	["dark", "Oscuro", Moon],
-	["system", "Auto", Monitor],
-] as const;
-
 function SidebarUserMenu({
 	collapsed,
 	userName,
@@ -931,7 +908,6 @@ function SidebarUserMenu({
 	signingOut: boolean;
 	onSignOut: () => void;
 }) {
-	const { theme, setTheme } = useTheme();
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
@@ -965,41 +941,7 @@ function SidebarUserMenu({
 				</button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent side="top" align="start" className="w-56">
-				<DropdownMenuLabel className="font-normal">
-					<p title={userName} className="truncate text-sm font-semibold">
-						{userName}
-					</p>
-					<p title={userEmail} className="truncate text-xs text-ink-3">
-						{userEmail}
-					</p>
-				</DropdownMenuLabel>
-				<DropdownMenuSeparator />
-				<DropdownMenuLabel className="text-xs font-medium text-ink-3">
-					Apariencia
-				</DropdownMenuLabel>
-				<div className="grid grid-cols-3 gap-1 px-2 pb-1.5">
-					{themeOptions.map(([value, label, Icon]) => {
-						const activeTheme = (theme ?? "light") === value;
-						return (
-							<button
-								key={value}
-								type="button"
-								aria-pressed={activeTheme}
-								onClick={() => setTheme(value)}
-								className={cn(
-									"flex flex-col items-center gap-1 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
-									activeTheme
-										? "border-seal bg-seal-soft text-seal"
-										: "border-transparent bg-secondary/60 text-ink-2 hover:bg-secondary",
-								)}
-							>
-								<Icon className="size-3.5" aria-hidden="true" />
-								{label}
-							</button>
-						);
-					})}
-				</div>
-				<DropdownMenuSeparator />
+				<UserMenuHeader name={userName} email={userEmail} />
 				<DropdownMenuItem asChild>
 					<Link to="/mis-vehiculos/cuenta">
 						<UserRound className="size-4" />
@@ -1012,14 +954,7 @@ function SidebarUserMenu({
 						Mis vehículos
 					</Link>
 				</DropdownMenuItem>
-				<DropdownMenuItem
-					variant="destructive"
-					disabled={signingOut}
-					onSelect={onSignOut}
-				>
-					<LogOut className="size-4" />
-					{signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
-				</DropdownMenuItem>
+				<SignOutMenuItem signingOut={signingOut} onSignOut={onSignOut} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

@@ -12,6 +12,7 @@ import { ListPagination } from "@/components/kilora/list-pagination";
 import { orderDot } from "@/components/kilora/order-status";
 import { QueryContent } from "@/components/kilora/query-content";
 import { SortableHead, useTableSort } from "@/components/kilora/sortable-table";
+import { StatusFilterTabs } from "@/components/kilora/status-filter-tabs";
 import {
 	EmptyState,
 	ListToolbar,
@@ -36,10 +37,10 @@ import {
 	useTallerContext,
 	useWorkshopId,
 } from "@/features/taller/session";
-import { date, number, shortDate, statusLabel } from "@/lib/format";
+import { date, shortDate, statusLabel } from "@/lib/format";
+import { validateFilteredListSearch } from "@/lib/list-search";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { cn } from "@/lib/utils";
 
 type Status = components["schemas"]["WorkOrderStatus"];
 const statusValues: Status[] = [
@@ -50,34 +51,15 @@ const statusValues: Status[] = [
 	"cancelado",
 ];
 
+const orderStatusOptions = statusValues.map((value) => ({
+	value,
+	label: statusLabel(value),
+	dot: orderDot(value),
+}));
+
 export const Route = createFileRoute("/taller/ordenes/")({
-	validateSearch: (
-		search: Record<string, unknown>,
-	): {
-		q?: string;
-		estado?: string;
-		desde?: string;
-		hasta?: string;
-		pagina?: number;
-	} => {
-		const values = String(search.estado ?? "")
-			.split(",")
-			.filter((v): v is Status => statusValues.includes(v as Status));
-		const day = (v: unknown) =>
-			typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined;
-		const q =
-			typeof search.q === "string" && search.q.trim() ? search.q : undefined;
-		const rawPage = Number(search.pagina);
-		const pagina =
-			Number.isInteger(rawPage) && rawPage > 1 ? rawPage : undefined;
-		return {
-			q,
-			estado: values.length ? values.join(",") : undefined,
-			desde: day(search.desde),
-			hasta: day(search.hasta),
-			pagina,
-		};
-	},
+	validateSearch: (search: Record<string, unknown>) =>
+		validateFilteredListSearch(search, statusValues),
 	loaderDeps: ({ search: { q, estado, desde, hasta, pagina } }) => ({
 		q,
 		estado,
@@ -105,72 +87,6 @@ export const Route = createFileRoute("/taller/ordenes/")({
 
 type OrderRow = components["schemas"]["WorkOrderSummary"];
 type OrderSortKey = "number" | "vehicle" | "reason" | "status" | "received";
-
-function OrderStatusTabs({
-	statuses,
-	counts,
-	onSelect,
-}: {
-	statuses: Status[];
-	counts?: Record<string, number>;
-	onSelect: (values: Status[]) => void;
-}) {
-	const totalCounts = counts
-		? statusValues.reduce((sum, s) => sum + (counts[s] ?? 0), 0)
-		: undefined;
-
-	return (
-		<div
-			role="tablist"
-			aria-label="Filtrar órdenes por estado"
-			className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
-		>
-			<button
-				type="button"
-				role="tab"
-				aria-selected={statuses.length === 0}
-				onClick={() => onSelect([])}
-				className={cn(
-					"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-					statuses.length === 0
-						? "border-seal bg-seal-soft text-seal"
-						: "bg-card text-ink-2 hover:bg-secondary",
-				)}
-			>
-				Todas
-				{totalCounts !== undefined && (
-					<span className="font-mono text-[11px] opacity-80 tabular-nums">
-						{number(totalCounts)}
-					</span>
-				)}
-			</button>
-			{statusValues.map((value) => {
-				const active = statuses.length === 1 && statuses[0] === value;
-				return (
-					<button
-						key={value}
-						type="button"
-						role="tab"
-						aria-selected={active}
-						onClick={() => onSelect(active ? [] : [value])}
-						className={cn(
-							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-							active
-								? "border-seal bg-seal-soft text-seal"
-								: "bg-card text-ink-2 hover:bg-secondary",
-						)}
-					>
-						<span className={cn("size-2 rounded-full", orderDot(value))} />
-						{statusLabel(value)}
-						<span className="font-mono text-[11px] opacity-80 tabular-nums">
-							{number(counts?.[value] ?? 0)}
-						</span>
-					</button>
-				);
-			})}
-		</div>
-	);
-}
 
 function OrdersMobileList({ rows }: { rows: OrderRow[] }) {
 	return (
@@ -394,8 +310,11 @@ function OrdersPage() {
 			<PageHeader eyebrow="Operación" title="Órdenes de trabajo" />
 
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
-				<OrderStatusTabs
-					statuses={statuses}
+				<StatusFilterTabs
+					ariaLabel="Filtrar órdenes por estado"
+					allLabel="Todas"
+					options={orderStatusOptions}
+					selected={statuses}
 					counts={data?.counts}
 					onSelect={setStatuses}
 				/>

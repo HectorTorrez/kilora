@@ -1,12 +1,13 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight, BadgeCheck, Printer, Sparkles } from "lucide-react";
 import { HistoryTimeline } from "@/components/kilora/history-timeline";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { PublicTokenUnavailable } from "@/components/kilora/public-token-page";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
 import { api, isNotFound, unwrap } from "@/lib/api";
 import { date, day, km, number, plural } from "@/lib/format";
+import { PUBLIC_TOKEN_HEADERS } from "@/lib/public-token";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
 async function getReport(token: string) {
@@ -48,23 +49,12 @@ export const Route = createFileRoute("/r/$token")({
 			{ name: "robots", content: "noindex" },
 		],
 	}),
+	headers: () => PUBLIC_TOKEN_HEADERS,
 	notFoundComponent: () => (
-		<main className="mx-auto max-w-xl space-y-4 px-5 py-16">
-			<p className="text-xs font-bold tracking-widest text-seal">
-				<Link to="/" className="underline-offset-4 hover:underline">
-					KILORA
-				</Link>
-			</p>
-			<Alert>
-				<AlertTitle>Reporte no disponible</AlertTitle>
-				<AlertDescription>
-					El enlace puede haber vencido o el propietario lo desactivó.
-				</AlertDescription>
-			</Alert>
-			<Button variant="outline" asChild>
-				<Link to="/">Ir al inicio de Kilora</Link>
-			</Button>
-		</main>
+		<PublicTokenUnavailable
+			title="Reporte no disponible"
+			description="El enlace puede haber vencido o el propietario lo desactivó."
+		/>
 	),
 	component: PublicReport,
 });

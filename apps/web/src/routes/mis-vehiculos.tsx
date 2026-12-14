@@ -12,17 +12,12 @@ import {
 	Car,
 	Check,
 	ChevronsUpDown,
-	LogOut,
-	Monitor,
-	Moon,
 	Search,
 	Smartphone,
 	Sparkles,
-	Sun,
 	UserRound,
 } from "lucide-react";
-import { useTheme } from "next-themes";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { toast } from "sonner";
 import {
 	AssistantProvider,
@@ -30,6 +25,12 @@ import {
 } from "@/components/kilora/assistant-context";
 import { DemoBanner } from "@/components/kilora/demo";
 import { InstallAppDialog } from "@/components/kilora/install-app-dialog";
+import {
+	LazyAssistantChat,
+	SignOutMenuItem,
+	UserMenuHeader,
+	useCommandShortcut,
+} from "@/components/kilora/shell-shared";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -45,11 +46,6 @@ import { ownerVehiclesQuery } from "@/lib/owner";
 import { canOfferInstall, useInstallSupport } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
 
-const LazyAssistantChat = lazy(() =>
-	import("@/components/kilora/assistant-chat").then((m) => ({
-		default: m.AssistantChat,
-	})),
-);
 const LazyOwnerCommand = lazy(() =>
 	import("@/components/kilora/owner-command").then((m) => ({
 		default: m.OwnerCommand,
@@ -106,21 +102,6 @@ function extractActiveVehicleId(pathname: string) {
 	const match = /^\/mis-vehiculos\/([^/]+)$/.exec(pathname);
 	if (!match || match[1] === "cuenta" || match[1] === "escanear") return null;
 	return match[1];
-}
-
-function useCommandShortcut(
-	setOpen: React.Dispatch<React.SetStateAction<boolean>>,
-) {
-	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-				event.preventDefault();
-				setOpen((prev) => !prev);
-			}
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [setOpen]);
 }
 
 function VehicleSwitcher({
@@ -189,40 +170,6 @@ function VehicleSwitcher({
 	);
 }
 
-const THEME_OPTIONS = [
-	["light", "Claro", Sun],
-	["dark", "Oscuro", Moon],
-	["system", "Auto", Monitor],
-] as const;
-
-function ThemePicker() {
-	const { theme, setTheme } = useTheme();
-	return (
-		<div className="grid grid-cols-3 gap-1 px-2 pb-1.5">
-			{THEME_OPTIONS.map(([value, label, Icon]) => {
-				const activeTheme = (theme ?? "light") === value;
-				return (
-					<button
-						key={value}
-						type="button"
-						aria-pressed={activeTheme}
-						onClick={() => setTheme(value)}
-						className={cn(
-							"flex flex-col items-center gap-1 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
-							activeTheme
-								? "border-seal bg-seal-soft text-seal dark:border-primary dark:bg-accent dark:text-accent-foreground"
-								: "border-transparent bg-secondary/60 text-ink-2 hover:bg-secondary",
-						)}
-					>
-						<Icon className="size-3.5" aria-hidden />
-						{label}
-					</button>
-				);
-			})}
-		</div>
-	);
-}
-
 function OwnerUserMenu({
 	fullName,
 	email,
@@ -264,23 +211,7 @@ function OwnerUserMenu({
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-64">
-				<DropdownMenuLabel className="font-normal">
-					<span
-						className="block truncate text-sm font-semibold text-foreground"
-						title={fullName}
-					>
-						{fullName}
-					</span>
-					<span className="block truncate text-xs text-ink-3" title={email}>
-						{email}
-					</span>
-				</DropdownMenuLabel>
-				<DropdownMenuSeparator />
-				<DropdownMenuLabel className="text-xs font-medium text-ink-3">
-					Apariencia
-				</DropdownMenuLabel>
-				<ThemePicker />
-				<DropdownMenuSeparator />
+				<UserMenuHeader name={fullName} email={email} />
 				{hasWorkshops && (
 					<DropdownMenuItem asChild>
 						<Link to="/taller">
@@ -302,14 +233,7 @@ function OwnerUserMenu({
 					</DropdownMenuItem>
 				)}
 				<DropdownMenuSeparator />
-				<DropdownMenuItem
-					variant="destructive"
-					disabled={signingOut}
-					onSelect={onSignOut}
-				>
-					<LogOut className="size-4" />
-					{signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
-				</DropdownMenuItem>
+				<SignOutMenuItem signingOut={signingOut} onSignOut={onSignOut} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -439,7 +363,8 @@ function Layout() {
 	const [commandOpen, setCommandOpen] = useState(false);
 	const [assistantOpen, setAssistantOpen] = useState(false);
 	const [installOpen, setInstallOpen] = useState(false);
-	useCommandShortcut(setCommandOpen);
+	const toggleCommand = useCallback(() => setCommandOpen((prev) => !prev), []);
+	useCommandShortcut(toggleCommand);
 	const installSupport = useInstallSupport();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,

@@ -69,6 +69,7 @@ import {
 	zoneInfo,
 	zones,
 } from "@/lib/parts-map";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import {
 	type BodyType,
@@ -130,15 +131,7 @@ function hasWebGL() {
 }
 
 function useIsDesktop() {
-	const [desktop, setDesktop] = useState(true);
-	useEffect(() => {
-		const media = window.matchMedia("(min-width: 1024px)");
-		const update = () => setDesktop(media.matches);
-		update();
-		media.addEventListener("change", update);
-		return () => media.removeEventListener("change", update);
-	}, []);
-	return desktop;
+	return useMediaQuery("(min-width: 1024px)", true);
 }
 
 const STEP_MS = 1100;

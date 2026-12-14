@@ -1,13 +1,12 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
-import {
-	createFileRoute,
-	Link,
-	notFound,
-	useRouter,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight, Check, Clock, RefreshCw } from "lucide-react";
 import { IntakeSummaryView } from "@/components/kilora/order-intake-card";
+import {
+	PublicTokenError,
+	PublicTokenUnavailable,
+} from "@/components/kilora/public-token-page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -16,6 +15,7 @@ import { isNotFound } from "@/lib/api";
 import { statusLabel } from "@/lib/format";
 import { publicIntakePhotoUrl } from "@/lib/intake";
 import { publicOrderTrackingQuery, trackingDate } from "@/lib/order-tracking";
+import { PUBLIC_TOKEN_HEADERS } from "@/lib/public-token";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -51,66 +51,28 @@ export const Route = createFileRoute("/estado/$token")({
 			{ name: "referrer", content: "no-referrer" },
 		],
 	}),
-	headers: () => ({
-		"Cache-Control": "no-store",
-		"Referrer-Policy": "no-referrer",
-		"X-Robots-Tag": "noindex, nofollow, noarchive",
-	}),
-	notFoundComponent: TrackingUnavailable,
-	errorComponent: TrackingLoadError,
+	headers: () => PUBLIC_TOKEN_HEADERS,
+	notFoundComponent: () => (
+		<PublicTokenUnavailable
+			title="Seguimiento no disponible"
+			description="El enlace puede haber vencido o el taller lo desactivó. Pedile un enlace nuevo al taller."
+		/>
+	),
+	errorComponent: () => (
+		<PublicTokenError title="No pudimos cargar el seguimiento" />
+	),
 	component: PublicOrderTracking,
 });
-
-function TrackingUnavailable() {
-	return (
-		<main className="mx-auto max-w-xl px-5 py-16">
-			<Card className="gap-4 p-6 shadow-none">
-				<p className="text-xs font-semibold tracking-widest text-seal">
-					<Link to="/" className="underline-offset-4 hover:underline">
-						KILORA
-					</Link>
-				</p>
-				<h1 className="font-display text-2xl font-bold">
-					Seguimiento no disponible
-				</h1>
-				<p className="text-sm text-ink-3">
-					El enlace puede haber vencido o el taller lo desactivó. Pedile un
-					enlace nuevo al taller.
-				</p>
-				<div>
-					<Button variant="outline" asChild>
-						<Link to="/">Ir al inicio de Kilora</Link>
-					</Button>
-				</div>
-			</Card>
-		</main>
-	);
-}
-function TrackingLoadError() {
-	const router = useRouter();
-	return (
-		<main className="mx-auto max-w-xl px-5 py-16">
-			<Alert variant="destructive">
-				<AlertTitle>No pudimos cargar el seguimiento</AlertTitle>
-				<AlertDescription>
-					Intentá de nuevo en un momento.
-					<Button
-						type="button"
-						variant="outline"
-						className="mt-3"
-						onClick={() => router.invalidate()}
-					>
-						Reintentar
-					</Button>
-				</AlertDescription>
-			</Alert>
-		</main>
-	);
-}
 function PublicOrderTracking() {
 	const { token } = Route.useParams();
 	const query = useQuery(publicOrderTrackingQuery(token));
-	if (query.error && isNotFound(query.error)) return <TrackingUnavailable />;
+	if (query.error && isNotFound(query.error))
+		return (
+			<PublicTokenUnavailable
+				title="Seguimiento no disponible"
+				description="El enlace puede haber vencido o el taller lo desactivó. Pedile un enlace nuevo al taller."
+			/>
+		);
 	const data = query.data;
 	if (!data) return null;
 	return (

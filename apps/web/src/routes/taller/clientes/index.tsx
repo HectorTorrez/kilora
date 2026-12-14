@@ -30,20 +30,12 @@ import {
 import { customersPageQuery } from "@/features/taller/customers";
 import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
 import { number, phone, plural, shortDate } from "@/lib/format";
+import { validatePaginatedSearch } from "@/lib/list-search";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 export const Route = createFileRoute("/taller/clientes/")({
-	validateSearch: (
-		search: Record<string, unknown>,
-	): { q?: string; pagina?: number } => {
-		const q =
-			typeof search.q === "string" && search.q.trim() ? search.q : undefined;
-		const rawPage = Number(search.pagina);
-		const pagina =
-			Number.isInteger(rawPage) && rawPage > 1 ? rawPage : undefined;
-		return { q, pagina };
-	},
+	validateSearch: validatePaginatedSearch,
 	loaderDeps: ({ search: { q, pagina } }) => ({ q, pagina }),
 	loader: async ({ context, deps }) => {
 		const workshopID = context.me.memberships[0].workshop_id;

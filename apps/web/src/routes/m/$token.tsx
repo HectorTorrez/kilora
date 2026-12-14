@@ -1,20 +1,20 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
-import {
-	createFileRoute,
-	Link,
-	notFound,
-	useRouter,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight, Printer, Wrench } from "lucide-react";
 import { HistoryItems } from "@/components/kilora/history-record";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+	PublicTokenError,
+	PublicTokenUnavailable,
+} from "@/components/kilora/public-token-page";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
 import { isNotFound } from "@/lib/api";
 import { date, day, km } from "@/lib/format";
 import { publicMechanicShareQuery } from "@/lib/mechanic-share";
+import { PUBLIC_TOKEN_HEADERS } from "@/lib/public-token";
 import { OG_IMAGE, SITE_NAME } from "@/lib/site";
 
 export const Route = createFileRoute("/m/$token")({
@@ -52,54 +52,31 @@ export const Route = createFileRoute("/m/$token")({
 			{ name: "referrer", content: "no-referrer" },
 		],
 	}),
-	headers: () => ({
-		"Cache-Control": "no-store",
-		"Referrer-Policy": "no-referrer",
-		"X-Robots-Tag": "noindex, nofollow, noarchive",
-	}),
-	notFoundComponent: Unavailable,
-	errorComponent: LoadError,
+	headers: () => PUBLIC_TOKEN_HEADERS,
+	notFoundComponent: () => (
+		<PublicTokenUnavailable
+			title="Enlace para el mecánico no disponible"
+			description="El enlace venció o fue desactivado. Pedile uno nuevo al propietario."
+		/>
+	),
+	errorComponent: () => (
+		<PublicTokenError title="No pudimos cargar los antecedentes" />
+	),
 	component: PublicMechanicShare,
 });
-
-function Unavailable() {
-	return (
-		<main className="mx-auto max-w-xl space-y-4 px-5 py-16">
-			<Alert>
-				<AlertTitle>Enlace para el mecánico no disponible</AlertTitle>
-				<AlertDescription>
-					El enlace venció o fue desactivado. Pedile uno nuevo al propietario.
-				</AlertDescription>
-			</Alert>
-			<Button variant="outline" asChild>
-				<Link to="/">Ir al inicio de Kilora</Link>
-			</Button>
-		</main>
-	);
-}
-
-function LoadError() {
-	const router = useRouter();
-	return (
-		<main className="mx-auto max-w-xl px-5 py-16">
-			<Alert variant="destructive">
-				<AlertTitle>No pudimos cargar los antecedentes</AlertTitle>
-				<AlertDescription>
-					Intentá de nuevo en un momento.
-					<Button variant="link" onClick={() => router.invalidate()}>
-						Reintentar
-					</Button>
-				</AlertDescription>
-			</Alert>
-		</main>
-	);
-}
 
 function PublicMechanicShare() {
 	const { token } = Route.useParams();
 	const query = useQuery(publicMechanicShareQuery(token));
 	if (query.isError)
-		return isNotFound(query.error) ? <Unavailable /> : <LoadError />;
+		return isNotFound(query.error) ? (
+			<PublicTokenUnavailable
+				title="Enlace para el mecánico no disponible"
+				description="El enlace venció o fue desactivado. Pedile uno nuevo al propietario."
+			/>
+		) : (
+			<PublicTokenError title="No pudimos cargar los antecedentes" />
+		);
 	const share = query.data;
 	if (!share) return null;
 	const v = share.vehicle;

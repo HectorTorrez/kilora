@@ -12,6 +12,7 @@ import { FormDialog } from "@/components/kilora/form-dialog";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { QueryContent } from "@/components/kilora/query-content";
 import { SortableHead, useTableSort } from "@/components/kilora/sortable-table";
+import { StatusFilterTabs } from "@/components/kilora/status-filter-tabs";
 import { VehicleForm } from "@/components/kilora/vehicle-form";
 import {
 	EmptyState,
@@ -39,42 +40,17 @@ import {
 	useWorkshopId,
 } from "@/features/taller/session";
 import { vehiclesPageQuery } from "@/features/taller/vehicles";
-import { km, number, phone, shortDate } from "@/lib/format";
+import { km, phone, shortDate } from "@/lib/format";
+import { validateFilteredListSearch } from "@/lib/list-search";
 import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { cn } from "@/lib/utils";
 
 type VStatus = Exclude<components["schemas"]["VehicleStatus"], "archivado">;
 const vStatusValues: VStatus[] = ["provisional", "vinculado"];
 
 export const Route = createFileRoute("/taller/vehiculos/")({
-	validateSearch: (
-		search: Record<string, unknown>,
-	): {
-		q?: string;
-		estado?: string;
-		desde?: string;
-		hasta?: string;
-		pagina?: number;
-	} => {
-		const values = String(search.estado ?? "")
-			.split(",")
-			.filter((v): v is VStatus => vStatusValues.includes(v as VStatus));
-		const day = (v: unknown) =>
-			typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined;
-		const q =
-			typeof search.q === "string" && search.q.trim() ? search.q : undefined;
-		const rawPage = Number(search.pagina);
-		const pagina =
-			Number.isInteger(rawPage) && rawPage > 1 ? rawPage : undefined;
-		return {
-			q,
-			estado: values.length ? values.join(",") : undefined,
-			desde: day(search.desde),
-			hasta: day(search.hasta),
-			pagina,
-		};
-	},
+	validateSearch: (search: Record<string, unknown>) =>
+		validateFilteredListSearch(search, vStatusValues),
 	loaderDeps: ({ search: { q, estado, desde, hasta, pagina } }) => ({
 		q,
 		estado,
@@ -115,72 +91,6 @@ type VehicleSortKey =
 	| "km"
 	| "status"
 	| "activity";
-
-function VehicleStatusTabs({
-	statuses,
-	counts,
-	onSelect,
-}: {
-	statuses: VStatus[];
-	counts?: Record<string, number>;
-	onSelect: (values: VStatus[]) => void;
-}) {
-	const totalCounts = counts
-		? statusOptions.reduce((sum, o) => sum + (counts[o.value] ?? 0), 0)
-		: undefined;
-
-	return (
-		<div
-			role="tablist"
-			aria-label="Filtrar vehículos por estado"
-			className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
-		>
-			<button
-				type="button"
-				role="tab"
-				aria-selected={statuses.length === 0}
-				onClick={() => onSelect([])}
-				className={cn(
-					"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-					statuses.length === 0
-						? "border-seal bg-seal-soft text-seal"
-						: "bg-card text-ink-2 hover:bg-secondary",
-				)}
-			>
-				Todos
-				{totalCounts !== undefined && (
-					<span className="font-mono text-[11px] opacity-80 tabular-nums">
-						{number(totalCounts)}
-					</span>
-				)}
-			</button>
-			{statusOptions.map((o) => {
-				const active = statuses.length === 1 && statuses[0] === o.value;
-				return (
-					<button
-						key={o.value}
-						type="button"
-						role="tab"
-						aria-selected={active}
-						onClick={() => onSelect(active ? [] : [o.value])}
-						className={cn(
-							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-							active
-								? "border-seal bg-seal-soft text-seal"
-								: "bg-card text-ink-2 hover:bg-secondary",
-						)}
-					>
-						<span className={cn("size-2 rounded-full", o.dot)} />
-						{o.label}
-						<span className="font-mono text-[11px] opacity-80 tabular-nums">
-							{number(counts?.[o.value] ?? 0)}
-						</span>
-					</button>
-				);
-			})}
-		</div>
-	);
-}
 
 function VehiclesMobileList({ rows }: { rows: VehicleRow[] }) {
 	return (
@@ -473,8 +383,11 @@ function VehiclesPage() {
 			/>
 
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
-				<VehicleStatusTabs
-					statuses={statuses}
+				<StatusFilterTabs
+					ariaLabel="Filtrar vehículos por estado"
+					allLabel="Todos"
+					options={statusOptions}
+					selected={statuses}
 					counts={data?.counts}
 					onSelect={setStatuses}
 				/>

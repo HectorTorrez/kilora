@@ -1,13 +1,14 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { PartDialog, PartThumb } from "@/components/kilora/car-anatomy";
-import { Button } from "@/components/ui/button";
+import { PublicTokenUnavailable } from "@/components/kilora/public-token-page";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { api, isNotFound, unwrap } from "@/lib/api";
 import { date, day, money } from "@/lib/format";
 import { formatCents, lineCents } from "@/lib/money";
 import { type PartKey, partWhere } from "@/lib/part-catalog";
+import { PUBLIC_TOKEN_HEADERS } from "@/lib/public-token";
 import { plans } from "@/lib/vehicle-plans";
 
 async function getQuote(token: string) {
@@ -53,33 +54,12 @@ export const Route = createFileRoute("/c/$token")({
 			],
 		};
 	},
-	headers: () => ({
-		"Cache-Control": "no-store",
-		"Referrer-Policy": "no-referrer",
-		"X-Robots-Tag": "noindex, nofollow, noarchive",
-	}),
+	headers: () => PUBLIC_TOKEN_HEADERS,
 	notFoundComponent: () => (
-		<main className="mx-auto max-w-xl px-5 py-16">
-			<Card className="space-y-4 p-6 shadow-none">
-				<p className="text-xs font-semibold tracking-widest text-seal">
-					<Link to="/" className="hover:underline">
-						KILORA
-					</Link>
-				</p>
-				<h1 className="font-display text-2xl font-bold">
-					Cotización no disponible
-				</h1>
-				<p className="text-sm text-ink-3">
-					El enlace puede haber vencido o ya no estar disponible. Pedile un
-					enlace nuevo al taller.
-				</p>
-				<div>
-					<Button asChild variant="outline" size="sm">
-						<Link to="/">Ir al inicio</Link>
-					</Button>
-				</div>
-			</Card>
-		</main>
+		<PublicTokenUnavailable
+			title="Cotización no disponible"
+			description="El enlace puede haber vencido o ya no estar disponible. Pedile un enlace nuevo al taller."
+		/>
 	),
 	component: PublicQuote,
 });
