@@ -54,7 +54,7 @@ func TestOrderTrackingPublicProjectionAndLifecycle(t *testing.T) {
 	if err != nil || !parsed.Equal(eta) {
 		t.Fatal(public)
 	}
-	allowed := map[string]bool{"number": true, "status": true, "customer_update": true, "estimated_ready_at": true, "updated_at": true, "received_at": true, "completed_at": true, "cancelled_at": true, "workshop_name": true, "branch_name": true, "vehicle": true, "expires_at": true}
+	allowed := map[string]bool{"number": true, "status": true, "customer_update": true, "estimated_ready_at": true, "updated_at": true, "received_at": true, "completed_at": true, "cancelled_at": true, "workshop_name": true, "branch_name": true, "vehicle": true, "expires_at": true, "intake": true}
 	if len(public) != len(allowed) {
 		t.Fatal(public)
 	}
@@ -62,6 +62,9 @@ func TestOrderTrackingPublicProjectionAndLifecycle(t *testing.T) {
 		if !allowed[key] {
 			t.Fatalf("unexpected public field %s", key)
 		}
+	}
+	if public["intake"] != nil {
+		t.Fatal(public)
 	}
 	publicVehicle := public["vehicle"].(map[string]any)
 	if len(publicVehicle) != 3 || publicVehicle["make"] != "Toyota" || publicVehicle["model"] != "Corolla" || publicVehicle["year"] != float64(2015) {
