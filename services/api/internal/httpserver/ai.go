@@ -20,21 +20,22 @@ const (
 
 var errAIDisabled = httpError{http.StatusServiceUnavailable, "La IA no está configurada"}
 
-// aiPaths son las rutas que llaman al modelo y necesitan más tiempo que el
-// límite general. Se reconocen por el final de la ruta.
-var aiPaths = []string{"/ai/quote-draft", receiptPath, "/ai/explain", "/ai/message", "/recommendations/suggest", "/report"}
+var aiPaths = []string{"/ai/quote-draft", receiptPath, dashboardReadPath, "/ai/explain", "/ai/message", "/recommendations/suggest", "/report"}
 
 const (
-	receiptPath = "/ai/receipt"
-	// maxReceiptBody admite un comprobante de hasta 4 MB codificado en base64.
+	receiptPath     = "/ai/receipt"
 	maxReceiptBody  = 6 << 20
 	maxReceiptImage = 4 << 20
 )
 
-// bodyLimit admite comprobantes en lectura y guardado del historial personal.
 func bodyLimit(r *http.Request) int64 {
-	if r.Method == http.MethodPost && (strings.HasSuffix(r.URL.Path, receiptPath) || (strings.HasPrefix(r.URL.Path, "/api/v1/me/vehicles/") && strings.HasSuffix(r.URL.Path, "/history"))) {
-		return maxReceiptBody
+	if r.Method == http.MethodPost {
+		if strings.HasSuffix(r.URL.Path, receiptPath) || strings.HasSuffix(r.URL.Path, dashboardReadPath) || (strings.HasPrefix(r.URL.Path, "/api/v1/me/vehicles/") && strings.HasSuffix(r.URL.Path, "/history")) {
+			return maxReceiptBody
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/v1/workshops/") && strings.HasSuffix(r.URL.Path, "/intake") {
+			return maxIntakeBody
+		}
 	}
 	return 1 << 20
 }

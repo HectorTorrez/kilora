@@ -29,7 +29,7 @@ func (q *Queries) GetActiveWorkOrderTrackingShare(ctx context.Context, workOrder
 }
 
 const getPublicWorkOrderTracking = `-- name: GetPublicWorkOrderTracking :one
-SELECT wo.number, wo.status, wo.customer_update, wo.estimated_ready_at, wo.tracking_updated_at,
+SELECT wo.id AS work_order_id, wo.number, wo.status, wo.customer_update, wo.estimated_ready_at, wo.tracking_updated_at,
        wo.received_at, wo.completed_at, wo.cancelled_at,
        w.name AS workshop_name, b.name AS branch_name,
        v.make, v.model, v.year, s.expires_at
@@ -42,6 +42,7 @@ WHERE s.token_hash = $1 AND s.expires_at > now()
 `
 
 type GetPublicWorkOrderTrackingRow struct {
+	WorkOrderID       uuid.UUID          `json:"work_order_id"`
 	Number            int32              `json:"number"`
 	Status            WorkOrderStatus    `json:"status"`
 	CustomerUpdate    *string            `json:"customer_update"`
@@ -62,6 +63,7 @@ func (q *Queries) GetPublicWorkOrderTracking(ctx context.Context, tokenHash stri
 	row := q.db.QueryRow(ctx, getPublicWorkOrderTracking, tokenHash)
 	var i GetPublicWorkOrderTrackingRow
 	err := row.Scan(
+		&i.WorkOrderID,
 		&i.Number,
 		&i.Status,
 		&i.CustomerUpdate,

@@ -23,6 +23,7 @@ import {
 	JobDialog,
 	PartDialog,
 } from "@/components/kilora/order-dialogs";
+import { OrderIntakeCard } from "@/components/kilora/order-intake-card";
 import { OrderQuoteCard } from "@/components/kilora/order-quote-card";
 import { OrderTrackingCard } from "@/components/kilora/order-tracking-card";
 import { OwnerInvitation } from "@/components/kilora/owner-invitation";
@@ -56,6 +57,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkshopMutation } from "@/features/taller/mutation";
+import { orderIntakeQuery } from "@/features/taller/order-intake";
 import { orderTrackingQuery } from "@/features/taller/order-tracking";
 import { orderActions, orderQuery } from "@/features/taller/orders";
 import { vehicleRecommendationsQuery } from "@/features/taller/recommendations";
@@ -98,6 +100,11 @@ export const Route = createFileRoute("/taller/ordenes/$orderId")({
 			unlessFailed(
 				context.queryClient.ensureQueryData(
 					orderTrackingQuery(workshopID, order.id),
+				),
+			),
+			unlessFailed(
+				context.queryClient.ensureQueryData(
+					orderIntakeQuery(workshopID, order.id),
 				),
 			),
 			unlessFailed(
@@ -551,6 +558,12 @@ function OrderDetail({
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
 				<div className="min-w-0 space-y-6">
 					<OrderTrackingCard workshopID={workshopID} order={order} />
+					<OrderIntakeCard
+						workshopID={workshopID}
+						order={order}
+						canWrite={canWrite}
+						locked={locked}
+					/>
 					<JobsCard workshopID={workshopID} order={order} locked={locked} />
 					<OrderQuoteCard
 						workshopID={workshopID}

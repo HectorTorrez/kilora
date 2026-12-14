@@ -15,7 +15,7 @@ RETURNING shared_at, expires_at;
 DELETE FROM work_order_tracking_share WHERE work_order_id = $1;
 
 -- name: GetPublicWorkOrderTracking :one
-SELECT wo.number, wo.status, wo.customer_update, wo.estimated_ready_at, wo.tracking_updated_at,
+SELECT wo.id AS work_order_id, wo.number, wo.status, wo.customer_update, wo.estimated_ready_at, wo.tracking_updated_at,
        wo.received_at, wo.completed_at, wo.cancelled_at,
        w.name AS workshop_name, b.name AS branch_name,
        v.make, v.model, v.year, s.expires_at

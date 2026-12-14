@@ -1372,6 +1372,7 @@ export function resolveBreakUiGet(
 				year: spec.year,
 			},
 			expires_at: daysAgoIso(-14),
+			intake: null,
 		};
 		return response;
 	}

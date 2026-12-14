@@ -6532,6 +6532,362 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/order-tracking/{token}/intake/photos/{photoID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                photoID: string;
+            };
+            cookie?: never;
+        };
+        /** Descargar una foto del acta de recepción asociada a un enlace de seguimiento */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                    photoID: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Imagen del acta de recepción */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workshops/{workshopID}/ai/dashboard-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workshopID: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leer kilometraje, combustible y testigos desde una foto del tablero con IA */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workshopID: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DashboardReadInput"];
+                };
+            };
+            responses: {
+                /** @description Lectura estructurada del tablero */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DashboardReading"];
+                    };
+                };
+                /** @description Error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workshops/{workshopID}/work-orders/{orderID}/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workshopID: string;
+                orderID: string;
+            };
+            cookie?: never;
+        };
+        /** Consultar el acta de recepción de una orden de trabajo */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workshopID: string;
+                    orderID: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Acta de recepción */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkOrderIntakeResponse"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Registrar el acta de recepción inmutable de una orden abierta */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workshopID: string;
+                    orderID: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WorkOrderIntakeInput"];
+                };
+            };
+            responses: {
+                /** @description Acta registrada */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkOrderIntake"];
+                    };
+                };
+                /** @description Error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workshops/{workshopID}/work-orders/{orderID}/intake/photos/{photoID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workshopID: string;
+                orderID: string;
+                photoID: string;
+            };
+            cookie?: never;
+        };
+        /** Descargar una foto del acta de recepción para el taller */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workshopID: string;
+                    orderID: string;
+                    photoID: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Imagen del acta de recepción */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                /** @description Error */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Error */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workshops/{workshopID}/quote-templates": {
         parameters: {
             query?: never;
@@ -8396,6 +8752,76 @@ export interface components {
             };
             /** Format: date-time */
             expires_at: string;
+            intake: components["schemas"]["PublicWorkOrderIntake"] | null;
+        };
+        /** @enum {string} */
+        IntakeFuelLevel: "vacio" | "cuarto" | "medio" | "tres_cuartos" | "lleno";
+        /** @enum {string} */
+        IntakeWarningLight: "check_engine" | "oil_pressure" | "battery" | "temperature" | "brake" | "abs" | "airbag" | "tpms" | "traction" | "steering" | "service" | "low_fuel";
+        /** @enum {string} */
+        IntakeBelonging: "llanta_repuesto" | "gato" | "llave_ruedas" | "triangulos" | "tarjeta_circulacion" | "extintor" | "herramientas" | "cargador";
+        /** @enum {string} */
+        IntakePhotoSlot: "dashboard" | "front" | "rear" | "left" | "right";
+        DashboardReadInput: {
+            image: string;
+        };
+        DashboardReading: {
+            readable: boolean;
+            odometer_km: number | null;
+            fuel_level: components["schemas"]["IntakeFuelLevel"] | null;
+            warning_lights: components["schemas"]["IntakeWarningLight"][];
+            notes: string;
+        };
+        WorkOrderIntakePhotoInput: {
+            slot: components["schemas"]["IntakePhotoSlot"];
+            filename: string;
+            data: string;
+        };
+        WorkOrderIntakePhotoMeta: {
+            /** Format: uuid */
+            id: string;
+            slot: components["schemas"]["IntakePhotoSlot"];
+            filename: string;
+            content_type: string;
+            size_bytes: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        WorkOrderIntakeInput: {
+            odometer_km?: number | null;
+            fuel_level?: components["schemas"]["IntakeFuelLevel"] | null;
+            warning_lights?: components["schemas"]["IntakeWarningLight"][];
+            belongings?: components["schemas"]["IntakeBelonging"][];
+            exterior_notes?: string | null;
+            photos?: components["schemas"]["WorkOrderIntakePhotoInput"][];
+        };
+        WorkOrderIntake: {
+            /** Format: uuid */
+            work_order_id: string;
+            odometer_km: number | null;
+            fuel_level: components["schemas"]["IntakeFuelLevel"] | null;
+            warning_lights: components["schemas"]["IntakeWarningLight"][];
+            belongings: components["schemas"]["IntakeBelonging"][];
+            exterior_notes: string | null;
+            /** Format: uuid */
+            recorded_by: string;
+            recorded_by_name: string;
+            /** Format: date-time */
+            recorded_at: string;
+            photos: components["schemas"]["WorkOrderIntakePhotoMeta"][];
+        };
+        WorkOrderIntakeResponse: {
+            intake: components["schemas"]["WorkOrderIntake"] | null;
+        };
+        PublicWorkOrderIntake: {
+            odometer_km: number | null;
+            fuel_level: components["schemas"]["IntakeFuelLevel"] | null;
+            warning_lights: components["schemas"]["IntakeWarningLight"][];
+            belongings: components["schemas"]["IntakeBelonging"][];
+            exterior_notes: string | null;
+            /** Format: date-time */
+            recorded_at: string;
+            photos: components["schemas"]["WorkOrderIntakePhotoMeta"][];
         };
         QuoteTemplateInput: {
             name: string;

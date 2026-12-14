@@ -975,6 +975,29 @@ type WorkOrder struct {
 	TrackingUpdatedAt pgtype.Timestamptz `json:"tracking_updated_at"`
 }
 
+type WorkOrderIntake struct {
+	WorkOrderID   uuid.UUID          `json:"work_order_id"`
+	WorkshopID    uuid.UUID          `json:"workshop_id"`
+	OdometerKm    *int32             `json:"odometer_km"`
+	FuelLevel     *string            `json:"fuel_level"`
+	WarningLights []string           `json:"warning_lights"`
+	Belongings    []string           `json:"belongings"`
+	ExteriorNotes *string            `json:"exterior_notes"`
+	RecordedBy    uuid.UUID          `json:"recorded_by"`
+	RecordedAt    pgtype.Timestamptz `json:"recorded_at"`
+}
+
+type WorkOrderIntakePhoto struct {
+	ID          uuid.UUID          `json:"id"`
+	WorkOrderID uuid.UUID          `json:"work_order_id"`
+	WorkshopID  uuid.UUID          `json:"workshop_id"`
+	Slot        string             `json:"slot"`
+	Filename    string             `json:"filename"`
+	ContentType string             `json:"content_type"`
+	Data        []byte             `json:"data"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
 type WorkOrderTrackingShare struct {
 	WorkOrderID uuid.UUID          `json:"work_order_id"`
 	TokenHash   string             `json:"token_hash"`

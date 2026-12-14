@@ -6982,6 +6982,407 @@
         "security": []
       }
     },
+    "/api/v1/public/order-tracking/{token}/intake/photos/{photoID}": {
+      "parameters": [
+        {
+          "name": "token",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43
+          }
+        },
+        {
+          "name": "photoID",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Descargar una foto del acta de recepción asociada a un enlace de seguimiento",
+        "responses": {
+          "200": {
+            "description": "Imagen del acta de recepción",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/workshops/{workshopID}/ai/dashboard-read": {
+      "parameters": [
+        {
+          "name": "workshopID",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Leer kilometraje, combustible y testigos desde una foto del tablero con IA",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardReadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lectura estructurada del tablero",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardReading"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workshops/{workshopID}/work-orders/{orderID}/intake": {
+      "parameters": [
+        {
+          "name": "workshopID",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "orderID",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Consultar el acta de recepción de una orden de trabajo",
+        "responses": {
+          "200": {
+            "description": "Acta de recepción",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderIntakeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Registrar el acta de recepción inmutable de una orden abierta",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkOrderIntakeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Acta registrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderIntake"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workshops/{workshopID}/work-orders/{orderID}/intake/photos/{photoID}": {
+      "parameters": [
+        {
+          "name": "workshopID",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "orderID",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "photoID",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Descargar una foto del acta de recepción para el taller",
+        "responses": {
+          "200": {
+            "description": "Imagen del acta de recepción",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/workshops/{workshopID}/quote-templates": {
       "parameters": [
         {
@@ -12049,6 +12450,16 @@
           "expires_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "intake": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublicWorkOrderIntake"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -12063,8 +12474,358 @@
           "workshop_name",
           "branch_name",
           "vehicle",
-          "expires_at"
+          "expires_at",
+          "intake"
         ]
+      },
+      "IntakeFuelLevel": {
+        "type": "string",
+        "enum": [
+          "vacio",
+          "cuarto",
+          "medio",
+          "tres_cuartos",
+          "lleno"
+        ]
+      },
+      "IntakeWarningLight": {
+        "type": "string",
+        "enum": [
+          "check_engine",
+          "oil_pressure",
+          "battery",
+          "temperature",
+          "brake",
+          "abs",
+          "airbag",
+          "tpms",
+          "traction",
+          "steering",
+          "service",
+          "low_fuel"
+        ]
+      },
+      "IntakeBelonging": {
+        "type": "string",
+        "enum": [
+          "llanta_repuesto",
+          "gato",
+          "llave_ruedas",
+          "triangulos",
+          "tarjeta_circulacion",
+          "extintor",
+          "herramientas",
+          "cargador"
+        ]
+      },
+      "IntakePhotoSlot": {
+        "type": "string",
+        "enum": [
+          "dashboard",
+          "front",
+          "rear",
+          "left",
+          "right"
+        ]
+      },
+      "DashboardReadInput": {
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "properties": {
+          "image": {
+            "type": "string"
+          }
+        }
+      },
+      "DashboardReading": {
+        "type": "object",
+        "required": [
+          "readable",
+          "odometer_km",
+          "fuel_level",
+          "warning_lights",
+          "notes"
+        ],
+        "properties": {
+          "readable": {
+            "type": "boolean"
+          },
+          "odometer_km": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fuel_level": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IntakeFuelLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warning_lights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeWarningLight"
+            }
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkOrderIntakePhotoInput": {
+        "type": "object",
+        "required": [
+          "slot",
+          "filename",
+          "data"
+        ],
+        "properties": {
+          "slot": {
+            "$ref": "#/components/schemas/IntakePhotoSlot"
+          },
+          "filename": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "data": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkOrderIntakePhotoMeta": {
+        "type": "object",
+        "required": [
+          "id",
+          "slot",
+          "filename",
+          "content_type",
+          "size_bytes",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/IntakePhotoSlot"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WorkOrderIntakeInput": {
+        "type": "object",
+        "properties": {
+          "odometer_km": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fuel_level": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IntakeFuelLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warning_lights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeWarningLight"
+            }
+          },
+          "belongings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeBelonging"
+            }
+          },
+          "exterior_notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "photos": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderIntakePhotoInput"
+            }
+          }
+        }
+      },
+      "WorkOrderIntake": {
+        "type": "object",
+        "required": [
+          "work_order_id",
+          "odometer_km",
+          "fuel_level",
+          "warning_lights",
+          "belongings",
+          "exterior_notes",
+          "recorded_by",
+          "recorded_by_name",
+          "recorded_at",
+          "photos"
+        ],
+        "properties": {
+          "work_order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "odometer_km": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fuel_level": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IntakeFuelLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warning_lights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeWarningLight"
+            }
+          },
+          "belongings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeBelonging"
+            }
+          },
+          "exterior_notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recorded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recorded_by_name": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderIntakePhotoMeta"
+            }
+          }
+        }
+      },
+      "WorkOrderIntakeResponse": {
+        "type": "object",
+        "required": [
+          "intake"
+        ],
+        "properties": {
+          "intake": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderIntake"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PublicWorkOrderIntake": {
+        "type": "object",
+        "required": [
+          "odometer_km",
+          "fuel_level",
+          "warning_lights",
+          "belongings",
+          "exterior_notes",
+          "recorded_at",
+          "photos"
+        ],
+        "properties": {
+          "odometer_km": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fuel_level": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IntakeFuelLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warning_lights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeWarningLight"
+            }
+          },
+          "belongings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeBelonging"
+            }
+          },
+          "exterior_notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderIntakePhotoMeta"
+            }
+          }
+        }
       },
       "QuoteTemplateInput": {
         "type": "object",

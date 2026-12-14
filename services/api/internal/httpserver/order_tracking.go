@@ -155,21 +155,41 @@ func (s *server) publicOrderTracking(w http.ResponseWriter, r *http.Request) err
 	if len(token) != 43 {
 		return notFound(trackingNotFound)
 	}
-	o, err := sqlc.New(s.db).GetPublicWorkOrderTracking(r.Context(), auth.HashToken(token))
+	q := sqlc.New(s.db)
+	o, err := q.GetPublicWorkOrderTracking(r.Context(), auth.HashToken(token))
 	if err != nil {
 		return notFoundIfMissing(err, trackingNotFound)
+	}
+	var publicIntake any
+	intake, err := q.GetPublicWorkOrderIntake(r.Context(), o.WorkOrderID)
+	if err == nil {
+		photos, err := q.ListWorkOrderIntakePhotos(r.Context(), o.WorkOrderID)
+		if err != nil {
+			return err
+		}
+		publicIntake = map[string]any{
+			"odometer_km":    intake.OdometerKm,
+			"fuel_level":     intake.FuelLevel,
+			"warning_lights": intake.WarningLights,
+			"belongings":     intake.Belongings,
+			"exterior_notes": intake.ExteriorNotes,
+			"recorded_at":    intake.RecordedAt.Time,
+			"photos":         intakePhotosDTO(photos),
+		}
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return err
 	}
 	eta := nullableTime(o.EstimatedReadyAt)
 	if isClosed(o.Status) {
 		eta = nil
 	}
-	// This allowlist is independent of the workshop order DTO and service history.
 	writeJSON(w, http.StatusOK, map[string]any{
 		"number": o.Number, "status": o.Status, "customer_update": o.CustomerUpdate,
 		"estimated_ready_at": eta, "updated_at": o.TrackingUpdatedAt.Time,
 		"received_at": o.ReceivedAt.Time, "completed_at": nullableTime(o.CompletedAt), "cancelled_at": nullableTime(o.CancelledAt),
 		"workshop_name": o.WorkshopName, "branch_name": o.BranchName,
 		"vehicle": map[string]any{"make": o.Make, "model": o.Model, "year": o.Year}, "expires_at": o.ExpiresAt.Time,
+		"intake": publicIntake,
 	})
 	return nil
 }

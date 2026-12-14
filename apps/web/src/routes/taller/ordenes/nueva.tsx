@@ -5,6 +5,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Lock, Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import {
@@ -20,6 +21,7 @@ import {
 	optionalText,
 	requiredText,
 } from "@/components/kilora/form-schemas";
+import { OrderIntakeEditor } from "@/components/kilora/order-intake-editor";
 import { VehicleForm } from "@/components/kilora/vehicle-form";
 import {
 	BackLink,
@@ -35,6 +37,7 @@ import { Form } from "@/components/ui/form";
 import { SearchInput } from "@/components/ui/search-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkshopMutation } from "@/features/taller/mutation";
+import { intakeActions } from "@/features/taller/order-intake";
 import { createOrderAction } from "@/features/taller/orders";
 import {
 	unlessFailed,
@@ -45,6 +48,12 @@ import {
 import { vehicleQuery, vehiclesPageQuery } from "@/features/taller/vehicles";
 import { applyFormError } from "@/lib/form-errors";
 import { km as formatKm } from "@/lib/format";
+import {
+	emptyIntakeDraft,
+	hasIntakeDraftData,
+	type IntakeDraftState,
+	toIntakeInput,
+} from "@/lib/intake";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 
@@ -399,6 +408,10 @@ function NewOrderPage() {
 	const [vehicle, setVehicle] = useState(vehiculo ?? "");
 	const [picked, setPicked] = useState<Vehicle | undefined>(undefined);
 	const [creating, setCreating] = useState(false);
+	const [intakeDraft, setIntakeDraft] = useState<IntakeDraftState>(() =>
+		emptyIntakeDraft(),
+	);
+	const [savingIntake, setSavingIntake] = useState(false);
 	const form = useForm({
 		mode: "onChange",
 		resolver: zodResolver(receptionSchema),
@@ -448,6 +461,24 @@ function NewOrderPage() {
 				odometer_km: values.km ? Number(values.km) : null,
 				internal_notes: values.notes || null,
 			});
+			const intakePayloadDraft: IntakeDraftState = {
+				...intakeDraft,
+				odometerKm: values.km || intakeDraft.odometerKm,
+			};
+			if (hasIntakeDraftData(intakeDraft)) {
+				setSavingIntake(true);
+				try {
+					await intakeActions(workshopID, order.id).create(
+						toIntakeInput(intakePayloadDraft),
+					);
+				} catch {
+					toast.error(
+						"La orden se creó, pero no pudimos guardar el acta de recepción. Podés registrarla desde la orden.",
+					);
+				} finally {
+					setSavingIntake(false);
+				}
+			}
 			await navigate({
 				to: "/taller/ordenes/$orderId",
 				params: { orderId: order.id },
@@ -498,6 +529,28 @@ function NewOrderPage() {
 							/>
 						</form>
 					</Form>
+
+					<SectionCard
+						title={
+							<StepTitle n={3} done={hasIntakeDraftData(intakeDraft)}>
+								Recepción express y tablero (opcional)
+							</StepTitle>
+						}
+						description="Escaneá el tablero con IA para llenar el kilometraje y dejar constancia fechada de combustible, testigos y estado exterior."
+					>
+						<OrderIntakeEditor
+							workshopID={workshopID}
+							value={intakeDraft}
+							onChange={setIntakeDraft}
+							showOdometerInput={false}
+							disabled={create.isPending || savingIntake}
+							onDashboardOdometerDetected={(detectedKm) =>
+								form.setValue("km", String(detectedKm), {
+									shouldValidate: true,
+								})
+							}
+						/>
+					</SectionCard>
 				</div>
 
 				<FormDialog
@@ -522,14 +575,14 @@ function NewOrderPage() {
 					reason={reason}
 					km={km}
 					branchName={branchName}
-					isPending={create.isPending}
+					isPending={create.isPending || savingIntake}
 				/>
 			</div>
 
 			<MobileSubmitBar
 				chosen={chosen}
 				reason={reason}
-				isPending={create.isPending}
+				isPending={create.isPending || savingIntake}
 			/>
 		</PageBody>
 	);

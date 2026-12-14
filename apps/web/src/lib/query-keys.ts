@@ -81,6 +81,8 @@ export const queryKeys = {
 			["workshop", workshopID, "order", orderID] as const,
 		orderTracking: (workshopID: string, orderID: string) =>
 			["workshop", workshopID, "order-tracking", orderID] as const,
+		orderIntake: (workshopID: string, orderID: string) =>
+			["workshop", workshopID, "order-intake", orderID] as const,
 		vehiclesAll: (workshopID: string) =>
 			["workshop", workshopID, "vehicles"] as const,
 		vehiclesPages: (workshopID: string) =>
