@@ -441,8 +441,8 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 				</div>
 
 				<div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t pt-6 font-mono text-xs text-ink-3">
-					<p>Hecho en El Salvador · {new Date().getFullYear()} Kilora</p>
-					<p>Precios en USD · Español</p>
+					<p>{new Date().getFullYear()} Kilora</p>
+					<p>Precios en USD</p>
 				</div>
 			</div>
 		</footer>

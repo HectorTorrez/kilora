@@ -10,16 +10,25 @@ import {
 	MessageCircle,
 	Play,
 	Plus,
+	RotateCw,
 	ShieldCheck,
 	Smartphone,
 	User,
 } from "lucide-react";
 import { RadioGroup } from "radix-ui";
-import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	type Ref,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { OWNER_FAQS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import {
+	FrameCorners,
 	LANDING_SECTION_FRAME,
 	LANDING_SECTION_LABEL,
 	LandingClosing,
@@ -28,7 +37,7 @@ import {
 	LandingHonestItem,
 	LandingSectionHead,
 } from "./landing-sections";
-import { usePreviewSwapMotion } from "./use-landing-motion";
+import { useInView, usePreviewSwapMotion } from "./use-landing-motion";
 
 type Viewer = "tu" | "mecanico" | "comprador";
 
@@ -166,24 +175,35 @@ export function OwnerHero({ demoEnabled }: { demoEnabled: boolean }) {
 						data-motion="hero-item"
 						className="font-display text-[2.25rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance max-[361px]:text-[2rem] md:text-[clamp(2.5rem,4.6vw,4rem)]"
 					>
-						Todo lo que le hicieron a tu carro,{" "}
-						<span className="text-seal">siempre contigo.</span>
+						<span className="kl-mask-line">
+							<span className="kl-mask-inner">
+								Todo lo que le hicieron a tu carro,
+							</span>
+						</span>
+						<span className="kl-mask-line">
+							<span className="kl-mask-inner text-seal [animation-delay:85ms]">
+								siempre contigo.
+							</span>
+						</span>
 					</h1>
 					<p
 						data-motion="hero-item"
-						className="mt-3 max-w-[30em] text-base leading-[1.45] text-pretty text-ink-2 md:mt-6 md:text-[19px] md:leading-relaxed short-desktop:mt-5 short-desktop:text-lg"
+						className="kl-fade mt-3 max-w-[30em] text-base leading-[1.45] text-pretty text-ink-2 [animation-delay:120ms] md:mt-6 md:text-[19px] md:leading-relaxed short-desktop:mt-5 short-desktop:text-lg"
 					>
 						Guarda cada servicio con una foto del recibo, de cualquier taller, y
 						compártelo cuando lo necesites.
 					</p>
 					<div
 						data-motion="hero-item"
-						className="mt-4 grid gap-1 md:mt-8 md:flex md:flex-wrap md:items-center md:gap-3 short-desktop:mt-6"
+						className="kl-rise mt-4 grid gap-1 [animation-delay:160ms] md:mt-8 md:flex md:flex-wrap md:items-center md:gap-3 short-desktop:mt-6"
 					>
 						<Link
 							to="/registro"
 							search={{ redirect: undefined }}
-							className={cn(buttonVariants({ size: "lg" }), "h-12 text-base")}
+							className={cn(
+								buttonVariants({ size: "lg" }),
+								"pressable h-12 text-base active:scale-[0.98]",
+							)}
 						>
 							Crear mi historial gratis
 							<ArrowRight aria-hidden="true" />
@@ -194,7 +214,7 @@ export function OwnerHero({ demoEnabled }: { demoEnabled: boolean }) {
 								search={{ redirect: undefined }}
 								className={cn(
 									buttonVariants({ size: "lg", variant: "outline" }),
-									"h-11 border-0 bg-transparent text-base text-seal underline decoration-seal/35 underline-offset-4 shadow-none hover:bg-transparent dark:bg-transparent dark:hover:bg-transparent md:h-12 md:border md:bg-card md:text-foreground md:no-underline md:shadow-xs md:hover:bg-surface md:dark:bg-card md:dark:hover:bg-surface",
+									"pressable h-11 border-0 bg-transparent text-base text-seal underline decoration-seal/35 underline-offset-4 shadow-none hover:bg-transparent active:scale-[0.98] dark:bg-transparent dark:hover:bg-transparent md:h-12 md:border md:bg-card md:text-foreground md:no-underline md:shadow-xs md:hover:bg-surface md:dark:bg-card md:dark:hover:bg-surface",
 								)}
 							>
 								<Play className="size-4" aria-hidden="true" />
@@ -204,7 +224,7 @@ export function OwnerHero({ demoEnabled }: { demoEnabled: boolean }) {
 					</div>
 					<ul
 						data-motion="hero-item"
-						className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink-3 md:mt-4 md:text-sm"
+						className="kl-fade mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink-3 [animation-delay:220ms] md:mt-4 md:text-sm"
 					>
 						{HERO_HIGHLIGHTS.map((item) => (
 							<HeroHighlightItem
@@ -215,7 +235,11 @@ export function OwnerHero({ demoEnabled }: { demoEnabled: boolean }) {
 						))}
 					</ul>
 				</div>
-				<div data-motion="hero-card" data-nosnippet className="min-w-0">
+				<div
+					data-motion="hero-card"
+					data-nosnippet
+					className="kl-landing-rise min-w-0 [animation-delay:140ms]"
+				>
 					<HistoryPreview />
 				</div>
 			</div>
@@ -270,7 +294,9 @@ function HistoryPreview() {
 						Kilometraje
 					</p>
 					<p className="mt-1 font-mono text-base font-semibold whitespace-nowrap tabular-nums md:text-lg">
-						84 210
+						<span data-motion="odometer" data-start="83640" data-target="84210">
+							84 210
+						</span>
 						<span className="ml-1 text-xs text-ink-3">km</span>
 					</p>
 				</div>
@@ -547,13 +573,25 @@ const RECEIPT_ITEMS = [
 	{ label: "Mano de obra", amount: "8.00" },
 ];
 
+const SCAN_STAGES = ["Foto", "Lectura", "Borrador"] as const;
+
 export function OwnerReceiptFlow() {
+	const [railRef, railInView] = useInView<HTMLDivElement>(0.2);
 	return (
 		<section aria-labelledby="como-funciona-title" className="border-b">
-			<div className={SECTION_FRAME}>
+			<div ref={railRef} className={SECTION_FRAME}>
+				<FrameCorners />
+				<span
+					aria-hidden="true"
+					className={cn(
+						"pointer-events-none absolute top-0 left-0 hidden h-0.5 w-full bg-seal xl:block",
+						railInView ? "kl-draw" : "opacity-0",
+					)}
+				/>
 				<LandingSectionHead
 					id="como-funciona"
 					titleId="como-funciona-title"
+					index="01"
 					label="Cómo funciona"
 					title="Del recibo al historial, en una foto y una revisión."
 				/>
@@ -563,7 +601,7 @@ export function OwnerReceiptFlow() {
 							<li
 								key={step.title}
 								data-motion="stagger-item"
-								className="grid grid-cols-[40px_minmax(0,1fr)] border-b py-3.5 md:py-5"
+								className="grid grid-cols-[40px_minmax(0,1fr)] border-b py-3.5 transition-colors duration-150 md:py-5"
 							>
 								<span
 									className={`pt-0.5 font-mono text-[13px] ${step.active ? "font-semibold text-seal" : "text-ink-3"}`}
@@ -580,7 +618,9 @@ export function OwnerReceiptFlow() {
 						))}
 					</ol>
 					<div data-motion="rise" className="order-first min-w-0 lg:order-none">
-						<ScanExample />
+						<div className="landing-rules rounded-lg border p-2.5 sm:p-4">
+							<ScanExample />
+						</div>
 						<p className="mt-3.5 text-sm text-ink-3">
 							Foto o archivo JPG, PNG, WebP o PDF, hasta 4 MB. Nada se guarda
 							hasta que lo revisas.
@@ -593,18 +633,34 @@ export function OwnerReceiptFlow() {
 }
 
 function ScanExample() {
+	const [ref, inView] = useInView<HTMLDivElement>(0.3);
+	const [runKey, setRunKey] = useState(0);
+	const active = inView || runKey > 0;
+
 	return (
 		<div
+			ref={ref}
 			role="img"
 			aria-label="Ejemplo: un recibo del Taller Mecánico Ruiz convertido en el borrador de un servicio de $48.00"
 			className="grid grid-cols-1 overflow-hidden rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04),0_24px_48px_-24px_rgba(0,0,0,0.6)] md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
 		>
-			<div className="flex items-center gap-3 border-b bg-[#fbfaf6] px-4 py-3 font-mono text-[11.5px] leading-relaxed text-[#3a3a3a] dark:bg-[#1a212b] dark:text-[#d5dce4] md:relative md:block md:border-r md:border-b-0 md:px-[18px] md:pt-6 md:pb-14">
+			<div className="relative flex items-center gap-3 overflow-hidden border-b bg-[#fbfaf6] px-4 py-3 font-mono text-[11.5px] leading-relaxed text-[#3a3a3a] dark:bg-[#1a212b] dark:text-[#d5dce4] md:block md:border-r md:border-b-0 md:px-[18px] md:pt-6 md:pb-14">
+				{active && (
+					<span
+						key={`beam-${runKey}`}
+						aria-hidden="true"
+						className="kl-scan-beam pointer-events-none absolute inset-x-0 top-0 z-10 hidden h-12 bg-gradient-to-b from-transparent via-seal/15 to-seal/30 border-b border-seal md:block"
+					/>
+				)}
 				<span
 					aria-hidden="true"
 					className="h-[72px] w-[52px] shrink-0 rounded border bg-[repeating-linear-gradient(180deg,#fbfaf6_0_7px,#e7e3d8_7px_8px)] dark:bg-[repeating-linear-gradient(180deg,#1a212b_0_7px,#2a333d_7px_8px)] md:hidden"
 				/>
-				<div aria-hidden="true" className="hidden md:block">
+				<div
+					key={`receipt-${runKey}`}
+					aria-hidden="true"
+					className="hidden md:block"
+				>
 					<p className="text-center text-[12.5px] font-bold">
 						TALLER MECÁNICO RUIZ
 					</p>
@@ -612,46 +668,126 @@ function ScanExample() {
 						Col. Escalón, San Salvador
 					</p>
 					<hr className="my-2.5 border-dashed border-[#b9b4a8] dark:border-border" />
-					<ReceiptRow label="Fecha" value="14/10/2026" />
-					<ReceiptRow label="Km" value="84,210" />
+					<ReceiptRow
+						label="Fecha"
+						value="14/10/2026"
+						highlight={active}
+						delayMs={320}
+					/>
+					<ReceiptRow
+						label="Km"
+						value="84,210"
+						highlight={active}
+						delayMs={460}
+					/>
 					<hr className="my-2.5 border-dashed border-[#b9b4a8] dark:border-border" />
-					{RECEIPT_ITEMS.map((item) => (
+					{RECEIPT_ITEMS.map((item, idx) => (
 						<ReceiptRow
 							key={item.label}
 							label={item.label}
 							value={item.amount}
+							highlight={active}
+							delayMs={620 + idx * 140}
 						/>
 					))}
 					<hr className="my-2.5 border-dashed border-[#b9b4a8] dark:border-border" />
-					<ReceiptRow label="TOTAL $" value="48.00" strong />
+					<ReceiptRow
+						label="TOTAL $"
+						value="48.00"
+						strong
+						highlight={active}
+						delayMs={1080}
+					/>
 				</div>
 				<p className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border bg-card px-2 py-1.5 font-sans text-xs text-ink-3 md:absolute md:right-3 md:bottom-3 md:left-3">
 					<FileText className="size-3.5 shrink-0" aria-hidden="true" />
 					<span className="truncate">recibo-ruiz.jpg · 1.2 MB</span>
 				</p>
 			</div>
-			<div className="min-w-0 p-4 md:px-[22px] md:py-5">
+			<div key={`draft-${runKey}`} className="min-w-0 p-4 md:px-[22px] md:py-5">
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<p className="text-base font-semibold">Nuevo servicio</p>
-					<span className="rounded-full bg-accent px-2.5 py-0.5 text-xs text-accent-foreground">
-						Leído del recibo
-					</span>
+					<div className="flex items-center gap-1.5">
+						<span
+							style={active ? { animationDelay: "900ms" } : undefined}
+							className={cn(
+								"rounded-full bg-accent px-2.5 py-0.5 text-xs text-accent-foreground",
+								active && "kl-pop",
+							)}
+						>
+							Leído del recibo
+						</span>
+						<button
+							type="button"
+							onClick={() => setRunKey((value) => value + 1)}
+							aria-label="Repetir animación de lectura del recibo"
+							className="pressable inline-flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-surface hover:text-seal active:scale-95"
+						>
+							<RotateCw className="size-3.5" aria-hidden="true" />
+						</button>
+					</div>
 				</div>
+				<ol className="mt-3 grid grid-cols-3 gap-2">
+					{SCAN_STAGES.map((stage, index) => (
+						<li key={stage}>
+							<span className="block h-0.5 overflow-hidden bg-border">
+								<span
+									className={cn("block h-full bg-seal", active && "kl-grow")}
+									style={{ animationDelay: `${index * 360}ms` }}
+								/>
+							</span>
+							<span
+								style={{ animationDelay: `${index * 360 + 180}ms` }}
+								className={cn(
+									"mt-1.5 flex items-center gap-1 font-mono text-[11px] text-ink-3",
+									active && "kl-fade",
+								)}
+							>
+								<Check
+									className="size-3 shrink-0 text-seal"
+									aria-hidden="true"
+								/>
+								{stage}
+							</span>
+						</li>
+					))}
+				</ol>
 				<div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-4 md:gap-3">
-					<DraftField label="Fecha" value="14 oct 2026" />
-					<DraftField label="Kilometraje" optional value="84 210 km" />
+					<DraftField
+						label="Fecha"
+						value="14 oct 2026"
+						animate={active}
+						delayMs={380}
+					/>
+					<DraftField
+						label="Kilometraje"
+						optional
+						value="84 210 km"
+						animate={active}
+						delayMs={500}
+					/>
 					<DraftField
 						label="Descripción"
 						value="Cambio de aceite y filtro"
 						full
+						animate={active}
+						delayMs={640}
 					/>
 					<DraftField
 						label="Taller"
 						optional
 						value="Taller Mecánico Ruiz"
 						full
+						animate={active}
+						delayMs={760}
 					/>
-					<div className="col-span-2 flex flex-col gap-1.5">
+					<div
+						style={active ? { animationDelay: "880ms" } : undefined}
+						className={cn(
+							"col-span-2 flex flex-col gap-1.5",
+							active && "kl-rise",
+						)}
+					>
 						<span className="hidden text-[12.5px] font-medium text-ink-2 md:block">
 							Trabajos y repuestos{" "}
 							<span className="font-normal text-ink-3">(opcional)</span>
@@ -689,14 +825,27 @@ function ReceiptRow({
 	label,
 	value,
 	strong,
+	highlight,
+	delayMs,
 }: {
 	label: string;
 	value: string;
 	strong?: boolean;
+	highlight?: boolean;
+	delayMs?: number;
 }) {
 	return (
 		<p
-			className={`flex justify-between gap-2 ${strong ? "text-[13px] font-bold" : ""}`}
+			data-active={highlight ? "true" : undefined}
+			style={
+				highlight && delayMs !== undefined
+					? ({ "--sweep-delay": `${delayMs}ms` } as CSSProperties)
+					: undefined
+			}
+			className={cn(
+				"kl-highlight flex justify-between gap-2 px-1 -mx-1",
+				strong ? "text-[13px] font-bold" : "",
+			)}
 		>
 			<span>{label}</span>
 			<span>{value}</span>
@@ -709,15 +858,28 @@ function DraftField({
 	value,
 	optional,
 	full,
+	animate,
+	delayMs,
 }: {
 	label: string;
 	value: string;
 	optional?: boolean;
 	full?: boolean;
+	animate?: boolean;
+	delayMs?: number;
 }) {
 	return (
 		<div
-			className={`flex min-w-0 flex-col gap-1.5 ${full ? "col-span-2" : ""}`}
+			style={
+				animate && delayMs !== undefined
+					? { animationDelay: `${delayMs}ms` }
+					: undefined
+			}
+			className={cn(
+				"flex min-w-0 flex-col gap-1.5",
+				full && "col-span-2",
+				animate && "kl-rise",
+			)}
 		>
 			<span className="text-[12.5px] font-medium text-ink-2">
 				{label}
@@ -767,9 +929,11 @@ export function OwnerShare() {
 	return (
 		<section aria-labelledby="compartir-title" className="border-b">
 			<div className={SECTION_FRAME}>
+				<FrameCorners />
 				<LandingSectionHead
 					id="compartir"
 					titleId="compartir-title"
+					index="02"
 					label="Compartir"
 					title="Compártelo sin mostrar lo que pagaste."
 				>
@@ -811,7 +975,10 @@ export function OwnerShare() {
 								const last = rowIndex === SHARE_ROWS.length - 1;
 								const cell = `px-5 py-3.5 text-left max-md:px-2 max-[361px]:px-1! max-md:py-3 ${last ? "" : "border-b"}`;
 								return (
-									<tr key={row.label}>
+									<tr
+										key={row.label}
+										className="transition-colors duration-150 hover:bg-surface/60"
+									>
 										<th
 											scope="row"
 											className={`${cell} font-medium text-ink-2`}
@@ -906,9 +1073,11 @@ export function OwnerPricing() {
 	return (
 		<section aria-labelledby="precios-title" className="border-b">
 			<div className={SECTION_FRAME}>
+				<FrameCorners />
 				<LandingSectionHead
 					id="precios"
 					titleId="precios-title"
+					index="03"
 					label="Precio"
 					title="Gratis para propietarios, siempre."
 				/>

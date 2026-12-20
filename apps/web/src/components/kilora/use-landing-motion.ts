@@ -1,8 +1,56 @@
-import { type RefObject, useEffect, useRef } from "react";
+import {
+	type RefObject,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import type { LandingAudience } from "@/lib/site";
 
 const POWER3_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 const POWER2_OUT = "cubic-bezier(0.25, 1, 0.5, 1)";
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+	const query = window.matchMedia(REDUCED_MOTION_QUERY);
+	query.addEventListener("change", onChange);
+	return () => query.removeEventListener("change", onChange);
+}
+
+export function usePrefersReducedMotion() {
+	return useSyncExternalStore(
+		subscribeToReducedMotion,
+		() => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+		() => false,
+	);
+}
+
+export function useInView<T extends Element>(threshold = 0.25) {
+	const ref = useRef<T>(null);
+	const [inView, setInView] = useState(false);
+
+	useEffect(() => {
+		const element = ref.current;
+		if (!element) return;
+		if (typeof IntersectionObserver === "undefined") {
+			setInView(true);
+			return;
+		}
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (entry?.isIntersecting) {
+					setInView(true);
+					observer.disconnect();
+				}
+			},
+			{ threshold },
+		);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [threshold]);
+
+	return [ref, inView] as const;
+}
 
 function prefersReducedMotion() {
 	return (

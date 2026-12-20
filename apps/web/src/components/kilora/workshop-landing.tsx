@@ -13,15 +13,17 @@ import {
 	Mail,
 	MessageCircle,
 	Play,
+	RotateCw,
 	ShieldCheck,
 	Sparkles,
 } from "lucide-react";
 import { RadioGroup } from "radix-ui";
-import { type ReactNode, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { contactHref, HAS_CONTACT_WHATSAPP, WORKSHOP_FAQS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import {
+	FrameCorners,
 	LANDING_SECTION_FRAME,
 	LANDING_SECTION_LABEL,
 	LandingClosing,
@@ -30,7 +32,7 @@ import {
 	LandingHonestItem,
 	LandingSectionHead,
 } from "./landing-sections";
-import { usePreviewSwapMotion } from "./use-landing-motion";
+import { useInView, usePreviewSwapMotion } from "./use-landing-motion";
 
 type WorkshopTab = "orden" | "seguimiento" | "cotizacion";
 
@@ -97,24 +99,33 @@ export function WorkshopHero({ demoEnabled }: { demoEnabled: boolean }) {
 						data-motion="hero-item"
 						className="font-display text-[2.25rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance max-[361px]:text-[2rem] md:text-[clamp(2.5rem,4.6vw,4rem)]"
 					>
-						Tu taller en orden.{" "}
-						<span className="text-seal">Tus clientes, informados.</span>
+						<span className="kl-mask-line">
+							<span className="kl-mask-inner">Tu taller en orden.</span>
+						</span>
+						<span className="kl-mask-line">
+							<span className="kl-mask-inner text-seal [animation-delay:85ms]">
+								Tus clientes, informados.
+							</span>
+						</span>
 					</h1>
 					<p
 						data-motion="hero-item"
-						className="mt-3 max-w-[30em] text-base leading-[1.45] text-pretty text-ink-2 md:mt-6 md:text-[19px] md:leading-relaxed short-desktop:mt-5 short-desktop:text-lg"
+						className="kl-fade mt-3 max-w-[30em] text-base leading-[1.45] text-pretty text-ink-2 [animation-delay:120ms] md:mt-6 md:text-[19px] md:leading-relaxed short-desktop:mt-5 short-desktop:text-lg"
 					>
 						Administra órdenes, cotizaciones y seguimiento por WhatsApp en un
 						solo lugar, con costos internos privados.
 					</p>
 					<div
 						data-motion="hero-item"
-						className="mt-4 grid gap-1 md:mt-8 md:flex md:flex-wrap md:items-center md:gap-3 short-desktop:mt-6"
+						className="kl-rise mt-4 grid gap-1 [animation-delay:160ms] md:mt-8 md:flex md:flex-wrap md:items-center md:gap-3 short-desktop:mt-6"
 					>
 						<Link
 							to="/registro"
 							search={{ redirect: "/onboarding" }}
-							className={cn(buttonVariants({ size: "lg" }), "h-12 text-base")}
+							className={cn(
+								buttonVariants({ size: "lg" }),
+								"pressable h-12 text-base active:scale-[0.98]",
+							)}
 						>
 							Empezar con mi taller
 							<ArrowRight aria-hidden="true" />
@@ -125,7 +136,7 @@ export function WorkshopHero({ demoEnabled }: { demoEnabled: boolean }) {
 								search={{ redirect: "/taller" }}
 								className={cn(
 									buttonVariants({ size: "lg", variant: "outline" }),
-									"h-11 border-0 bg-transparent text-base text-seal underline decoration-seal/35 underline-offset-4 shadow-none hover:bg-transparent dark:bg-transparent dark:hover:bg-transparent md:h-12 md:border md:bg-card md:text-foreground md:no-underline md:shadow-xs md:hover:bg-surface md:dark:bg-card md:dark:hover:bg-surface",
+									"pressable h-11 border-0 bg-transparent text-base text-seal underline decoration-seal/35 underline-offset-4 shadow-none hover:bg-transparent active:scale-[0.98] dark:bg-transparent dark:hover:bg-transparent md:h-12 md:border md:bg-card md:text-foreground md:no-underline md:shadow-xs md:hover:bg-surface md:dark:bg-card md:dark:hover:bg-surface",
 								)}
 							>
 								<Play className="size-4" aria-hidden="true" />
@@ -135,7 +146,7 @@ export function WorkshopHero({ demoEnabled }: { demoEnabled: boolean }) {
 					</div>
 					<ul
 						data-motion="hero-item"
-						className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink-3 md:mt-4 md:text-sm"
+						className="kl-fade mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink-3 [animation-delay:220ms] md:mt-4 md:text-sm"
 					>
 						<li className="hidden items-center gap-1.5 md:inline-flex">
 							<Check className="size-3.5 text-ok" aria-hidden="true" />
@@ -151,7 +162,11 @@ export function WorkshopHero({ demoEnabled }: { demoEnabled: boolean }) {
 						</li>
 					</ul>
 				</div>
-				<div data-motion="hero-card" data-nosnippet className="min-w-0">
+				<div
+					data-motion="hero-card"
+					data-nosnippet
+					className="kl-landing-rise min-w-0 [animation-delay:140ms]"
+				>
 					<WorkshopPreview />
 				</div>
 			</div>
@@ -458,13 +473,25 @@ const QUOTE_LINES = [
 	{ label: "Mano de obra + revisión", amount: "$20.00" },
 ];
 
+const WORKFLOW_STAGES = ["Cotizada", "Aceptada", "Orden #148"] as const;
+
 export function WorkshopFlow() {
+	const [railRef, railInView] = useInView<HTMLDivElement>(0.2);
 	return (
 		<section aria-labelledby="como-funciona-title" className="border-b">
-			<div className={SECTION_FRAME}>
+			<div ref={railRef} className={SECTION_FRAME}>
+				<FrameCorners />
+				<span
+					aria-hidden="true"
+					className={cn(
+						"pointer-events-none absolute top-0 left-0 hidden h-0.5 w-full bg-seal xl:block",
+						railInView ? "kl-draw" : "opacity-0",
+					)}
+				/>
 				<LandingSectionHead
 					id="como-funciona"
 					titleId="como-funciona-title"
+					index="01"
 					label="Cómo funciona"
 					title="De la cotización al historial, sin papeles sueltos."
 				/>
@@ -494,7 +521,9 @@ export function WorkshopFlow() {
 						))}
 					</ol>
 					<div data-motion="rise" className="order-first min-w-0 lg:order-none">
-						<WorkflowExample />
+						<div className="landing-rules rounded-lg border p-2.5 sm:p-4">
+							<WorkflowExample />
+						</div>
 						<p className="mt-3.5 text-sm text-ink-3">
 							Funciona desde el navegador en recepción o teléfono. Montos en USD
 							y placas de El Salvador sin configurar nada.
@@ -507,28 +536,50 @@ export function WorkshopFlow() {
 }
 
 function WorkflowExample() {
+	const [ref, inView] = useInView<HTMLDivElement>(0.3);
+	const [runKey, setRunKey] = useState(0);
+	const active = inView || runKey > 0;
+
 	return (
 		<div
+			ref={ref}
 			role="img"
 			aria-label="Ejemplo: una cotización enviada por WhatsApp convertida en orden de trabajo con seguimiento en vivo"
 			className="grid grid-cols-1 overflow-hidden rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04),0_24px_48px_-24px_rgba(0,0,0,0.6)] md:grid-cols-[minmax(0,250px)_minmax(0,1fr)]"
 		>
-			<div className="flex flex-col justify-between gap-4 border-b bg-[#f7f9fb] p-4 dark:bg-surface/50 md:border-r md:border-b-0 md:p-5">
+			<div
+				key={`quote-${runKey}`}
+				className="flex flex-col justify-between gap-4 border-b bg-[#f7f9fb] p-4 dark:bg-surface/50 md:border-r md:border-b-0 md:p-5"
+			>
 				<div>
 					<div className="flex items-center justify-between gap-2">
 						<span className="font-mono text-[11px] uppercase tracking-wider text-ink-3">
 							Cotización COT-042
 						</span>
-						<span className="rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-semibold text-ok">
+						<span
+							style={active ? { animationDelay: "460ms" } : undefined}
+							className={cn(
+								"rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-semibold text-ok",
+								active && "kl-pop",
+							)}
+						>
 							Aceptada
 						</span>
 					</div>
 					<p className="mt-2 text-sm font-semibold">Servicio 5,000 km</p>
 					<ul className="mt-3 divide-y border-t text-xs">
-						{QUOTE_LINES.map((item) => (
+						{QUOTE_LINES.map((item, idx) => (
 							<li
 								key={item.label}
-								className="flex items-start justify-between gap-2 py-2 text-ink-2"
+								data-active={active ? "true" : undefined}
+								style={
+									active
+										? ({
+												"--sweep-delay": `${220 + idx * 140}ms`,
+											} as CSSProperties)
+										: undefined
+								}
+								className="kl-highlight flex items-start justify-between gap-2 px-1 -mx-1 py-2 text-ink-2"
 							>
 								<span className="min-w-0">{item.label}</span>
 								<span className="shrink-0 font-mono tabular-nums">
@@ -546,7 +597,7 @@ function WorkflowExample() {
 				</div>
 			</div>
 
-			<div className="min-w-0 p-4 md:p-5">
+			<div key={`order-${runKey}`} className="min-w-0 p-4 md:p-5">
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<p className="inline-flex items-center gap-1.5 text-base font-semibold">
 						<ClipboardList
@@ -555,12 +606,56 @@ function WorkflowExample() {
 						/>
 						Orden #148 abierta
 					</p>
-					<span className="rounded-full bg-accent px-2.5 py-0.5 text-xs text-accent-foreground">
-						Desde cotización
-					</span>
+					<div className="flex items-center gap-1.5">
+						<span
+							style={active ? { animationDelay: "780ms" } : undefined}
+							className={cn(
+								"rounded-full bg-accent px-2.5 py-0.5 text-xs text-accent-foreground",
+								active && "kl-pop",
+							)}
+						>
+							Desde cotización
+						</span>
+						<button
+							type="button"
+							onClick={() => setRunKey((value) => value + 1)}
+							aria-label="Repetir animación de conversión a orden"
+							className="pressable inline-flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-surface hover:text-seal active:scale-95"
+						>
+							<RotateCw className="size-3.5" aria-hidden="true" />
+						</button>
+					</div>
 				</div>
+				<ol className="mt-3 grid grid-cols-3 gap-2">
+					{WORKFLOW_STAGES.map((stage, index) => (
+						<li key={stage}>
+							<span className="block h-0.5 overflow-hidden bg-border">
+								<span
+									className={cn("block h-full bg-seal", active && "kl-grow")}
+									style={{ animationDelay: `${index * 360}ms` }}
+								/>
+							</span>
+							<span
+								style={{ animationDelay: `${index * 360 + 180}ms` }}
+								className={cn(
+									"mt-1.5 flex items-center gap-1 font-mono text-[11px] text-ink-3",
+									active && "kl-fade",
+								)}
+							>
+								<Check
+									className="size-3 shrink-0 text-seal"
+									aria-hidden="true"
+								/>
+								{stage}
+							</span>
+						</li>
+					))}
+				</ol>
 				<div className="mt-4 space-y-3">
-					<div className="rounded-md border p-3">
+					<div
+						style={active ? { animationDelay: "520ms" } : undefined}
+						className={cn("rounded-md border p-3", active && "kl-rise")}
+					>
 						<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
 							<span className="font-mono uppercase tracking-wider">
 								Hoja del mecánico
@@ -575,7 +670,13 @@ function WorkflowExample() {
 							frenos.
 						</p>
 					</div>
-					<div className="rounded-md border border-dashed p-3 text-xs">
+					<div
+						style={active ? { animationDelay: "700ms" } : undefined}
+						className={cn(
+							"rounded-md border border-dashed p-3 text-xs",
+							active && "kl-rise",
+						)}
+					>
 						<p className="flex items-center gap-1.5 font-medium text-seal">
 							<MessageCircle className="size-3.5 shrink-0" aria-hidden="true" />
 							Enlace de seguimiento listo para WhatsApp
@@ -632,9 +733,11 @@ export function WorkshopPrivacy() {
 	return (
 		<section aria-labelledby="privacidad-title" className="border-b">
 			<div className={SECTION_FRAME}>
+				<FrameCorners />
 				<LandingSectionHead
 					id="privacidad"
 					titleId="privacidad-title"
+					index="02"
 					label="Privacidad y control"
 					title="Tus precios y notas se quedan en tu taller."
 				>
@@ -673,7 +776,10 @@ export function WorkshopPrivacy() {
 								const last = rowIndex === PRIVACY_ROWS.length - 1;
 								const cell = `px-5 py-3.5 text-left max-md:px-2 max-[361px]:px-1.5! max-md:py-3 ${last ? "" : "border-b"}`;
 								return (
-									<tr key={row.label}>
+									<tr
+										key={row.label}
+										className="transition-colors duration-150 hover:bg-surface/60"
+									>
 										<th
 											scope="row"
 											className={`${cell} font-medium text-ink-2`}
@@ -773,9 +879,11 @@ export function WorkshopPricing() {
 	return (
 		<section aria-labelledby="precios-title" className="border-b">
 			<div className={SECTION_FRAME}>
+				<FrameCorners />
 				<LandingSectionHead
 					id="precios"
 					titleId="precios-title"
+					index="03"
 					label="Planes"
 					title="Empieza gratis en el piloto. Crece a tu ritmo."
 				/>

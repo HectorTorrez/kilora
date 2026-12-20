@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Lock, type LucideIcon, Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 
@@ -8,25 +8,60 @@ export const LANDING_SECTION_LABEL =
 	"font-mono text-xs uppercase tracking-[0.12em] text-ink-3";
 
 export const LANDING_SECTION_FRAME =
-	"frame px-5 py-16 max-[361px]:px-4 md:px-8 md:py-24";
+	"frame relative px-5 py-16 max-[361px]:px-4 md:px-8 md:py-24";
+
+export function FrameCrosshair({ className }: { className?: string }) {
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"pointer-events-none absolute z-10 hidden size-[13px] xl:block",
+				className,
+			)}
+		>
+			<span className="absolute top-[6px] left-0 h-px w-full bg-foreground/35" />
+			<span className="absolute top-0 left-[6px] h-full w-px bg-foreground/35" />
+		</span>
+	);
+}
+
+export function FrameCorners({ dark }: { dark?: boolean }) {
+	const tone = dark ? "[&>span]:bg-white/40" : undefined;
+	return (
+		<>
+			<FrameCrosshair className={cn("-top-[7px] -left-[7px]", tone)} />
+			<FrameCrosshair className={cn("-top-[7px] -right-[7px]", tone)} />
+		</>
+	);
+}
 
 export function LandingSectionHead({
 	id,
 	titleId,
+	index,
 	label,
 	title,
 	children,
 }: {
 	id: string;
 	titleId: string;
+	index?: string;
 	label: string;
 	title: string;
 	children?: ReactNode;
 }) {
 	return (
 		<div id={id} className="max-w-[720px] scroll-mt-[72px]">
-			<p data-motion="section-head-item" className={LANDING_SECTION_LABEL}>
-				{label}
+			<p
+				data-motion="section-head-item"
+				className={cn(LANDING_SECTION_LABEL, "flex items-center gap-2.5")}
+			>
+				{index && (
+					<span className="font-semibold tracking-[0.08em] text-seal">
+						({index})
+					</span>
+				)}
+				<span>{label}</span>
 			</p>
 			<h2
 				id={titleId}
@@ -82,35 +117,60 @@ export function LandingFaq({
 }: {
 	items: ReadonlyArray<{ q: string; a: string }>;
 }) {
+	const [openIndex, setOpenIndex] = useState<number | null>(0);
 	return (
 		<section aria-labelledby="preguntas-title" className="border-b">
-			<div className={LANDING_SECTION_FRAME}>
-				<LandingSectionHead
-					id="preguntas"
-					titleId="preguntas-title"
-					label="Preguntas"
-					title="Lo que nos preguntan."
-				/>
-				<div className="mt-8 max-w-[880px] border-t md:mt-10">
-					{items.map((faq, index) => (
-						<details
-							key={faq.q}
-							open={index === 0}
-							data-motion="stagger-item"
-							className="group border-b"
-						>
-							<summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
-								<h3>{faq.q}</h3>
-								<Plus
-									className="size-[18px] shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-45"
-									aria-hidden="true"
-								/>
-							</summary>
-							<p className="max-w-[64ch] pr-10 pb-5 text-[15px] text-ink-2">
-								{faq.a}
-							</p>
-						</details>
-					))}
+			<div className="frame relative">
+				<FrameCorners />
+				<div className="grid lg:grid-cols-12">
+					<div className="px-5 pt-16 pb-8 max-[361px]:px-4 md:px-8 md:pt-24 lg:col-span-5 lg:border-r lg:pb-24">
+						<div className="lg:sticky lg:top-24">
+							<LandingSectionHead
+								id="preguntas"
+								titleId="preguntas-title"
+								index="04"
+								label="Preguntas"
+								title="Lo que nos preguntan."
+							/>
+						</div>
+					</div>
+					<div className="border-t lg:col-span-7 lg:border-t-0 lg:py-16">
+						{items.map((faq, index) => {
+							const isOpen = openIndex === index;
+							const panelId = `faq-panel-${index}`;
+							return (
+								<div
+									key={faq.q}
+									data-motion="stagger-item"
+									className="border-b px-5 max-[361px]:px-4 md:px-8 lg:first:border-t"
+								>
+									<button
+										type="button"
+										aria-expanded={isOpen}
+										aria-controls={panelId}
+										onClick={() => setOpenIndex(isOpen ? null : index)}
+										className="flex min-h-16 w-full items-center justify-between gap-4 py-4 text-left text-[17px] font-medium transition-colors duration-150 hover:text-seal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+									>
+										<span>{faq.q}</span>
+										<Plus
+											className={cn(
+												"size-[18px] shrink-0 transition-transform duration-300",
+												isOpen ? "rotate-45 text-seal" : "text-ink-3",
+											)}
+											aria-hidden="true"
+										/>
+									</button>
+									<div id={panelId} data-open={isOpen} className="kl-faq-panel">
+										<div className="overflow-hidden">
+											<p className="max-w-[64ch] pr-8 pb-5 text-[15px] leading-relaxed text-ink-2">
+												{faq.a}
+											</p>
+										</div>
+									</div>
+								</div>
+							);
+						})}
+					</div>
 				</div>
 			</div>
 		</section>
@@ -142,9 +202,10 @@ export function LandingClosing({
 		<section
 			aria-labelledby="cierre-title"
 			data-header-tone="dark"
-			className="bg-[#111827] text-[#eef1f4] dark:border-b dark:border-border dark:bg-[#131a24]"
+			className="bg-[#111827] text-[#eef1f4] [--border:rgba(255,255,255,0.12)] dark:border-b dark:border-border dark:bg-[#131a24]"
 		>
-			<div className="frame px-5 max-[361px]:px-4 md:px-8 xl:border-white/10">
+			<div className="landing-rules frame relative px-5 max-[361px]:px-4 md:px-8 xl:border-white/10">
+				<FrameCorners dark />
 				<div
 					data-motion="rise"
 					className="grid grid-cols-1 gap-8 py-16 md:py-[88px] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
@@ -164,10 +225,11 @@ export function LandingClosing({
 							search={{ redirect: primaryRedirect }}
 							className={cn(
 								buttonVariants({ size: "lg" }),
-								"h-12 bg-white text-base text-[#1e4f8f] hover:bg-[#e3ebf6] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90",
+								"pressable h-12 bg-white text-base text-[#1e4f8f] hover:bg-[#e3ebf6] active:scale-[0.98] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90",
 							)}
 						>
 							{primaryLabel}
+							<ArrowRight aria-hidden="true" />
 						</Link>
 						{demoEnabled && (
 							<Link
