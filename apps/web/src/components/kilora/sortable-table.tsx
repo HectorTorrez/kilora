@@ -54,19 +54,16 @@ export function useTableSort<T, K extends string>(
 	return { rows: sorted, sort, toggle };
 }
 
-/** Encabezado de columna que ordena la tabla al hacer clic. */
 export function SortableHead<K extends string>({
 	children,
 	sortKey,
 	sort,
 	onSort,
 	align = "left",
-	filter,
 	className,
 }: {
 	children: ReactNode;
-	/** Filtro de la columna (por ejemplo, el de estado), junto al título. */
-	filter?: ReactNode;
+
 	sortKey: K;
 	sort: SortState<K>;
 	onSort: (key: K) => void;
@@ -114,7 +111,6 @@ export function SortableHead<K extends string>({
 						aria-hidden="true"
 					/>
 				</button>
-				{filter}
 			</span>
 		</TableHead>
 	);

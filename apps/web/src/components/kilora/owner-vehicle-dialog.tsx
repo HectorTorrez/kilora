@@ -71,7 +71,6 @@ export function OwnerVehicleDialog({
 	open,
 	onOpenChange,
 	title,
-	description,
 	submitLabel,
 	pending,
 	vehicle = emptyDefaults,
@@ -80,7 +79,6 @@ export function OwnerVehicleDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	title: string;
-	description: string;
 	submitLabel: string;
 	pending: boolean;
 	vehicle?: OwnerVehicleDefaults;
@@ -111,7 +109,6 @@ export function OwnerVehicleDialog({
 			open={open}
 			onOpenChange={onOpenChange}
 			title={title}
-			description={description}
 			className="max-h-[min(40rem,calc(100dvh-2rem))] sm:max-w-xl"
 		>
 			<Form {...form}>
@@ -135,7 +132,7 @@ export function OwnerVehicleDialog({
 						name="bodyType"
 						label="Tipo de vehículo"
 						options={bodyTypeOptions}
-						placeholder="Elegí el tipo"
+						placeholder="Elige el tipo"
 						optional
 						className="sm:col-span-2"
 					/>

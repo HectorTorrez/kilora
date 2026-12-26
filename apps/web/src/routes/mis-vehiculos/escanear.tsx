@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { Camera, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { BackLink, PageHeader, Plate } from "@/components/kilora/workshop-ui";
 import { Card } from "@/components/ui/card";
 import { ownerVehiclesQuery } from "@/lib/owner";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/mis-vehiculos/escanear")({
 			throw redirect({ to: "/mis-vehiculos", replace: true });
 		}
 	},
-	head: () => ({ meta: [{ title: "Escanear recibo · Kilora" }] }),
+	head: () => ({ meta: [{ title: "Escanear recibo" }] }),
 	component: Page,
 });
 
@@ -34,18 +34,7 @@ function Page() {
 		<main className="mx-auto max-w-xl space-y-5 px-4 py-6 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:py-10 md:pb-12">
 			<PageHeader
 				back={<BackLink to="/mis-vehiculos">Mis vehículos</BackLink>}
-				title={
-					<>
-						<span
-							aria-hidden
-							className="grid size-10 shrink-0 place-items-center rounded-xl bg-seal text-white dark:bg-primary dark:text-primary-foreground"
-						>
-							<Camera className="size-5" />
-						</span>
-						Escanear recibo
-					</>
-				}
-				description="¿De cuál vehículo es el servicio?"
+				title="¿De cuál vehículo es el recibo?"
 			/>
 			<ul className="space-y-2.5">
 				{vehicles.map((vehicle) => (

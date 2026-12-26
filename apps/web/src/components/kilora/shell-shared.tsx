@@ -50,10 +50,10 @@ export function ThemePicker() {
 							aria-pressed={activeTheme}
 							onClick={() => setTheme(value)}
 							className={cn(
-								"flex flex-col items-center gap-1 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors",
+								"flex flex-col items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors",
 								activeTheme
-									? "border-seal bg-seal-soft text-seal dark:border-primary dark:bg-accent dark:text-accent-foreground"
-									: "border-transparent bg-secondary/60 text-ink-2 hover:bg-secondary",
+									? "bg-secondary text-foreground"
+									: "text-ink-3 hover:text-foreground",
 							)}
 						>
 							<Icon className="size-3.5" aria-hidden="true" />

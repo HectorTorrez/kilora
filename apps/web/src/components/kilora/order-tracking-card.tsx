@@ -55,7 +55,7 @@ export function OrderTrackingCard({
 	return (
 		<SectionCard
 			title="Seguimiento para el cliente"
-			description="Un enlace con el estado, tu mensaje y la entrega estimada. No muestra trabajos, precios ni notas internas."
+			help="El cliente ve el estado, tu mensaje y la entrega estimada. No ve trabajos, precios ni notas internas."
 			actions={
 				editable &&
 				tracking.data && (
@@ -66,7 +66,7 @@ export function OrderTrackingCard({
 						onClick={() => setEditing(true)}
 					>
 						<Pencil className="size-3.5" />
-						Actualizar
+						Editar mensaje
 					</Button>
 				)
 			}
@@ -97,18 +97,12 @@ export function OrderTrackingCard({
 						order.status !== "cancelado" && (
 							<p className="text-sm text-ink-3">
 								Entrega estimada:{" "}
-								{trackingDate(tracking.data.estimated_ready_at)} (El Salvador).
+								{trackingDate(tracking.data.estimated_ready_at)}
 							</p>
 						)}
-					{active ? (
+					{active && (
 						<p className="text-xs text-ink-3">
-							Enlace vigente hasta el {trackingDate(active.expires_at)}.
-							Cualquiera que lo tenga puede consultar el estado.
-						</p>
-					) : (
-						<p className="text-xs text-ink-3">
-							No hay un enlace activo. Crear uno permite consultar esta orden
-							sin cuenta durante 30 días.
+							El enlace vence el {trackingDate(active.expires_at)}.
 						</p>
 					)}
 					{editable && (
@@ -124,8 +118,7 @@ export function OrderTrackingCard({
 				<FormDialog
 					open={editing}
 					onOpenChange={setEditing}
-					title="Actualización para el cliente"
-					description="Este mensaje se muestra a quien tenga el enlace. Escribí solo lo que quieras compartir con el cliente."
+					title="Mensaje para el cliente"
 				>
 					<TrackingEditor
 						workshopID={workshopID}
@@ -197,24 +190,18 @@ function TrackingLinkControls({
 						whatsAppURL={visibleLink.whatsapp_url}
 						kind="tracking"
 					/>
-					<div className="flex flex-wrap gap-2">
-						<Button asChild size="sm" variant="outline">
-							<a
-								href={visibleLink.url}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								<ExternalLink className="size-4" />
-								Ver seguimiento
-							</a>
-						</Button>
-					</div>
+					<Button asChild size="sm" variant="ghost" className="-ml-2.5">
+						<a href={visibleLink.url} target="_blank" rel="noopener noreferrer">
+							{" "}
+							<ExternalLink className="size-4" /> Ver seguimiento{" "}
+						</a>
+					</Button>
 				</div>
 			)}
 			{active && !visibleLink && (
 				<p className="text-xs text-ink-3">
-					Por seguridad, el enlace solo se muestra al crearlo. Creá uno nuevo
-					para copiarlo.
+					El enlace solo se muestra al crearlo. Si creas otro, el anterior deja
+					de funcionar.
 				</p>
 			)}
 			<div className="flex flex-wrap gap-2">
@@ -256,23 +243,17 @@ function TrackingLinkControls({
 					</Button>
 				)}
 			</div>
-			{active && (
-				<p className="text-xs text-ink-3">
-					Crear un enlace nuevo desactiva el anterior. Actualizar el mensaje no
-					cambia el enlace.
-				</p>
-			)}
 		</>
 	);
 }
 
 const trackingSchema = z.object({
-	message: z.string().trim().max(1000, "Usá como máximo 1000 caracteres"),
+	message: z.string().trim().max(1000, "Usa como máximo 1000 caracteres"),
 	estimate: z
 		.string()
 		.refine(
 			(value) => !value || !Number.isNaN(trackingInputDate(value).getTime()),
-			"Ingresá una fecha y hora válidas",
+			"Ingresa una fecha y hora válidas",
 		),
 });
 function TrackingEditor({
@@ -337,7 +318,7 @@ function TrackingEditor({
 				<fieldset disabled={update.isPending} className="grid gap-5">
 					<TextareaField
 						name="message"
-						label="Mensaje que verá el cliente"
+						label="Mensaje"
 						placeholder="Ej. Ya llegaron los repuestos y estamos terminando la reparación."
 						optional
 						maxLength={1000}
@@ -345,21 +326,17 @@ function TrackingEditor({
 					{!closed && (
 						<TextField
 							name="estimate"
-							label="Entrega estimada (hora de El Salvador)"
+							label="Entrega estimada"
 							type="datetime-local"
 							optional
 						/>
 					)}
-					<p className="text-xs text-ink-3">
-						{closed
-							? "La orden está cerrada. Podés actualizar el mensaje, pero no se mostrará una fecha estimada."
-							: "La fecha es una estimación. Dejá el campo vacío para quitarla."}
-					</p>
+
 					<RootError />
 					<FormActions>
 						<CancelButton onClick={onClose} />
 						<SubmitButton pending={update.isPending}>
-							Guardar actualización
+							Guardar mensaje
 						</SubmitButton>
 					</FormActions>
 				</fieldset>

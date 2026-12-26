@@ -26,26 +26,19 @@ export function ServiceDraftNotice({
 	onDiscard: () => void;
 	onCloseWithoutSaving: () => void;
 }) {
-	if (phase === "loading")
-		return (
-			<output className="block text-xs text-ink-3">Buscando borrador…</output>
-		);
+	if (phase === "loading") return null;
 	if (saved)
 		return (
 			<Alert>
 				<AlertDescription>
-					<p className="font-medium">Tenés un servicio sin terminar</p>
+					<p className="font-medium">Tienes un servicio sin terminar</p>
 					<p className="mt-1">
-						{saved.values.summary || "Borrador del servicio"} ·{" "}
+						{saved.values.summary || "Sin título"},{" "}
 						{shortDate(new Date(saved.updatedAt).toISOString())}
-						{saved.receipt ? " · Con comprobante" : ""}
-					</p>
-					<p className="mt-1 text-xs text-ink-3">
-						Podés retomarlo o descartarlo y empezar de nuevo.
 					</p>
 					{status === "error" && (
 						<p className="mt-1 text-destructive">
-							No pudimos descartar el borrador. Intentá de nuevo.
+							No pudimos descartar el borrador. Intenta de nuevo.
 						</p>
 					)}
 					<div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -75,8 +68,8 @@ export function ServiceDraftNotice({
 			<Alert variant="destructive">
 				<AlertDescription>
 					<p>
-						No pudimos conservar el borrador en este navegador. Podés guardar el
-						servicio normalmente.
+						No pudimos conservar el borrador en este navegador. Puedes guardar
+						el servicio normalmente.
 					</p>
 					{closeFailed && (
 						<Button
@@ -94,7 +87,7 @@ export function ServiceDraftNotice({
 		);
 	if (status === "idle") return null;
 	return (
-		<div className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-1.5 text-xs text-ink-3">
+		<div className="flex items-center justify-between gap-2 text-xs text-ink-3">
 			<output>
 				{status === "saving" ? "Guardando borrador…" : "Borrador guardado"}
 			</output>
@@ -105,7 +98,7 @@ export function ServiceDraftNotice({
 				disabled={pending}
 				onClick={onDiscard}
 			>
-				Descartar
+				Descartar borrador
 			</Button>
 		</div>
 	);
@@ -129,32 +122,30 @@ export function DuplicateServiceDialog({
 				if (!open && !pending) onCancel();
 			}}
 			title="¿Este servicio ya está guardado?"
-			description="Encontramos servicios parecidos en este vehículo. No guardamos el nuevo servicio ni su comprobante todavía."
+			description="Encontramos servicios parecidos. El nuevo todavía no se guarda."
 			className="sm:max-w-lg"
 		>
-			<ul className="space-y-3">
+			<ul className="divide-y">
 				{duplicates?.map((record) => (
-					<li key={record.id} className="rounded-lg border p-3 text-sm">
+					<li key={record.id} className="py-3 text-sm">
 						<p className="font-medium">{record.summary}</p>
 						<p className="mt-1 text-ink-3">
 							{day(record.performed_on)}
-							{record.workshop_name ? ` · ${record.workshop_name}` : ""}
-							{record.total ? ` · ${money(record.total)}` : ""}
+							{record.workshop_name ? `, ${record.workshop_name}` : ""}
+							{record.total ? `, ${money(record.total)}` : ""}
 						</p>
-						<p className="mt-1 text-xs text-seal">
+						<p className="mt-1 text-xs text-ink-2">
 							{record.reason === "receipt"
-								? "El mismo archivo de comprobante ya está adjunto a este servicio."
+								? "Ya tiene este mismo comprobante."
 								: "Coinciden la fecha, el taller y el total."}
 						</p>
 					</li>
 				))}
 			</ul>
-			<p className="text-sm text-ink-3">
-				Si se trata de otro servicio, podés guardarlo de todos modos.
-			</p>
+
 			<FormActions>
 				<CancelButton disabled={pending} onClick={onCancel}>
-					Volver y revisar
+					Volver
 				</CancelButton>
 				<Button
 					type="button"

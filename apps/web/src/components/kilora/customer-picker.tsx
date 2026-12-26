@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, UserPlus, UserRound, Users } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -30,10 +30,6 @@ function useDebounced<T>(value: T, ms = 200) {
 	return debounced;
 }
 
-/**
- * Elige al cliente dueño del vehículo: busca entre los clientes del taller o
- * registra uno nuevo en el mismo formulario. Usa los campos `customer.*`.
- */
 export function CustomerPicker({
 	workshopID,
 	initial,
@@ -41,9 +37,7 @@ export function CustomerPicker({
 	autoFocus = false,
 }: {
 	workshopID: string;
-	/** Cliente ya elegido al abrir el formulario. */
 	initial?: CustomerRef | null;
-	/** Impide cambiar el cliente (alta de vehículo desde la ficha del cliente). */
 	locked?: boolean;
 	autoFocus?: boolean;
 }) {
@@ -87,9 +81,8 @@ export function CustomerPicker({
 
 	if (mode === "new")
 		return (
-			<fieldset className="grid gap-4 rounded-lg border border-dashed p-4 sm:grid-cols-2">
-				<legend className="flex items-center gap-1.5 px-1 text-[13px] font-semibold">
-					<UserPlus className="size-4 text-seal" />
+			<fieldset className="grid gap-4 sm:grid-cols-2">
+				<legend className="mb-4 text-[13px] font-semibold">
 					Cliente nuevo
 				</legend>
 				<TextField
@@ -108,7 +101,6 @@ export function CustomerPicker({
 					type="email"
 					optional
 					autoComplete="off"
-					description="Sirve para invitarlo a ver el historial."
 					className="sm:col-span-2"
 				/>
 				<div className="sm:col-span-2">
@@ -119,7 +111,6 @@ export function CustomerPicker({
 						className="-ml-2"
 						onClick={backToSearch}
 					>
-						<Users className="size-4" />
 						Elegir un cliente existente
 					</Button>
 				</div>
@@ -134,10 +125,7 @@ export function CustomerPicker({
 				<FormItem required>
 					<FormLabel>Cliente</FormLabel>
 					{id && selected ? (
-						<div className="flex items-center gap-3 rounded-md border border-seal/30 bg-seal-soft/50 p-3">
-							<span className="grid size-8 shrink-0 place-items-center rounded-full bg-seal text-primary-foreground">
-								<Check className="size-4" />
-							</span>
+						<div className="flex items-center gap-3 rounded-md border p-3">
 							<div className="min-w-0 flex-1">
 								<p
 									className="truncate text-[13.5px] font-semibold"
@@ -146,7 +134,7 @@ export function CustomerPicker({
 									{selected.full_name}
 								</p>
 								<p
-									className="truncate font-mono text-xs text-ink-3 tabular-nums"
+									className="truncate text-xs text-ink-3 tabular-nums"
 									title={phone(selected.phone) || "Sin teléfono"}
 								>
 									{phone(selected.phone) || "Sin teléfono"}
@@ -195,14 +183,13 @@ export function CustomerPicker({
 												onClick={() => pick(c)}
 												className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-seal-soft/40 focus-visible:bg-seal-soft/40 focus-visible:outline-none"
 											>
-												<UserRound className="size-4 shrink-0 text-ink-3" />
 												<span
 													className="min-w-0 flex-1 truncate text-[13px] font-medium"
 													title={c.full_name}
 												>
 													{c.full_name}
 												</span>
-												<span className="shrink-0 font-mono text-xs text-ink-3 tabular-nums">
+												<span className="shrink-0 text-xs text-ink-3 tabular-nums">
 													{phone(c.phone) || "Sin teléfono"}
 												</span>
 											</button>
@@ -210,16 +197,14 @@ export function CustomerPicker({
 									))}
 								</ul>
 							)}
-							<button
+							<Button
 								type="button"
+								variant="outline"
+								size="sm"
 								onClick={startNew}
-								className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed p-2.5 text-[13px] font-semibold text-seal hover:border-seal/40 hover:bg-seal-soft/40"
 							>
-								<UserPlus className="size-4" />
-								{q && !results.data?.items.length
-									? `No está registrado: crear cliente nuevo`
-									: "Registrar cliente nuevo"}
-							</button>
+								<UserPlus className="size-4" /> Registrar cliente nuevo
+							</Button>
 						</div>
 					)}
 					<FormMessage />

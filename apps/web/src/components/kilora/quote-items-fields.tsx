@@ -88,22 +88,14 @@ export function QuoteItemsFields({
 					/>
 				</div>
 			) : null}
-			<ol className="space-y-3">
+			<ol className="divide-y">
 				{rows.fields.map((row, index) => {
 					const item = watched?.[index];
 					const isPart = item?.kind !== "mano_de_obra";
 					return (
-						<li
-							key={row.id}
-							className="space-y-3 rounded-lg border bg-card p-3 @lg:p-4"
-						>
+						<li key={row.id} className="space-y-3 py-4 first:pt-1">
 							<div className="flex items-center justify-between gap-2">
-								<div className="flex items-center gap-3">
-									<span className="font-mono text-xs text-ink-3 tabular-nums">
-										{String(index + 1).padStart(2, "0")}
-									</span>
-									<KindToggle name={`items.${index}.kind`} />
-								</div>
+								<KindToggle name={`items.${index}.kind`} />
 								<RemoveItemButton
 									index={index}
 									disabled={rows.fields.length === 1}
@@ -118,7 +110,7 @@ export function QuoteItemsFields({
 							<div className="grid gap-3 @xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
 								<PartField
 									name={`items.${index}.part`}
-									label="Pieza en el vehículo"
+									label="Parte del vehículo"
 									onPick={(part) => {
 										const path = `items.${index}.description` as const;
 										if (!getValues(path))
@@ -172,7 +164,7 @@ export function QuoteItemsFields({
 									<span className="text-sm leading-snug font-medium text-ink-3 @xl:text-right">
 										Subtotal
 									</span>
-									<span className="flex h-10 items-center rounded-md bg-muted/60 px-3 font-mono text-sm font-medium tabular-nums @xl:justify-end @xl:bg-transparent @xl:px-0">
+									<span className="flex h-10 items-center rounded-md px-0 text-sm font-medium tabular-nums @xl:justify-end ">
 										{money(
 											formatCents(lineCents(item?.quantity, item?.unit_price)),
 										)}
@@ -187,20 +179,16 @@ export function QuoteItemsFields({
 			<div className="flex flex-wrap items-start justify-between gap-4 border-t pt-3">
 				<Button type="button" variant="outline" size="sm" onClick={add}>
 					<Plus className="size-4" />
-					Agregar ítem
+					Agregar línea
 				</Button>
 				<dl className="grid w-full gap-1 text-[13px] @md:w-auto @md:min-w-56">
 					<div className="flex justify-between gap-6 text-ink-3">
 						<dt>Repuestos</dt>
-						<dd className="font-mono tabular-nums">
-							{money(formatCents(parts))}
-						</dd>
+						<dd className="tabular-nums">{money(formatCents(parts))}</dd>
 					</div>
 					<div className="flex justify-between gap-6 text-ink-3">
 						<dt>Mano de obra</dt>
-						<dd className="font-mono tabular-nums">
-							{money(formatCents(labor))}
-						</dd>
+						<dd className="tabular-nums">{money(formatCents(labor))}</dd>
 					</div>
 					<div className="mt-1 flex items-baseline justify-between gap-6 border-t pt-2">
 						<dt className="font-semibold">Total</dt>
@@ -231,8 +219,8 @@ function RemoveItemButton({
 			type="button"
 			variant="ghost"
 			size="icon"
-			aria-label={`Quitar ítem ${index + 1}`}
-			title="Quitar ítem"
+			aria-label={`Quitar línea ${index + 1}`}
+			title="Quitar línea"
 			className="size-9 text-ink-3 hover:text-destructive"
 			disabled={disabled}
 			onClick={confirm ? undefined : onRemove}
@@ -245,7 +233,7 @@ function RemoveItemButton({
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger asChild>{trigger}</PopoverTrigger>
 			<PopoverContent align="end" className="w-60 space-y-3 p-3">
-				<p className="text-sm">¿Quitar este ítem de la cotización?</p>
+				<p className="text-sm">¿Quitar esta línea de la cotización?</p>
 				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
@@ -292,7 +280,7 @@ function KindToggle({ name }: { name: string }) {
 							size="sm"
 							value={field.value}
 							onValueChange={(value) => value && field.onChange(value)}
-							aria-label="Tipo de ítem"
+							aria-label="Tipo"
 						>
 							{kindOptions.map((option) => (
 								<ToggleGroupItem

@@ -30,7 +30,7 @@ import {
 } from "@/features/taller/quote-templates";
 import { applyFormError } from "@/lib/form-errors";
 import { money } from "@/lib/format";
-import { formatCents, lineCents } from "@/lib/money";
+import { formatCents } from "@/lib/money";
 import { FormDialog } from "./form-dialog";
 import {
 	CancelButton,
@@ -115,9 +115,8 @@ export function QuoteTemplateMenu({
 												{template.name}
 											</span>
 											<span className="shrink-0 text-xs text-ink-3 tabular-nums">
-												{template.items.length}{" "}
-												{template.items.length === 1 ? "ítem" : "ítems"} ·{" "}
-												{money(formatCents(templateTotal(template)))}
+												{" "}
+												{money(formatCents(templateTotal(template)))}{" "}
 											</span>
 										</CommandItem>
 									))}
@@ -150,9 +149,7 @@ export function QuoteTemplateMenu({
 						const items = await getItems();
 						if (items) setSaving(items);
 						else
-							toast.error(
-								"Corregí los ítems antes de guardarlos como plantilla",
-							);
+							toast.error("Corrige los errores antes de guardar la plantilla");
 					}}
 				>
 					<BookmarkPlus className="size-4" aria-hidden />
@@ -165,7 +162,6 @@ export function QuoteTemplateMenu({
 					if (!value) setSaving(null);
 				}}
 				title="Guardar como plantilla"
-				description="Guarda estos ítems con sus precios para reutilizarlos en otras cotizaciones del taller."
 			>
 				{saving && (
 					<SaveTemplateForm
@@ -180,9 +176,9 @@ export function QuoteTemplateMenu({
 }
 
 const nameSchema = z.object({
-	name: requiredText("Ingresá un nombre").max(
+	name: requiredText("Ingresa un nombre").max(
 		100,
-		"Usá como máximo 100 caracteres",
+		"Usa como máximo 100 caracteres",
 	),
 });
 
@@ -237,18 +233,6 @@ function SaveTemplateForm({
 						autoFocus
 						required
 					/>
-					<p className="text-xs text-ink-3">
-						{items.length} {items.length === 1 ? "ítem" : "ítems"} ·{" "}
-						{money(
-							formatCents(
-								items.reduce(
-									(sum, item) =>
-										sum + lineCents(item.quantity, item.unit_price),
-									0,
-								),
-							),
-						)}
-					</p>
 					<RootError />
 					<FormActions>
 						<CancelButton onClick={onClose} />

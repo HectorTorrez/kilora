@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, MessageCircle, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -13,7 +13,6 @@ import {
 import { emailField } from "@/components/kilora/form-schemas";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { CopyField, SectionCard } from "@/components/kilora/workshop-ui";
-import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useWorkshopMutation } from "@/features/taller/mutation";
 import {
@@ -49,7 +48,7 @@ export function OwnerInvitation({
 	vehicleID: string;
 	linked?: boolean;
 	name?: string | null;
-	/** Correo del cliente del taller, para no tener que escribirlo de nuevo. */
+
 	suggestedEmail?: string | null;
 	canWrite?: boolean;
 }) {
@@ -106,21 +105,19 @@ export function OwnerInvitation({
 	return (
 		<SectionCard
 			title="Propietario"
-			description={
+			help={
 				linked
-					? "Ve el historial completo desde su cuenta"
-					: "Invitalo para que conserve el historial aunque cambie de taller"
+					? undefined
+					: "Un vehículo sin vincular se archiva tras 90 días sin actividad y se borra a los 12 meses, salvo que tenga historial o una orden abierta."
 			}
 		>
 			<div className="space-y-4">
 				{linked ? (
-					<div className="flex items-center gap-3 rounded-md bg-seal-soft p-3 text-seal">
-						<BadgeCheck className="size-5 shrink-0" />
-						<div className="text-[13px] leading-tight">
-							<p className="font-semibold">Vinculado</p>
-							<p className="opacity-80">{name || "Propietario con cuenta"}</p>
-						</div>
-					</div>
+					<p className="text-[13px]">
+						{name
+							? `${name} ya ve el historial en su cuenta.`
+							: "Ya ve el historial en su cuenta."}
+					</p>
 				) : canWrite ? (
 					<Form {...form}>
 						<form
@@ -136,7 +133,11 @@ export function OwnerInvitation({
 								placeholder="correo@ejemplo.com"
 								required
 							/>
-							<SubmitButton pending={invite.isPending} pendingLabel="Enviando…">
+							<SubmitButton
+								variant="outline"
+								pending={invite.isPending}
+								pendingLabel="Enviando…"
+							>
 								<Send className="size-4" />
 								Invitar
 							</SubmitButton>
@@ -145,30 +146,19 @@ export function OwnerInvitation({
 					</Form>
 				) : (
 					<p className="text-[13px] text-ink-3">
-						Aún no está vinculado a una cuenta de propietario.
+						El propietario todavía no ve el historial en su cuenta.
 					</p>
 				)}
 				{invite.data && (
-					<div className="space-y-3 rounded-md border bg-background/50 p-3">
-						<p className="text-xs font-medium text-ok">
-							Invitación creada. Compartila por WhatsApp o mostrá el QR.
-						</p>
+					<div className="space-y-3 border-t pt-4">
 						<CopyField value={invite.data.url} label="Enlace de invitación" />
 						<WhatsAppNotification
 							workshopID={workshopID}
 							url={invite.data.url}
+							whatsAppURL={invite.data.whatsapp_url}
 							kind="invitation"
 						/>
-						<Button asChild variant="outline" className="w-full">
-							<a
-								href={invite.data.whatsapp_url}
-								target="_blank"
-								rel="noreferrer"
-							>
-								<MessageCircle className="size-4" />
-								Abrir WhatsApp
-							</a>
-						</Button>
+
 						{qr ? (
 							<img
 								src={qr}
@@ -186,27 +176,24 @@ export function OwnerInvitation({
 					<div>
 						<p className="mb-1.5 text-xs font-medium text-ink-3">
 							Invitaciones enviadas
-							<span className="ml-1 tabular-nums">({invitations.length})</span>
 						</p>
-						<div className="overflow-hidden rounded-md border">
+						<div>
 							<ul className="divide-y text-[13px]">
 								{visible.map((i) => (
 									<li
 										key={i.id}
-										className="flex items-center justify-between gap-2 px-3 py-2"
+										className="flex items-center justify-between gap-2 py-2"
 									>
 										<div className="min-w-0">
 											<p className="truncate">{i.email}</p>
 											<p className="text-[11px] text-ink-3">
-												Enviada {shortDate(i.created_at)}
+												{shortDate(i.created_at)}
 											</p>
 										</div>
 										<span
 											className={cn(
-												"shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-												i.status === "aceptada"
-													? "bg-ok-soft text-ok"
-													: "bg-secondary text-ink-2",
+												"shrink-0 text-xs",
+												i.status === "expirada" ? "text-warn" : "text-ink-3",
 											)}
 										>
 											{invitationStatus[i.status] ?? i.status}
@@ -220,7 +207,7 @@ export function OwnerInvitation({
 									total={invitations.length}
 									pageSize={INVITATIONS_PAGE_SIZE}
 									onPageChange={setPage}
-									className="px-3 py-2"
+									className="px-0 py-2"
 								/>
 							)}
 						</div>

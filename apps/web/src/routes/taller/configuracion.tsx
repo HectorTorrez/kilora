@@ -2,17 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-	Archive,
-	BadgeCheck,
-	Building2,
-	FileText,
-	MapPin,
-	Pencil,
-	ShieldCheck,
-	UserPlus,
-	X,
-} from "lucide-react";
+import { BadgeCheck, MapPin, Pencil, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -32,6 +22,7 @@ import { ListPagination } from "@/components/kilora/list-pagination";
 import { EditWorkshopDialog } from "@/components/kilora/workshop-form";
 import {
 	DetailList,
+	HelpTip,
 	PageBody,
 	PageHeader,
 	SectionCard,
@@ -54,7 +45,6 @@ import {
 import { applyFormError } from "@/lib/form-errors";
 import { date, initials } from "@/lib/format";
 import { warm } from "@/lib/route-data";
-import { cn } from "@/lib/utils";
 import { selectedWorkspace } from "@/lib/workspace-selection";
 
 type Role = components["schemas"]["MemberInput"]["role"];
@@ -82,28 +72,10 @@ const roleLabel: Record<string, string> = {
 	mecanico: "Mecánico",
 };
 const roleHelp: Record<Role, string> = {
-	admin: "Todo, incluido el equipo y la bitácora",
+	admin: "Todo, incluido el equipo y la actividad",
 	recepcion: "Vehículos, órdenes, cotizaciones e invitaciones",
 	mecanico: "Solo lectura",
 };
-
-const projection = [
-	{
-		who: "Propietario",
-		sees: "Todo: trabajos, fecha, kilometraje, taller, costo y notas públicas.",
-		tone: "bg-seal-soft text-seal",
-	},
-	{
-		who: "Tu taller",
-		sees: "Todo lo de tus órdenes, incluidos costos internos y notas privadas.",
-		tone: "bg-ok-soft text-ok",
-	},
-	{
-		who: "Otro taller",
-		sees: "Vista ciega: trabajo, fecha y kilometraje. Sin autor, costo ni notas.",
-		tone: "bg-secondary text-ink-2",
-	},
-];
 
 function SettingsPage() {
 	const workshopID = useWorkshopId();
@@ -115,11 +87,7 @@ function SettingsPage() {
 
 	return (
 		<PageBody>
-			<PageHeader
-				eyebrow="Administración"
-				title="Mi taller"
-				description="Datos del taller, equipo y las reglas con las que Kilora protege tu información."
-			/>
+			<PageHeader title="Mi taller" />
 			{error && (
 				<Alert variant="destructive">
 					<AlertDescription>{error.message}</AlertDescription>
@@ -146,71 +114,45 @@ function SettingsPage() {
 						<Skeleton className="h-24" />
 					) : (
 						<div className="space-y-4">
-							<div className="flex items-start gap-4">
-								<span className="grid size-12 shrink-0 place-items-center rounded-lg bg-seal text-primary-foreground">
-									<Building2 className="size-5" />
-								</span>
-								<DetailList
-									className="min-w-0 flex-1"
-									items={[
-										{ label: "Nombre comercial", value: data?.workshop.name },
-										{
-											label: nitLabel(data?.workshop.nit),
-											value: data?.workshop.nit,
-											mono: true,
-											empty: "Sin registrar",
-										},
-									]}
-								/>
-							</div>
-							{verified ? (
-								<div className="flex items-start gap-3 rounded-md bg-seal-soft p-3 text-seal">
-									<BadgeCheck className="size-5 shrink-0" />
-									<p className="min-w-0 flex-1 text-[13px] leading-snug wrap-anywhere">
-										<strong className="font-semibold">Taller verificado</strong>
-										<span className="block opacity-80">
-											{date(verified)}
-											{data?.workshop.verified_by &&
-												` · por ${data.workshop.verified_by}`}
-										</span>
-									</p>
-								</div>
-							) : (
-								<div className="space-y-3 rounded-md border border-dashed p-3 text-[13px] text-ink-2">
-									<div>
-										<p className="font-semibold">Sin verificar</p>
-										<p className="mt-0.5 text-xs text-ink-3">
-											La verificación es manual: se confirma{" "}
-											{nitLabel(data?.workshop.nit)} y nombre comercial con una
-											llamada. El sello aparece en el historial de tus
-											servicios.
-										</p>
-									</div>
-									{isAdmin && (
-										<Button asChild size="sm" variant="outline">
-											<a
-												href={`mailto:hola@kilora.app?subject=${encodeURIComponent(
-													`Verificación de taller: ${data?.workshop.name ?? ""}`,
-												)}&body=${encodeURIComponent(
-													`Hola equipo de Kilora,\n\nQuiero solicitar la verificación de mi taller:\n- Nombre: ${data?.workshop.name ?? ""}\n- ${nitLabel(data?.workshop.nit)}: ${data?.workshop.nit || "Por confirmar"}\n`,
-												)}`}
-											>
-												<BadgeCheck className="size-3.5" />
-												Solicitar verificación
-											</a>
-										</Button>
-									)}
+							<DetailList
+								items={[
+									{ label: "Nombre comercial", value: data?.workshop.name },
+									{
+										label: nitLabel(data?.workshop.nit),
+										value: data?.workshop.nit,
+										mono: true,
+										empty: "Sin registrar",
+									},
+									{
+										label: "Verificación",
+										value: verified
+											? `Verificado el ${date(verified)}`
+											: "Sin verificar",
+									},
+								]}
+							/>
+							{!verified && isAdmin && (
+								<div className="flex items-center gap-1">
+									<Button asChild size="sm" variant="outline">
+										<a
+											href={`mailto:hola@kilora.app?subject=${encodeURIComponent(
+												`Verificación de taller: ${data?.workshop.name ?? ""}`,
+											)}&body=${encodeURIComponent(
+												`Hola equipo de Kilora,\n\nQuiero solicitar la verificación de mi taller:\n- Nombre: ${data?.workshop.name ?? ""}\n- ${nitLabel(data?.workshop.nit)}: ${data?.workshop.nit || "Por confirmar"}\n`,
+											)}`}
+										>
+											<BadgeCheck className="size-3.5" />
+											Solicitar verificación
+										</a>
+									</Button>
+									<HelpTip text="Te llamamos para confirmar los datos. Después, tus clientes ven tu taller como verificado." />
 								</div>
 							)}
 						</div>
 					)}
 				</SectionCard>
 
-				<SectionCard
-					title="Sucursales"
-					description="Las órdenes se registran por sucursal"
-					bodyClassName="p-0 sm:p-0"
-				>
+				<SectionCard title="Sucursales" bodyClassName="p-0 sm:p-0">
 					{isLoading ? (
 						<Skeleton className="m-5 h-20" />
 					) : (
@@ -229,7 +171,7 @@ function SettingsPage() {
 											{b.name}
 										</span>
 										<span className="shrink-0 text-xs whitespace-nowrap text-ink-3">
-											Tu rol: {role ? roleLabel[role] : "sin acceso"}
+											{role ? roleLabel[role] : "Sin acceso"}
 										</span>
 									</li>
 								);
@@ -255,68 +197,24 @@ function SettingsPage() {
 				branches={data?.branches ?? []}
 			/>
 
-			<div className="grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]">
-				<SectionCard
-					title="Políticas de datos"
-					description="Aplicadas en el servidor, no configurables"
-				>
-					<ul className="space-y-3 text-[13px]">
-						<li className="flex gap-3">
-							<FileText className="mt-0.5 size-4 shrink-0 text-ink-3" />
-							<span>
-								<strong className="font-semibold">
-									Historial inalterable.
-								</strong>{" "}
-								<span className="text-ink-2">
-									Un servicio publicado no se edita; se agrega una corrección
-									fechada.
-								</span>
-							</span>
-						</li>
-						<li className="flex gap-3">
-							<Archive className="mt-0.5 size-4 shrink-0 text-ink-3" />
-							<span>
-								<strong className="font-semibold">Provisionales.</strong>{" "}
-								<span className="text-ink-2">
-									Sin actividad en 90 días se archivan; a los 12 meses se
-									purgan, salvo que tengan orden abierta o historial.
-								</span>
-							</span>
-						</li>
-						<li className="flex gap-3">
-							<ShieldCheck className="mt-0.5 size-4 shrink-0 text-ink-3" />
-							<span>
-								<strong className="font-semibold">Auditoría.</strong>{" "}
-								<span className="text-ink-2">
-									Cada cambio sensible queda registrado con autor y fecha.
-								</span>
-							</span>
-						</li>
-					</ul>
-				</SectionCard>
-
-				<SectionCard
-					title="Quién ve qué del historial"
-					description="Tu competencia nunca ve lo que cobrás."
-					bodyClassName="p-0 sm:p-0"
-				>
-					<ul className="divide-y">
-						{projection.map((p) => (
-							<li key={p.who} className="flex gap-3 px-4 py-3 sm:px-5">
-								<span
-									className={cn(
-										"h-fit min-w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-[11.5px] font-semibold whitespace-nowrap",
-										p.tone,
-									)}
-								>
-									{p.who}
-								</span>
-								<p className="text-[13px] text-ink-2">{p.sees}</p>
-							</li>
-						))}
-					</ul>
-				</SectionCard>
-			</div>
+			<SectionCard title="Quién ve tus servicios">
+				<DetailList
+					items={[
+						{
+							label: "Tu taller",
+							value: "Todo, incluidos costos internos y notas internas",
+						},
+						{
+							label: "Propietario",
+							value: "Trabajos, fecha, kilometraje, precio y notas públicas",
+						},
+						{
+							label: "Otros talleres",
+							value: "Solo trabajo, fecha y kilometraje",
+						},
+					]}
+				/>
+			</SectionCard>
 		</PageBody>
 	);
 }
@@ -325,7 +223,7 @@ type Member = components["schemas"]["Member"];
 
 const memberSchema = z.object({
 	email: emailField,
-	branch_id: z.string().min(1, "Elegí una sucursal"),
+	branch_id: z.string().min(1, "Elige una sucursal"),
 	role: z.enum(["recepcion", "mecanico", "admin"]),
 });
 
@@ -364,10 +262,9 @@ function TeamCard({
 	return (
 		<SectionCard
 			title="Equipo"
-			description="Quién puede entrar al panel, en qué sucursal y con qué permisos."
 			actions={
 				isAdmin && (
-					<Button size="sm" onClick={() => setOpen(true)}>
+					<Button size="sm" variant="outline" onClick={() => setOpen(true)}>
 						<UserPlus className="size-4" />
 						Agregar miembro
 					</Button>
@@ -402,7 +299,7 @@ function TeamCard({
 											</span>
 											{self && (
 												<span className="shrink-0 font-normal text-ink-3">
-													(vos)
+													(tú)
 												</span>
 											)}
 										</p>
@@ -410,11 +307,11 @@ function TeamCard({
 											{m.email}
 										</p>
 									</div>
-									<ul className="flex max-w-full flex-wrap gap-1.5">
+									<ul className="flex max-w-full flex-wrap gap-x-4 gap-y-1">
 										{memberships.map((ms) => (
 											<li
 												key={ms.id}
-												className="inline-flex max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-1 pl-2.5 text-xs"
+												className="inline-flex max-w-full items-center gap-1.5 text-xs"
 											>
 												<span
 													title={ms.branch_name}
@@ -422,14 +319,7 @@ function TeamCard({
 												>
 													{ms.branch_name}
 												</span>
-												<span
-													className={cn(
-														"shrink-0 rounded-full px-2 py-px text-[11px] font-semibold whitespace-nowrap",
-														ms.role === "admin"
-															? "bg-seal-soft text-seal"
-															: "bg-secondary text-ink-2",
-													)}
-												>
+												<span className="shrink-0 whitespace-nowrap text-ink-3">
 													{roleLabel[ms.role]}
 												</span>
 												{isAdmin && !self && (
@@ -465,7 +355,7 @@ function TeamCard({
 				open={open}
 				onOpenChange={setOpen}
 				title="Agregar miembro"
-				description="La persona necesita una cuenta de Kilora con ese correo. Si trabaja en varias sucursales, agregala una vez por sucursal."
+				description="La persona necesita una cuenta de Kilora con ese correo."
 			>
 				<MemberForm
 					workshopID={workshopID}

@@ -1,16 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage, unwrap } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
+import { WhatsappIcon } from "./whatsapp-icon";
 
 const labels = {
 	queued: "En cola para enviar por WhatsApp…",
 	sending: "Enviando por WhatsApp…",
 	accepted: "WhatsApp aceptó el mensaje. Esto no confirma su entrega.",
-	failed: "No se pudo enviar. Podés compartir el enlace manualmente.",
+	failed: "No se pudo enviar. Puedes compartir el enlace manualmente.",
 	unknown:
-		"No pudimos confirmar el envío. Revisá WhatsApp antes de volver a compartir.",
+		"No pudimos confirmar el envío. Revisa WhatsApp antes de volver a compartir.",
 	cancelled:
 		"No se envió: el enlace venció, se desactivó o cambió el destinatario.",
 };
@@ -40,24 +40,14 @@ function notificationRefetchInterval(
 function notificationStatusMessage({
 	sendError,
 	currentStatus,
-	configPending,
-	direct,
-	hasWhatsAppURL,
 }: {
 	sendError: unknown;
 	currentStatus?: keyof typeof labels;
-	configPending: boolean;
-	direct: boolean;
-	hasWhatsAppURL: boolean;
 }) {
 	if (sendError) return errorMessage(sendError);
 	if (currentStatus) return labels[currentStatus];
-	if (configPending) return "Consultando disponibilidad…";
-	if (direct) return "Enviaremos el enlace al teléfono registrado del cliente.";
-	if (hasWhatsAppURL) {
-		return "Se abrirá WhatsApp con el mensaje y el enlace listos para enviar.";
-	}
-	return "Se abrirá WhatsApp con el enlace listo para que elijas el contacto.";
+
+	return null;
 }
 
 function NotificationAction({
@@ -77,9 +67,9 @@ function NotificationAction({
 }) {
 	if (!direct) {
 		return (
-			<Button asChild size="sm" disabled={configPending}>
+			<Button asChild size="sm" variant="outline" disabled={configPending}>
 				<a href={manualHref} target="_blank" rel="noopener noreferrer">
-					<MessageCircle className="size-4" />
+					<WhatsappIcon className="size-4" />
 					Enviar por WhatsApp
 				</a>
 			</Button>
@@ -91,11 +81,12 @@ function NotificationAction({
 			<Button
 				type="button"
 				size="sm"
+				variant="outline"
 				loading={sendPending}
 				disabled={sendPending || hasCurrent}
 				onClick={onSend}
 			>
-				<MessageCircle className="size-4" />
+				<WhatsappIcon className="size-4" />
 				{sendPending ? "Preparando envío…" : "Enviar por WhatsApp"}
 			</Button>
 			<a
@@ -172,9 +163,6 @@ function NotificationControl({
 	const statusMessage = notificationStatusMessage({
 		sendError: send.isError ? send.error : null,
 		currentStatus: current?.status,
-		configPending: config.isPending,
-		direct,
-		hasWhatsAppURL: Boolean(whatsAppURL),
 	});
 
 	return (
@@ -187,7 +175,9 @@ function NotificationControl({
 				manualHref={manualHref}
 				onSend={() => send.mutate()}
 			/>
-			<output className="block text-xs text-ink-3">{statusMessage}</output>
+			<output className="block text-xs text-ink-3 empty:hidden">
+				{statusMessage}
+			</output>
 			{status.isError && (
 				<p className="text-xs text-destructive">
 					No pudimos actualizar el estado.{" "}

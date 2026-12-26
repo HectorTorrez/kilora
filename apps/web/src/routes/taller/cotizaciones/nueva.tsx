@@ -87,11 +87,7 @@ function NewQuotePage() {
 	);
 	return (
 		<PageBody>
-			<PageHeader
-				back={back}
-				title="Nueva cotización"
-				description="Presupuesto de mostrador: no hace falta que el vehículo esté registrado ni que el cliente tenga cuenta."
-			/>
+			<PageHeader back={back} title="Nueva cotización" />
 			{cliente && customer.isLoading ? (
 				<Skeleton className="h-96" />
 			) : (
@@ -99,7 +95,7 @@ function NewQuotePage() {
 					{cliente && customer.error ? (
 						<Alert variant="destructive">
 							<AlertDescription>
-								No se pudo cargar el cliente. Podés completar sus datos a mano.
+								No se pudo cargar el cliente. Puedes completar sus datos a mano.
 							</AlertDescription>
 						</Alert>
 					) : null}

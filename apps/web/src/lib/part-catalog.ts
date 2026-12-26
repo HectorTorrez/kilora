@@ -56,7 +56,7 @@ export const partCatalog: Record<PartKey, PartInfo> = {
 		secondary: ["engine"],
 		where: "Bajo el capó, en una caja plástica encima o a un lado del motor.",
 		what: "Limpia el aire que respira el motor. Sucio, el carro gasta más combustible.",
-		every: "Cada 15,000 km; antes si manejás en calles de tierra.",
+		every: "Cada 15,000 km; antes si manejas en calles de tierra.",
 	},
 	bujias: {
 		label: "Bujías",
@@ -163,7 +163,7 @@ export const partCatalog: Record<PartKey, PartInfo> = {
 		category: "aire_acondicionado",
 		primary: ["cabin_filter"],
 		where: "Detrás de la guantera, dentro del carro.",
-		what: "Limpia el aire que respirás dentro del carro.",
+		what: "Limpia el aire que respiras dentro del carro.",
 		every: "Cada 15,000 km o una vez al año.",
 	},
 	bateria: {
@@ -209,7 +209,7 @@ export const partCatalog: Record<PartKey, PartInfo> = {
 		category: "electrico",
 		primary: ["taillights"],
 		where: "Atrás, a cada lado.",
-		what: "Avisan a los de atrás cuando frenás, girás o retrocedés.",
+		what: "Avisan a los de atrás cuando frenas, giras o retrocedes.",
 		every: "Cambiar el foco cuando se funde.",
 	},
 	aceite_transmision: {
@@ -296,7 +296,7 @@ export const partCatalog: Record<PartKey, PartInfo> = {
 		primary: ["front_caliper"],
 		secondary: ["front_disc", "brake_fluid"],
 		where:
-			"Dentro de cada rueda delantera, detrás del rin. Son dos placas que aprietan el disco cuando pisás el freno.",
+			"Dentro de cada rueda delantera, detrás del rin. Son dos placas que aprietan el disco cuando pisas el freno.",
 		what: "Frenan el carro. Las delanteras hacen cerca del 70% del trabajo, por eso se gastan antes.",
 		every:
 			"Revisar cada 20,000 a 30,000 km. Señales: chirrido al frenar o el pedal vibra.",

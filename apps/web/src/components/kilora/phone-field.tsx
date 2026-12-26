@@ -56,6 +56,7 @@ function PhoneCountrySelect({
 	options,
 	disabled,
 	readOnly,
+	iconComponent: _iconComponent,
 	...props
 }: {
 	value?: Country;
@@ -63,6 +64,7 @@ function PhoneCountrySelect({
 	options: { value?: Country; label: string; divider?: boolean }[];
 	disabled?: boolean;
 	readOnly?: boolean;
+	iconComponent?: unknown;
 } & Omit<React.ComponentProps<"select">, "value" | "onChange">) {
 	const flags = useFlags();
 	const Flag = value ? flags?.[value] : undefined;
@@ -73,7 +75,7 @@ function PhoneCountrySelect({
 					{Flag && <Flag title={es[value] ?? value} />}
 				</span>
 			) : null}
-			<span className="font-mono">
+			<span className="tabular-nums">
 				{value ? `+${getCountryCallingCode(value)}` : "+"}
 			</span>
 			<ChevronDown aria-hidden className="size-3.5" />
@@ -127,7 +129,7 @@ export function PhoneNumberInput({
 				"focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
 				"has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-[3px] has-[[aria-invalid=true]]:ring-destructive/20",
 				"dark:bg-input/30 dark:has-[[aria-invalid=true]]:ring-destructive/40",
-				"[&_input]:h-full [&_input]:flex-1 [&_input]:rounded-none [&_input]:border-0 [&_input]:bg-transparent [&_input]:font-mono [&_input]:shadow-none [&_input]:focus-visible:ring-0 dark:[&_input]:bg-transparent",
+				"[&_input]:h-full [&_input]:flex-1 [&_input]:rounded-none [&_input]:border-0 [&_input]:bg-transparent [&_input]:shadow-none [&_input]:focus-visible:ring-0 dark:[&_input]:bg-transparent",
 			)}
 			autoComplete="tel"
 			{...props}

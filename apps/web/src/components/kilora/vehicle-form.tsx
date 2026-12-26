@@ -137,8 +137,7 @@ export function VehicleForm({
 					name="bodyType"
 					label="Tipo de vehículo"
 					options={bodyTypeOptions}
-					placeholder="Elegí el tipo"
-					description="Define el modelo 3D que ve el propietario."
+					placeholder="Elige el tipo"
 					optional
 				/>
 				<RootError className="sm:col-span-2" />

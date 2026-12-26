@@ -26,7 +26,7 @@ import { optionalPhone } from "./phone-schema";
 
 const schema = z.object({
 	full_name: personName,
-	phone: optionalPhone.refine(Boolean, "Ingresá el teléfono del cliente"),
+	phone: optionalPhone.refine(Boolean, "Ingresa el teléfono del cliente"),
 	email: z.union([z.literal(""), emailField]),
 });
 
@@ -98,13 +98,7 @@ export function CustomerForm({
 					className="sm:col-span-2"
 				/>
 				<PhoneField name="phone" label="Teléfono" required />
-				<TextField
-					name="email"
-					label="Correo"
-					type="email"
-					optional
-					description="Sirve para invitarlo a ver el historial."
-				/>
+				<TextField name="email" label="Correo" type="email" optional />
 				<RootError className="sm:col-span-2" />
 				<FormActions>
 					{onCancel && <CancelButton onClick={onCancel} />}

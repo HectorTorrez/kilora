@@ -1,6 +1,6 @@
 import type { components } from "@kilora/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Share2 } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,30 +32,17 @@ type Created = components["schemas"]["MechanicShareCreated"];
 
 export function MechanicShare({
 	vehicleID,
-	open: controlledOpen,
+	open,
 	onOpenChange,
-	hideTrigger = false,
 }: {
 	vehicleID: string;
-	open?: boolean;
-	onOpenChange?: (open: boolean) => void;
-	hideTrigger?: boolean;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
 }) {
-	const [internalOpen, setInternalOpen] = useState(false);
-	const open = controlledOpen ?? internalOpen;
-	const setOpen = onOpenChange ?? setInternalOpen;
 	return (
-		<>
-			{!hideTrigger && (
-				<Button type="button" variant="outline" onClick={() => setOpen(true)}>
-					<Share2 />
-					Compartir con mi mecánico
-				</Button>
-			)}
-			<Dialog open={open} onOpenChange={setOpen}>
-				{open && <MechanicShareDialog key={vehicleID} vehicleID={vehicleID} />}
-			</Dialog>
-		</>
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			{open && <MechanicShareDialog key={vehicleID} vehicleID={vehicleID} />}
+		</Dialog>
 	);
 }
 
@@ -92,9 +79,8 @@ function MechanicShareDialog({ vehicleID }: { vehicleID: string }) {
 			<DialogHeader className="shrink-0 border-b px-5 py-4 pr-12 sm:px-6">
 				<DialogTitle>Compartir con mi mecánico</DialogTitle>
 				<DialogDescription>
-					Elegí los servicios que querés mostrar. El enlace dura 7 días y se
-					abre sin cuenta. Incluye fechas, kilometraje, trabajos, repuestos y
-					talleres; excluye montos, notas y comprobantes.
+					Un enlace de 7 días con los servicios que elijas. No muestra montos,
+					notas ni comprobantes.
 				</DialogDescription>
 			</DialogHeader>
 			<div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
@@ -157,11 +143,7 @@ function MechanicShareDialog({ vehicleID }: { vehicleID: string }) {
 							<legend className="mb-1 text-sm font-semibold">
 								Servicios para compartir
 							</legend>
-							<p className="text-xs text-ink-3">
-								La selección se conserva al cambiar de página. Seleccionar todos
-								incluye hasta los 200 servicios más recientes. Los servicios
-								nuevos no se agregan solos.
-							</p>
+
 							<ServiceSelection
 								vehicleID={vehicleID}
 								selected={selected}
@@ -169,23 +151,17 @@ function MechanicShareDialog({ vehicleID }: { vehicleID: string }) {
 							/>
 							<label
 								htmlFor={`${scope}-maintenance`}
-								className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg bg-muted p-3 text-sm"
+								className="flex min-h-12 cursor-pointer items-center gap-3 text-sm"
 							>
 								<Checkbox
-									className="mt-1 shrink-0"
+									className="shrink-0"
 									id={`${scope}-maintenance`}
 									checked={includeMaintenance}
 									onCheckedChange={(checked) =>
 										setIncludeMaintenance(checked === true)
 									}
 								/>
-								<span>
-									Incluir próximos mantenimientos
-									<span className="mt-1 block text-xs text-ink-3">
-										Estimaciones basadas solo en los servicios seleccionados,
-										tus intervalos y la última lectura de kilometraje.
-									</span>
-								</span>
+								Incluir próximos mantenimientos
 							</label>
 						</fieldset>
 					</>
@@ -248,9 +224,7 @@ function CreateMechanicLinkButton({
 			loadingLabel="Creando enlace…"
 			onClick={onCreate}
 		>
-			{hasActiveLink
-				? "Crear enlace nuevo con esta selección"
-				: "Crear enlace con esta selección"}
+			{hasActiveLink ? "Crear enlace nuevo" : "Crear enlace"}
 		</Button>
 	);
 }
@@ -350,19 +324,19 @@ function ServiceSelection({
 										<span className="block font-medium wrap-anywhere">
 											{record.summary}
 										</span>
-										<span className="font-mono text-xs text-ink-3 tabular-nums">
-											{day(record.performed_on)} ·{" "}
-											{record.odometer_km != null
-												? km(record.odometer_km)
-												: "Sin kilometraje"}
+										<span className="flex flex-wrap gap-x-3 text-xs text-ink-3 tabular-nums">
+											<span>{day(record.performed_on)}</span>{" "}
+											{record.odometer_km != null && (
+												<span>{km(record.odometer_km)}</span>
+											)}
 										</span>
 									</span>
 								</label>
 							))}
 						</div>
 					) : (
-						<p className="rounded-lg border border-dashed p-4 text-sm text-ink-3">
-							Guardá un servicio para poder compartirlo.
+						<p className="text-sm text-ink-3">
+							Guarda un servicio para poder compartirlo.
 						</p>
 					)}
 					{(history.data.total ?? 0) > OWNER_HISTORY_PAGE_SIZE && (
@@ -394,10 +368,10 @@ function ActiveMechanicLink({
 	onRevoke: () => void;
 }) {
 	return (
-		<div className="space-y-3 rounded-lg border p-3">
+		<div className="space-y-3 border-b pb-4">
 			<p className="text-sm tabular-nums">
-				Enlace activo hasta el {date(active.expires_at)}. Crear otro desactiva
-				el anterior.
+				Enlace activo hasta el {date(active.expires_at)}. Si creas otro, el
+				anterior deja de funcionar.
 			</p>
 			{created ? (
 				<>
@@ -407,12 +381,7 @@ function ActiveMechanicLink({
 						phoneLabel="WhatsApp del mecánico"
 					/>
 				</>
-			) : (
-				<p className="text-xs text-ink-3">
-					El enlace no se puede recuperar. Seleccioná servicios para crear uno
-					nuevo.
-				</p>
-			)}
+			) : null}
 			<div className="flex flex-wrap items-center gap-2">
 				{created ? (
 					<Button asChild variant="outline" size="sm">

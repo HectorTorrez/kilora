@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import type { QueryClient } from "@tanstack/react-query";
-import { ArrowDownToLine, MessageCircle } from "lucide-react";
+import { ArrowDownToLine, Link2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -134,7 +134,7 @@ function formatTransferDescription(plan: TransferPlan) {
 	const summary = [
 		plan.labor.length > 0 &&
 			`${plural(plan.labor.length, "trabajo", "trabajos")} de mano de obra`,
-		plan.parts.length > 0 && plural(plan.parts.length, "pieza", "piezas"),
+		plan.parts.length > 0 && plural(plan.parts.length, "repuesto", "repuestos"),
 	]
 		.filter(Boolean)
 		.join(" y ");
@@ -142,9 +142,9 @@ function formatTransferDescription(plan: TransferPlan) {
 		plan.skipped === 0
 			? ""
 			: plan.skipped === 1
-				? ` Se omitirá ${plural(1, "ítem", "ítems")} que ya existe.`
-				: ` Se omitirán ${plural(plan.skipped, "ítem", "ítems")} que ya existen.`;
-	return `Se agregarán ${summary} a la sección «Trabajos y piezas» de esta orden.${skippedSuffix}`;
+				? " Se omitirá 1 que ya existe."
+				: ` Se omitirán ${number(plan.skipped)} que ya existen.`;
+	return `Se agregarán ${summary} a esta orden.${skippedSuffix}`;
 }
 
 function formatTransferSuccessMessage({
@@ -158,7 +158,7 @@ function formatTransferSuccessMessage({
 }) {
 	const added = [
 		jobsAdded > 0 && plural(jobsAdded, "trabajo", "trabajos"),
-		partsAdded > 0 && plural(partsAdded, "pieza", "piezas"),
+		partsAdded > 0 && plural(partsAdded, "repuesto", "repuestos"),
 	]
 		.filter(Boolean)
 		.join(" y ");
@@ -178,31 +178,35 @@ function ReadOnlyQuoteView({
 		<div className="space-y-4">
 			{!quote ? (
 				<p className="text-[13px] text-ink-3">
-					No hay cotización registrada para esta orden.
+					Esta orden no tiene cotización.
 				</p>
 			) : (
 				<>
-					<ul className="divide-y rounded-md border">
+					<ul className="divide-y">
 						{keyedQuoteItems(quote.items).map(({ item, key }) => (
 							<li
 								key={key}
-								className="flex items-start justify-between gap-3 px-3 py-2.5 text-[13px]"
+								className="flex items-start justify-between gap-3 py-2.5 text-[13px] first:pt-0"
 							>
 								<div className="min-w-0 flex-1">
 									<p className="font-medium wrap-anywhere">
 										{item.description}
 										{item.brand && (
-											<span className="ml-1 font-normal text-ink-3">
-												· {item.brand}
+											<span className="ml-2 font-normal text-ink-3">
+												{item.brand}
 											</span>
 										)}
 									</p>
-									<p className="mt-0.5 text-xs text-ink-3 tabular-nums">
-										{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"} ·{" "}
-										{number(item.quantity)} × {money(item.unit_price)}
+									<p className="mt-0.5 flex gap-3 text-xs text-ink-3 tabular-nums">
+										<span>
+											{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"}
+										</span>
+										<span>
+											{number(item.quantity)} × {money(item.unit_price)}
+										</span>
 									</p>
 								</div>
-								<span className="shrink-0 font-mono tabular-nums">
+								<span className="shrink-0 tabular-nums">
 									{money(
 										formatCents(
 											lineCents(String(item.quantity), String(item.unit_price)),
@@ -224,7 +228,7 @@ function ReadOnlyQuoteView({
 						<span>Respuesta del cliente:</span>
 						<QuoteOutcomeBadge outcome={quote.outcome} />
 						{quote.outcome_at && quote.outcome !== "pendiente" && (
-							<span>· {date(quote.outcome_at)}</span>
+							<span>{date(quote.outcome_at)}</span>
 						)}
 					</div>
 				</>
@@ -239,7 +243,6 @@ function QuoteActionButtons({
 	orderID,
 	hasQuote,
 	hasQuoteItems,
-	quoteAccepted,
 	isDirty,
 	quotePending,
 	sharePending,
@@ -254,7 +257,7 @@ function QuoteActionButtons({
 	orderID: string;
 	hasQuote: boolean;
 	hasQuoteItems: boolean;
-	quoteAccepted: boolean;
+
 	isDirty: boolean;
 	quotePending: boolean;
 	sharePending: boolean;
@@ -270,6 +273,7 @@ function QuoteActionButtons({
 	return (
 		<div className="flex flex-wrap gap-2">
 			<Button
+				variant={isDirty ? "default" : "outline"}
 				loading={quotePending}
 				loadingLabel="Guardando…"
 				disabled={quotePending || (hasQuote && !isDirty)}
@@ -282,16 +286,15 @@ function QuoteActionButtons({
 				loading={sharePending}
 				disabled={shareBlocked || sharePending}
 				title={
-					shareBlocked ? "Guardá la cotización antes de compartirla" : undefined
+					shareBlocked ? "Guarda la cotización antes de compartirla" : undefined
 				}
 				onClick={onShare}
 			>
-				<MessageCircle className="size-4" />
-				Crear enlace para compartir
+				<Link2 className="size-4" /> Crear enlace
 			</Button>
 			<AIQuoteMessage
 				disabled={shareBlocked}
-				disabledReason="Guardá la cotización antes de compartirla"
+				disabledReason="Guarda la cotización antes de compartirla"
 				generate={async () =>
 					unwrap(
 						await api.POST(
@@ -306,18 +309,18 @@ function QuoteActionButtons({
 			{hasQuoteItems && (
 				<Button
 					type="button"
-					variant={quoteAccepted ? "default" : "outline"}
+					variant="outline"
 					loading={transferPending}
 					disabled={isDirty || transferPending}
 					title={
 						isDirty
-							? "Guardá la cotización antes de pasar los ítems"
+							? "Guarda la cotización antes de pasarla a trabajos"
 							: undefined
 					}
 					onClick={onRequestTransfer}
 				>
 					<ArrowDownToLine className="size-4" />
-					Pasar ítems a trabajos
+					Pasar a trabajos
 				</Button>
 			)}
 		</div>
@@ -341,9 +344,9 @@ function TransferItemsDialog({
 		<ConfirmDialog
 			open={open}
 			onOpenChange={onOpenChange}
-			title="¿Pasar ítems de la cotización a trabajos?"
+			title="¿Pasar la cotización a trabajos?"
 			description={formatTransferDescription(plan)}
-			confirmLabel="Pasar ítems"
+			confirmLabel="Pasar a trabajos"
 			pending={pending}
 			onConfirm={onConfirm}
 		/>
@@ -440,9 +443,7 @@ export function OrderQuoteCard({
 
 	const handleRequestTransfer = () => {
 		if (!hasTransferableItems) {
-			toast.info(
-				"Todos los ítems de la cotización ya están en trabajos y piezas.",
-			);
+			toast.info("Todo lo cotizado ya está en trabajos y repuestos.");
 			return;
 		}
 		setTransferOpen(true);
@@ -456,12 +457,8 @@ export function OrderQuoteCard({
 			},
 		});
 
-	const description = order.quote?.shared_at
-		? `Compartida el ${date(order.quote.shared_at)}. El cliente la puede ver por link durante 15 días.`
-		: "Presupuesto que le das al cliente antes de reparar. Lo ve por link; no necesita firmar.";
-
 	return (
-		<SectionCard title="Cotización" description={description}>
+		<SectionCard title="Cotización">
 			{readOnly ? (
 				<ReadOnlyQuoteView quote={order.quote} comparison={cmp} />
 			) : (
@@ -477,7 +474,6 @@ export function OrderQuoteCard({
 							orderID={order.id}
 							hasQuote={Boolean(order.quote)}
 							hasQuoteItems={hasQuoteItems}
-							quoteAccepted={order.quote?.outcome === "acepto"}
 							isDirty={isDirty}
 							quotePending={quote.isPending}
 							sharePending={share.isPending}
@@ -499,13 +495,22 @@ export function OrderQuoteCard({
 								/>
 							</div>
 						)}
+						{order.quote?.shared_at && (
+							<p className="text-xs text-ink-3">
+								Compartida el {date(order.quote.shared_at)}. El enlace vence a
+								los 15 días.
+							</p>
+						)}
 						{order.quote && (
-							<QuoteOutcomePicker
-								value={order.quote.outcome}
-								markedAt={order.quote.outcome_at}
-								pending={outcome.isPending}
-								onChange={(value) => outcome.mutate({ outcome: value })}
-							/>
+							<div className="space-y-2 border-t pt-4">
+								<p className="text-[13px] font-medium">Respuesta del cliente</p>
+								<QuoteOutcomePicker
+									value={order.quote.outcome}
+									markedAt={order.quote.outcome_at}
+									pending={outcome.isPending}
+									onChange={(value) => outcome.mutate({ outcome: value })}
+								/>
+							</div>
 						)}
 						{cmp && <QuoteComparison dl={cmp} />}
 					</div>
@@ -528,15 +533,15 @@ function QuoteComparison({
 	dl: NonNullable<S["WorkOrderDetail"]["quote_comparison"]>;
 }) {
 	return (
-		<dl className="grid grid-cols-1 gap-px overflow-hidden rounded-md border bg-line text-center sm:grid-cols-3">
+		<dl className="grid grid-cols-3 gap-4 border-t pt-4">
 			{[
 				["Cotizado", dl.quote_total],
 				["Cobrado", dl.charged_total],
 				["Diferencia", dl.difference],
 			].map(([label, value]) => (
-				<div key={label} className="min-w-0 bg-card px-2 py-2.5">
+				<div key={label} className="min-w-0">
 					<dt className="text-[11.5px] text-ink-3">{label}</dt>
-					<dd className="font-mono text-[13.5px] font-semibold tabular-nums wrap-anywhere">
+					<dd className="text-[13.5px] font-semibold tabular-nums wrap-anywhere">
 						{money(value || 0)}
 					</dd>
 				</div>

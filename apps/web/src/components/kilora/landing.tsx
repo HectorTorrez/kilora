@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Mail, Menu, MessageCircle, Play, X } from "lucide-react";
+import { Mail, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -17,6 +17,7 @@ import {
 	type LandingAudience,
 } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { WhatsappIcon } from "./whatsapp-icon";
 
 type AudienceProps = { audience?: LandingAudience };
 
@@ -128,7 +129,7 @@ export function LandingHeader({
 							"hidden h-11 px-4 group-data-[tone=dark]/header:hover:bg-white/10 group-data-[tone=dark]/header:hover:text-white md:inline-flex",
 						)}
 					>
-						Ingresar
+						Iniciar sesión
 					</Link>
 					<Link
 						to="/registro"
@@ -209,7 +210,7 @@ export function LandingHeader({
 								onClick={() => setMenuOpen(false)}
 								className={`${buttonVariants({ variant: "outline", size: "lg" })} w-full`}
 							>
-								Ingresar
+								Iniciar sesión
 							</Link>
 							{demoEnabled && (
 								<Link
@@ -218,7 +219,6 @@ export function LandingHeader({
 									onClick={() => setMenuOpen(false)}
 									className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full`}
 								>
-									<Play className="size-4" aria-hidden="true" />
 									Ver la demo
 								</Link>
 							)}
@@ -302,7 +302,7 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 	const workshop = audience === "workshop";
 	const whatsappSupportHref = HAS_CONTACT_WHATSAPP
 		? contactHref(
-				"Soporte · Kilora",
+				"Soporte de Kilora",
 				"Hola equipo de Kilora, tengo una consulta sobre el servicio.",
 			)
 		: null;
@@ -323,9 +323,7 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 					</div>
 
 					<div>
-						<p className="font-mono text-xs uppercase tracking-widest text-ink-3">
-							Servicio
-						</p>
+						<p className="text-sm font-medium">Servicio</p>
 						<ul className="mt-2 text-sm text-ink-2 md:mt-3 md:space-y-2">
 							<li>
 								<Link
@@ -365,9 +363,7 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 					</div>
 
 					<div>
-						<p className="font-mono text-xs uppercase tracking-widest text-ink-3">
-							Cuenta
-						</p>
+						<p className="text-sm font-medium">Cuenta</p>
 						<ul className="mt-2 text-sm text-ink-2 md:mt-3 md:space-y-2">
 							<li>
 								<Link
@@ -375,7 +371,7 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 									search={{ redirect: workshop ? "/taller" : undefined }}
 									className="inline-flex min-h-11 items-center hover:text-foreground md:min-h-0"
 								>
-									Ingresar
+									Iniciar sesión
 								</Link>
 							</li>
 							<li>
@@ -391,9 +387,7 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 					</div>
 
 					<div className="col-span-2 md:col-span-1">
-						<p className="font-mono text-xs uppercase tracking-widest text-ink-3">
-							Soporte y legal
-						</p>
+						<p className="text-sm font-medium">Soporte y legal</p>
 						<ul className="mt-2 grid grid-cols-2 gap-x-6 text-sm text-ink-2 md:mt-3 md:block md:space-y-2">
 							{whatsappSupportHref && (
 								<li>
@@ -403,10 +397,7 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 										rel="noopener noreferrer"
 										className="inline-flex min-h-11 items-center gap-1.5 break-all hover:text-foreground md:min-h-0"
 									>
-										<MessageCircle
-											className="size-3.5 text-ink-3"
-											aria-hidden="true"
-										/>
+										<WhatsappIcon className="size-3.5 text-ink-3" />
 										Escribir por WhatsApp
 									</a>
 								</li>
@@ -440,9 +431,8 @@ export function LandingFooter({ audience = "owner" }: AudienceProps) {
 					</div>
 				</div>
 
-				<div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t pt-6 font-mono text-xs text-ink-3">
+				<div className="mt-10 border-t pt-6 text-xs text-ink-3">
 					<p>{new Date().getFullYear()} Kilora</p>
-					<p>Precios en USD</p>
 				</div>
 			</div>
 		</footer>

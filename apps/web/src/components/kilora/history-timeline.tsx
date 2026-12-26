@@ -20,7 +20,7 @@ export function HistoryTimeline({
 			<EmptyState
 				icon={HistoryIcon}
 				title="Sin historial publicado"
-				description="Al marcar una orden como lista, el servicio se publica acá de forma permanente."
+				description="Aquí verás cada servicio cuando marques su orden como lista."
 			/>
 		);
 	const visibleRecords =
@@ -44,9 +44,9 @@ export function HistoryTimeline({
 										: "absolute top-1.5 left-0 size-[11px] rounded-full border-2 border-seal bg-seal-soft"
 								}
 							/>
-							<div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-mono text-[11.5px] text-ink-3 tabular-nums">
+							<div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-ink-3 tabular-nums">
 								<span>{day(r.performed_on)}</span>
-								<span aria-hidden="true">·</span>
+
 								<span>{km(r.odometer_km)}</span>
 							</div>
 							<p className="mt-1 min-w-0 text-[14px] font-semibold wrap-anywhere">
@@ -56,7 +56,7 @@ export function HistoryTimeline({
 								{blind ? (
 									<>
 										<EyeOff className="size-3.5 shrink-0" />
-										Otro taller · vista ciega, sin costos ni notas
+										Otro taller, sin costos ni notas
 									</>
 								) : r.source === "propietario" ? (
 									"Registrado por el propietario"
@@ -74,15 +74,13 @@ export function HistoryTimeline({
 									</>
 								)}
 							</p>
-							<HistoryItems items={r.items} appearance="categorized" />
+							<HistoryItems items={r.items} />
 							{(r.total || r.internal_cost) && (
 								<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
 									{r.total && (
 										<span>
 											Total{" "}
-											<strong className="font-mono tabular-nums">
-												{money(r.total)}
-											</strong>
+											<strong className="tabular-nums">{money(r.total)}</strong>
 										</span>
 									)}
 									{r.internal_cost && (
@@ -125,7 +123,7 @@ export function HistoryTimeline({
 					total={records.length}
 					pageSize={TIMELINE_PAGE_SIZE}
 					onPageChange={setPage}
-					className="mt-5 rounded-xl border bg-card px-4"
+					className="mt-5"
 				/>
 			)}
 		</div>

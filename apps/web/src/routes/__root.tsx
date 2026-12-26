@@ -74,7 +74,6 @@ function NotFoundPage() {
 	return (
 		<main className="grid min-h-dvh place-items-center px-5 py-12">
 			<div className="max-w-md space-y-4 text-center">
-				<p className="font-mono text-sm text-ink-3">404</p>
 				<h1 className="font-display text-3xl font-bold">
 					Página no encontrada
 				</h1>

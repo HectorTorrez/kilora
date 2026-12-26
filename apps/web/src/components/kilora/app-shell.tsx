@@ -10,12 +10,12 @@ import {
 	LayoutTemplate,
 	MapPin,
 	Menu,
+	MessageSquareText,
 	PanelLeftClose,
 	PanelLeftOpen,
 	Plus,
 	Search,
 	ShieldCheck,
-	Sparkles,
 	UserRound,
 	Users,
 	X,
@@ -223,7 +223,7 @@ function resolveWorkspaceState(
 	const branchName =
 		activeBranch?.name ??
 		(activeOption && activeOption.branches > 1
-			? `Todas las sucursales (${activeOption.branches})`
+			? "Todas las sucursales"
 			: (active?.branch_name ?? ""));
 	return {
 		active,
@@ -265,7 +265,7 @@ function MobileHeader({
 					{activeBranch && (
 						<span
 							title={activeBranch.name}
-							className="truncate rounded bg-seal-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-seal"
+							className="truncate text-xs text-ink-2"
 						>
 							{activeBranch.name}
 						</span>
@@ -293,7 +293,7 @@ function MobileHeader({
 				aria-label="Abrir asistente"
 				onClick={onOpenAssistant}
 			>
-				<Sparkles className="size-4.5" />
+				<MessageSquareText className="size-4.5" />
 			</Button>
 			{canWrite && (
 				<Button
@@ -618,12 +618,9 @@ function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
 								aria-current={on ? "page" : undefined}
 								className={cn(
 									"relative flex h-full flex-col items-center justify-center gap-1 px-1 text-[10.5px] font-medium text-ink-3 transition-colors [&_svg]:transition-[scale] [&_svg]:duration-150 [&_svg]:ease-out active:[&_svg]:scale-90",
-									on && "font-semibold text-seal",
+									on && "text-seal",
 								)}
 							>
-								{on && (
-									<span className="absolute top-0 right-3 left-3 h-0.5 rounded-b bg-seal" />
-								)}
 								<Icon className="size-5" aria-hidden="true" />
 								<span className="max-w-full truncate">{item.label}</span>
 							</Link>
@@ -682,17 +679,12 @@ function SidebarBrandHeader({
 			)}
 		>
 			{!collapsed && (
-				<div className="flex items-center gap-2">
-					<Link
-						to="/taller"
-						className="font-display text-[18px] font-bold tracking-[0.22em]"
-					>
-						KILORA
-					</Link>
-					<span className="rounded bg-seal-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-seal uppercase">
-						Taller
-					</span>
-				</div>
+				<Link
+					to="/taller"
+					className="font-display text-[18px] font-bold tracking-[0.22em]"
+				>
+					KILORA
+				</Link>
 			)}
 			{onToggleCollapse && (
 				<Tooltip>
@@ -808,9 +800,7 @@ function SidebarNav({
 			{sections.map((section) => (
 				<div key={section.label}>
 					{!collapsed && (
-						<p className="px-2.5 pb-1.5 font-mono text-[10.5px] tracking-widest text-ink-3 uppercase">
-							{section.label}
-						</p>
+						<p className="px-2.5 pb-1.5 text-xs text-ink-3">{section.label}</p>
 					)}
 					<ul className="flex flex-col gap-0.5">
 						{section.items
@@ -828,17 +818,9 @@ function SidebarNav({
 											collapsed ? "justify-center px-0" : "gap-2.5 px-2.5",
 											"hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
 											on &&
-												"bg-seal-soft font-semibold text-seal hover:bg-seal-soft hover:text-seal",
+												"bg-seal-soft text-seal hover:bg-seal-soft hover:text-seal",
 										)}
 									>
-										{on && (
-											<span
-												className={cn(
-													"absolute top-2 bottom-2 w-[3px] rounded-r bg-seal",
-													collapsed ? "-left-2" : "-left-3",
-												)}
-											/>
-										)}
 										<Icon className="size-4 shrink-0" aria-hidden="true" />
 										{!collapsed && item.label}
 									</Link>
@@ -884,7 +866,7 @@ function SidebarAssistantButton({
 						aria-label="Abrir asistente"
 						onClick={onOpenAssistant}
 					>
-						<Sparkles className="size-4" />
+						<MessageSquareText className="size-4" />
 					</Button>
 				</TooltipTrigger>
 				<TooltipContent side="right">Asistente Kilora</TooltipContent>
@@ -896,9 +878,12 @@ function SidebarAssistantButton({
 			type="button"
 			onClick={onOpenAssistant}
 			aria-label="Abrir asistente"
-			className="pressable flex h-9 w-full items-center gap-2.5 rounded-md border bg-background/60 px-2.5 text-left text-[13px] font-medium text-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+			className="pressable flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] font-medium text-ink-2 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 		>
-			<Sparkles className="size-4 shrink-0 text-seal" aria-hidden="true" />
+			<MessageSquareText
+				className="size-4 shrink-0 text-ink-3"
+				aria-hidden="true"
+			/>
 			<span className="flex-1 truncate">Asistente Kilora</span>
 		</button>
 	);
@@ -961,8 +946,7 @@ function SidebarUserMenu({
 				</DropdownMenuItem>
 				<DropdownMenuItem asChild>
 					<Link to="/mis-vehiculos">
-						<UserRound className="size-4" />
-						Mis vehículos
+						<Car className="size-4" /> Mis vehículos
 					</Link>
 				</DropdownMenuItem>
 				<SignOutMenuItem signingOut={signingOut} onSignOut={onSignOut} />
@@ -1080,7 +1064,7 @@ function WorkshopSwitcher({
 					<button
 						type="button"
 						aria-label={`Taller actual: ${name}, ${branch}. Cambiar de taller o sucursal`}
-						title={collapsed ? `${name} · ${branch}` : undefined}
+						title={collapsed ? `${name}, ${branch}` : undefined}
 						className={cn(
 							"pressable flex w-full items-center rounded-lg border bg-background/60 p-2 text-left outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-ring data-[state=open]:bg-secondary",
 							collapsed ? "justify-center p-1.5" : "gap-2.5",
@@ -1171,7 +1155,7 @@ function WorkshopSwitcher({
 								</span>
 								<span className="block truncate text-[11.5px] text-ink-3">
 									{roleLabel[w.role] ?? w.role}
-									{w.branches > 1 ? ` · ${w.branches} sucursales` : ""}
+									{w.branches > 1 ? `, ${w.branches} sucursales` : ""}
 								</span>
 							</span>
 							{w.id === active && (

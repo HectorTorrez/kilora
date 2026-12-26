@@ -35,7 +35,7 @@ export function DatePicker({
 	onChange,
 	onBlur,
 	disableFuture = false,
-	placeholder = "Elegí una fecha",
+	placeholder = "Elige una fecha",
 	className,
 	...props
 }: DatePickerProps) {

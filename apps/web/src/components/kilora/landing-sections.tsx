@@ -1,72 +1,29 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Lock, type LucideIcon, Plus } from "lucide-react";
+import { ArrowRight, Check, Lock, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 
-export const LANDING_SECTION_LABEL =
-	"font-mono text-xs uppercase tracking-[0.12em] text-ink-3";
-
 export const LANDING_SECTION_FRAME =
-	"frame relative px-5 py-16 max-[361px]:px-4 md:px-8 md:py-24";
-
-export function FrameCrosshair({ className }: { className?: string }) {
-	return (
-		<span
-			aria-hidden="true"
-			className={cn(
-				"pointer-events-none absolute z-10 hidden size-[13px] xl:block",
-				className,
-			)}
-		>
-			<span className="absolute top-[6px] left-0 h-px w-full bg-foreground/35" />
-			<span className="absolute top-0 left-[6px] h-full w-px bg-foreground/35" />
-		</span>
-	);
-}
-
-export function FrameCorners({ dark }: { dark?: boolean }) {
-	const tone = dark ? "[&>span]:bg-white/40" : undefined;
-	return (
-		<>
-			<FrameCrosshair className={cn("-top-[7px] -left-[7px]", tone)} />
-			<FrameCrosshair className={cn("-top-[7px] -right-[7px]", tone)} />
-		</>
-	);
-}
+	"frame px-5 py-16 max-[361px]:px-4 md:px-8 md:py-24";
 
 export function LandingSectionHead({
 	id,
 	titleId,
-	index,
-	label,
 	title,
 	children,
 }: {
 	id: string;
 	titleId: string;
-	index?: string;
-	label: string;
 	title: string;
 	children?: ReactNode;
 }) {
 	return (
 		<div id={id} className="max-w-[720px] scroll-mt-[72px]">
-			<p
-				data-motion="section-head-item"
-				className={cn(LANDING_SECTION_LABEL, "flex items-center gap-2.5")}
-			>
-				{index && (
-					<span className="font-semibold tracking-[0.08em] text-seal">
-						({index})
-					</span>
-				)}
-				<span>{label}</span>
-			</p>
 			<h2
 				id={titleId}
 				data-motion="section-head-item"
-				className="mt-3 font-display text-[clamp(1.875rem,3.2vw,2.75rem)] leading-[1.08] font-bold tracking-[-0.025em] text-balance max-[361px]:text-[1.625rem]"
+				className="font-display text-[clamp(1.875rem,3.2vw,2.75rem)] leading-[1.08] font-bold tracking-[-0.025em] text-balance max-[361px]:text-[1.625rem]"
 			>
 				{title}
 			</h2>
@@ -88,7 +45,7 @@ export function LandingHiddenPill({
 	iconOnlyOnPhone?: boolean;
 }) {
 	return (
-		<span className="inline-flex h-[18px] items-center gap-1 rounded-full border border-dashed border-input px-2 align-middle text-xs leading-none text-ink-3 max-md:px-1.5">
+		<span className="inline-flex h-[18px] items-center gap-1 align-middle text-xs leading-none text-ink-3">
 			<Lock className="size-3" aria-hidden="true" />
 			<span className={iconOnlyOnPhone ? "max-md:sr-only" : undefined}>
 				Oculto
@@ -97,18 +54,36 @@ export function LandingHiddenPill({
 	);
 }
 
-export function LandingHonestItem({
-	icon: Icon,
-	children,
+export function LandingExtras({
+	items,
 }: {
-	icon: LucideIcon;
-	children: ReactNode;
+	items: ReadonlyArray<{ title: string; body: string }>;
 }) {
 	return (
-		<li className="grid grid-cols-[22px_minmax(0,1fr)] gap-2.5">
-			<Icon className="mt-0.5 size-[18px] text-seal" aria-hidden="true" />
-			<span>{children}</span>
-		</li>
+		<ul className="mt-14 grid grid-cols-1 gap-x-10 gap-y-6 md:mt-16 md:grid-cols-3">
+			{items.map((item) => (
+				<li key={item.title} data-motion="stagger-item">
+					<h3 className="text-[17px] font-semibold">{item.title}</h3>
+					<p className="mt-1 text-[15px] text-ink-2">{item.body}</p>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+export function LandingPlanItems({ items }: { items: readonly string[] }) {
+	return (
+		<ul className="grid gap-2.5 text-[15px] text-ink-2">
+			{items.map((item) => (
+				<li key={item} className="flex gap-2.5">
+					<Check
+						className="mt-0.5 size-[18px] shrink-0 text-ok"
+						aria-hidden="true"
+					/>
+					{item}
+				</li>
+			))}
+		</ul>
 	);
 }
 
@@ -120,21 +95,18 @@ export function LandingFaq({
 	const [openIndex, setOpenIndex] = useState<number | null>(0);
 	return (
 		<section aria-labelledby="preguntas-title" className="border-b">
-			<div className="frame relative">
-				<FrameCorners />
+			<div className="frame">
 				<div className="grid lg:grid-cols-12">
-					<div className="px-5 pt-16 pb-8 max-[361px]:px-4 md:px-8 md:pt-24 lg:col-span-5 lg:border-r lg:pb-24">
+					<div className="px-5 pt-16 pb-8 max-[361px]:px-4 md:px-8 md:pt-24 lg:col-span-5 lg:pb-24">
 						<div className="lg:sticky lg:top-24">
 							<LandingSectionHead
 								id="preguntas"
 								titleId="preguntas-title"
-								index="04"
-								label="Preguntas"
-								title="Lo que nos preguntan."
+								title="Preguntas frecuentes"
 							/>
 						</div>
 					</div>
-					<div className="border-t lg:col-span-7 lg:border-t-0 lg:py-16">
+					<div className="px-5 pb-16 max-[361px]:px-4 md:px-8 lg:col-span-7 lg:pt-20 lg:pb-24">
 						{items.map((faq, index) => {
 							const isOpen = openIndex === index;
 							const panelId = `faq-panel-${index}`;
@@ -142,7 +114,7 @@ export function LandingFaq({
 								<div
 									key={faq.q}
 									data-motion="stagger-item"
-									className="border-b px-5 max-[361px]:px-4 md:px-8 lg:first:border-t"
+									className="border-t first:border-t-0"
 								>
 									<button
 										type="button"
@@ -204,8 +176,7 @@ export function LandingClosing({
 			data-header-tone="dark"
 			className="bg-[#111827] text-[#eef1f4] [--border:rgba(255,255,255,0.12)] dark:border-b dark:border-border dark:bg-[#131a24]"
 		>
-			<div className="landing-rules frame relative px-5 max-[361px]:px-4 md:px-8 xl:border-white/10">
-				<FrameCorners dark />
+			<div className="frame px-5 max-[361px]:px-4 md:px-8">
 				<div
 					data-motion="rise"
 					className="grid grid-cols-1 gap-8 py-16 md:py-[88px] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end"
@@ -217,7 +188,9 @@ export function LandingClosing({
 						>
 							{title}
 						</h2>
-						<p className="mt-3.5 text-[17px] text-[#c7d0da]">{subtitle}</p>
+						<p className="mt-3.5 text-[17px] text-[#c7d0da] tabular-nums">
+							{subtitle}
+						</p>
 					</div>
 					<div className="grid gap-1 md:flex md:flex-wrap md:gap-3">
 						<Link
@@ -244,7 +217,7 @@ export function LandingClosing({
 							</Link>
 						)}
 					</div>
-					<p className="border-t border-white/10 pt-6 text-[15px] text-[#c7d0da] lg:col-span-2">
+					<p className="text-[15px] text-[#c7d0da] lg:col-span-2">
 						{switchPrompt}{" "}
 						<Link
 							to={switchTo}

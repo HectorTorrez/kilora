@@ -1,6 +1,6 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
 	Building2,
 	Car,
@@ -14,7 +14,7 @@ import {
 	Users,
 	Wrench,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ClearFilters, FacetFilter } from "@/components/kilora/facet-filter";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { QueryContent } from "@/components/kilora/query-content";
@@ -30,19 +30,37 @@ import { SearchInput } from "@/components/ui/search-input";
 import { useWorkshopId } from "@/features/taller/session";
 import { auditPageQuery } from "@/features/taller/team";
 import { date, TIME_ZONE } from "@/lib/format";
-import { useListPage } from "@/lib/pagination";
+import { validatePaginatedSearch } from "@/lib/list-search";
+import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { warm } from "@/lib/route-data";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { selectedWorkspace } from "@/lib/workspace-selection";
 
 type Event = components["schemas"]["AuditEvent"];
 
+function validateActivitySearch(search: Record<string, unknown>): {
+	q?: string;
+	pagina?: number;
+	seccion?: string;
+} {
+	const sections = String(search.seccion ?? "")
+		.split(",")
+		.filter((value) => value in entityLabels);
+	return {
+		...validatePaginatedSearch(search),
+		seccion: sections.length ? sections.join(",") : undefined,
+	};
+}
+
 export const Route = createFileRoute("/taller/actividad")({
-	loader: ({ context }) => {
+	validateSearch: validateActivitySearch,
+	loaderDeps: ({ search: { pagina } }) => ({ pagina }),
+	loader: ({ context, deps }) => {
 		const { workshopID } = selectedWorkspace(context.me);
+		const offset = ((deps.pagina ?? 1) - 1) * LIST_PAGE_SIZE;
 		return warm(
 			context.queryClient
-				.ensureQueryData(auditPageQuery(workshopID, 0))
+				.ensureQueryData(auditPageQuery(workshopID, offset))
 				.catch(() => undefined),
 		);
 	},
@@ -59,8 +77,8 @@ const actions: Record<string, string> = {
 	"history.publish": "publicó un servicio en el historial",
 	"job.create": "agregó un trabajo a una orden",
 	"job.delete": "quitó un trabajo de una orden",
-	"part.create": "agregó una pieza a una orden",
-	"part.delete": "quitó una pieza de una orden",
+	"part.create": "agregó un repuesto a una orden",
+	"part.delete": "quitó un repuesto de una orden",
 	"history.manual": "agregó un servicio manual al historial",
 	"history.correct": "corrigió un registro del historial",
 	"quote.create": "creó una cotización",
@@ -83,6 +101,8 @@ const actions: Record<string, string> = {
 	"membership.create": "agregó un miembro al equipo",
 	"membership.delete": "quitó un miembro del equipo",
 };
+
+const OTHER_ACTION = "hizo un cambio";
 
 const icons: Record<string, typeof Car> = {
 	vehicle: Car,
@@ -110,7 +130,7 @@ const entityLabels: Record<string, string> = {
 	membership: "Equipo",
 	workshop: "Taller",
 	job: "Trabajos",
-	part: "Piezas",
+	part: "Repuestos",
 };
 
 const dayKeyFormatter = new Intl.DateTimeFormat("es-SV", {
@@ -132,14 +152,48 @@ const time = (value: string) => timeFormatter.format(new Date(value));
 
 function ActivityPage() {
 	const workshopID = useWorkshopId();
-	const { page, offset, setPage } = useListPage(workshopID);
-	const [query, setQuery] = useState("");
-	const [entities, setEntities] = useState<string[]>([]);
+	const navigate = useNavigate({ from: "/taller/actividad" });
+	const { q: urlQ, seccion, pagina } = Route.useSearch();
+	const page = pagina ?? 1;
+	const offset = (page - 1) * LIST_PAGE_SIZE;
+	const [query, setQuery] = useState(urlQ ?? "");
+	const debouncedQuery = useDebouncedValue(query, 250);
+	const entities = useMemo(() => seccion?.split(",") ?? [], [seccion]);
+
+	useEffect(() => {
+		setQuery(urlQ ?? "");
+	}, [urlQ]);
+
+	useEffect(() => {
+		const nextQ = debouncedQuery.trim() || undefined;
+		if (nextQ === urlQ) return;
+		void navigate({
+			search: (prev) => ({ ...prev, q: nextQ }),
+			replace: true,
+		});
+	}, [debouncedQuery, urlQ, navigate]);
+
+	const setPage = (nextPage: number) =>
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				pagina: nextPage > 1 ? nextPage : undefined,
+			}),
+			replace: true,
+		});
+	const setEntities = (next: string[]) =>
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				seccion: next.length ? next.join(",") : undefined,
+			}),
+			replace: true,
+		});
 	const { data, isLoading, error, isFetching } = useQuery(
 		auditPageQuery(workshopID, offset),
 	);
 	const items = useMemo(() => data?.items ?? [], [data?.items]);
-	const debouncedQuery = useDebouncedValue(query, 150);
+
 	const q = debouncedQuery.trim().toLowerCase();
 	const filtered = useMemo(() => {
 		const entitySet = new Set(entities);
@@ -147,7 +201,7 @@ function ActivityPage() {
 			if (entitySet.size > 0 && !entitySet.has(ev.entity)) return false;
 			if (!q) return true;
 			const actor = (ev.actor_name ?? "Sistema").toLowerCase();
-			const action = (actions[ev.action] ?? ev.action).toLowerCase();
+			const action = (actions[ev.action] ?? OTHER_ACTION).toLowerCase();
 			return actor.includes(q) || action.includes(q);
 		});
 	}, [items, entities, q]);
@@ -165,15 +219,14 @@ function ActivityPage() {
 	const filtering = !!q || entities.length > 0;
 	const clearFilters = () => {
 		setQuery("");
-		setEntities([]);
+		void navigate({
+			search: ({ pagina }) => ({ pagina }),
+			replace: true,
+		});
 	};
 	return (
 		<PageBody>
-			<PageHeader
-				eyebrow="Administración"
-				title="Actividad"
-				description="Todo lo que hizo tu equipo, con autor y hora. Es un registro permanente: no se puede editar ni borrar."
-			/>
+			<PageHeader title="Actividad" />
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
 				{items.length > 0 && (
 					<ListToolbar>
@@ -203,7 +256,7 @@ function ActivityPage() {
 					pending={isLoading}
 					error={
 						error?.message.includes("administrador")
-							? new Error("Solo los administradores pueden ver la bitácora.")
+							? new Error("Solo los administradores pueden ver la actividad.")
 							: error
 					}
 					errorClassName="m-4"
@@ -218,8 +271,8 @@ function ActivityPage() {
 							}
 							description={
 								filtering
-									? "Probá con otro texto o quitá los filtros."
-									: "Cada cambio sensible del taller aparecerá acá."
+									? "Prueba con otro texto o quita los filtros."
+									: "Aquí verás lo que hace tu equipo, con autor y hora."
 							}
 							action={
 								filtering ? (
@@ -274,15 +327,16 @@ function AuditEvents({ events }: { events: Event[] }) {
 							const Icon = icons[ev.entity] ?? ShieldCheck;
 							const content = (
 								<>
-									<span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-secondary text-ink-2">
-										<Icon className="size-3.5" aria-hidden="true" />
-									</span>
+									<Icon
+										className="mt-0.5 size-4 shrink-0 text-ink-3"
+										aria-hidden="true"
+									/>
 									<p className="min-w-0 flex-1 text-[13px] wrap-anywhere">
 										<span className="font-semibold">
 											{ev.actor_name ?? "Sistema"}
 										</span>{" "}
 										<span className="text-ink-2">
-											{actions[ev.action] ?? ev.action}
+											{actions[ev.action] ?? OTHER_ACTION}
 										</span>
 									</p>
 									<time

@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Car, FileText, MessageCircle, Pencil, Plus } from "lucide-react";
+import { Car, FileText, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { CustomerForm } from "@/components/kilora/customer-form";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { VehicleForm } from "@/components/kilora/vehicle-form";
+import { WhatsappIcon } from "@/components/kilora/whatsapp-icon";
 import {
 	BackLink,
 	DetailList,
@@ -14,15 +15,14 @@ import {
 	PageHeader,
 	Plate,
 	SectionCard,
-	VehicleStatusBadge,
+	VehicleStatusText,
 } from "@/components/kilora/workshop-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { customerQuery } from "@/features/taller/customers";
 import { useCanWriteWorkshop, useWorkshopId } from "@/features/taller/session";
-import { date, km, phone, shortDate } from "@/lib/format";
+import { date, phone, shortDate } from "@/lib/format";
 import { warm } from "@/lib/route-data";
 import { selectedWorkspace } from "@/lib/workspace-selection";
 
@@ -81,13 +81,7 @@ function CustomerPage() {
 		<PageBody>
 			<PageHeader
 				back={<BackLink to="/taller/clientes">Clientes</BackLink>}
-				eyebrow={`Cliente desde el ${date(c.created_at)}`}
 				title={c.full_name}
-				badges={
-					c.has_account ? (
-						<Badge variant="secondary">Tiene cuenta en Kilora</Badge>
-					) : null
-				}
 				actions={
 					<>
 						{whatsApp && (
@@ -97,7 +91,7 @@ function CustomerPage() {
 									target="_blank"
 									rel="noreferrer"
 								>
-									<MessageCircle className="size-4" />
+									<WhatsappIcon className="size-4" />
 									WhatsApp
 								</a>
 							</Button>
@@ -130,27 +124,24 @@ function CustomerPage() {
 			{!c.phone && (
 				<Alert>
 					<AlertDescription>
-						Este cliente no tiene teléfono registrado. Editalo para poder
-						contactarlo por WhatsApp.
+						Agrega el teléfono de este cliente para escribirle por WhatsApp.
 					</AlertDescription>
 				</Alert>
 			)}
 
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-				<SectionCard
-					title="Vehículos"
-					description="Vehículos de este cliente atendidos en el taller."
-					bodyClassName="p-0 sm:p-0"
-				>
+				<SectionCard title="Vehículos" bodyClassName="p-0 sm:p-0">
 					{!c.vehicles.length ? (
 						<EmptyState
 							icon={Car}
 							title="Sin vehículos"
-							description="Registrá el primer vehículo de este cliente."
+							description="Registra el primer vehículo de este cliente."
 							action={
-								<Button onClick={() => setAdding(true)}>
-									Registrar vehículo
-								</Button>
+								canWrite ? (
+									<Button variant="outline" onClick={() => setAdding(true)}>
+										Registrar vehículo
+									</Button>
+								) : undefined
 							}
 						/>
 					) : (
@@ -173,7 +164,7 @@ function CustomerPage() {
 													className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/60 sm:px-5"
 												>
 													<span
-														title={v.plate || "SIN PLACA"}
+														title={v.plate || "Sin placa"}
 														className="shrink-0"
 													>
 														<Plate value={v.plate} />
@@ -191,14 +182,11 @@ function CustomerPage() {
 															) : null}
 														</span>
 														<span className="block truncate text-xs text-ink-3">
-															{v.last_odometer_km != null
-																? `${km(v.last_odometer_km)} · `
-																: ""}
 															Última actividad {shortDate(v.last_activity_at)}
 														</span>
 													</span>
 													<span className="shrink-0">
-														<VehicleStatusBadge status={v.status} />
+														<VehicleStatusText status={v.status} />
 													</span>
 												</Link>
 											</li>
@@ -220,18 +208,14 @@ function CustomerPage() {
 				<SectionCard title="Datos de contacto">
 					<DetailList
 						items={[
-							{ label: "Nombre", value: c.full_name },
 							{
 								label: "Teléfono",
 								value: phone(c.phone),
-								mono: true,
 								empty: "Sin teléfono",
 							},
 							{ label: "Correo", value: c.email, empty: "Sin correo" },
-							{
-								label: "Cuenta Kilora",
-								value: c.has_account ? "Vinculada" : "Sin cuenta",
-							},
+							{ label: "Cuenta en Kilora", value: c.has_account ? "Sí" : "No" },
+							{ label: "Cliente desde", value: date(c.created_at) },
 						]}
 					/>
 				</SectionCard>
@@ -257,7 +241,6 @@ function CustomerPage() {
 						Registrar vehículo de {c.full_name}
 					</span>
 				}
-				description="Solo marca y modelo son obligatorios. Podés invitar al propietario después."
 			>
 				<VehicleForm
 					workshopID={workshopID}

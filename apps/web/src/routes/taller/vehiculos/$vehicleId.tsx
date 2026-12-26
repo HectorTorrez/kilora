@@ -1,13 +1,14 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ClipboardList, MessageCircle, Plus } from "lucide-react";
+import { ClipboardList, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { HistoryTimeline } from "@/components/kilora/history-timeline";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { OwnerInvitation } from "@/components/kilora/owner-invitation";
 import { RecommendationsCard } from "@/components/kilora/recommendations";
 import { VehicleCustomerCard } from "@/components/kilora/vehicle-customer";
+import { WhatsappIcon } from "@/components/kilora/whatsapp-icon";
 import {
 	BackLink,
 	DetailList,
@@ -16,7 +17,6 @@ import {
 	PageHeader,
 	Plate,
 	SectionCard,
-	VehicleStatusBadge,
 } from "@/components/kilora/workshop-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ import {
 	invitationsQuery,
 	vehicleQuery,
 } from "@/features/taller/vehicles";
-import { date, day, km, number, shortDate } from "@/lib/format";
+import { date, day, km, shortDate } from "@/lib/format";
 import { lastByCategory } from "@/lib/history";
 import { warm } from "@/lib/route-data";
 import { selectedWorkspace } from "@/lib/workspace-selection";
@@ -98,7 +98,7 @@ function VehicleHeaderActions({
 						target="_blank"
 						rel="noreferrer"
 					>
-						<MessageCircle className="size-4" />
+						<WhatsappIcon className="size-4" />
 						WhatsApp
 					</a>
 				</Button>
@@ -125,46 +125,14 @@ function VehicleHeaderActions({
 	);
 }
 
-function VehicleStatsStrip({
-	lastOdometerKm,
-	recordsCount,
-	ordersCount,
-	lastActivityAt,
-}: {
-	lastOdometerKm?: number | null;
-	recordsCount: number;
-	ordersCount: number;
-	lastActivityAt: string;
-}) {
-	const items = [
-		["Último kilometraje", km(lastOdometerKm)],
-		["Servicios publicados", number(recordsCount)],
-		["Órdenes en el taller", number(ordersCount)],
-		["Última actividad", shortDate(lastActivityAt)],
-	] as const;
-
-	return (
-		<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-line md:grid-cols-4">
-			{items.map(([label, value]) => (
-				<div key={label} className="bg-card px-4 py-3">
-					<dt className="text-xs text-ink-3">{label}</dt>
-					<dd className="mt-1 font-display text-lg font-bold tabular-nums">
-						{value}
-					</dd>
-				</div>
-			))}
-		</dl>
-	);
-}
-
 function VehicleOrdersCard({ orders }: { orders: S["WorkOrderSummary"][] }) {
 	const [ordersPage, setOrdersPage] = useState(1);
 
 	return (
 		<SectionCard title="Órdenes de este vehículo" bodyClassName="p-0 sm:p-0">
 			{!orders.length ? (
-				<p className="p-6 text-center text-sm text-ink-3">
-					Sin órdenes registradas en este taller.
+				<p className="p-4 text-sm text-ink-3 sm:px-5">
+					Aquí verás las órdenes de este vehículo.
 				</p>
 			) : (
 				<>
@@ -218,11 +186,7 @@ function VehicleCategoryHistoryCard({
 	categoryHistory: ReturnType<typeof lastByCategory>;
 }) {
 	return (
-		<SectionCard
-			title="Último cambio por pieza"
-			description="Según los servicios publicados en el historial."
-			bodyClassName="p-0 sm:p-0"
-		>
+		<SectionCard title="Último cambio por repuesto" bodyClassName="p-0 sm:p-0">
 			<ul className="divide-y text-[13px]">
 				{categoryHistory.map(({ category, label, record }) => (
 					<li
@@ -231,7 +195,7 @@ function VehicleCategoryHistoryCard({
 					>
 						<span className="font-medium">{label}</span>
 						{record ? (
-							<span className="shrink-0 text-right font-mono text-xs text-ink-2 tabular-nums">
+							<span className="shrink-0 text-right text-xs text-ink-2 tabular-nums">
 								{day(record.performed_on)}
 								{record.odometer_km != null && (
 									<span className="block text-ink-3">
@@ -310,7 +274,6 @@ function VehiclePage() {
 		<PageBody>
 			<PageHeader
 				back={<BackLink to="/taller/vehiculos">Vehículos</BackLink>}
-				eyebrow={`Registrado el ${date(v.created_at)}`}
 				title={
 					<>
 						<Plate value={v.plate} className="text-base" />
@@ -322,11 +285,6 @@ function VehiclePage() {
 						</span>
 					</>
 				}
-				badges={
-					<span className="shrink-0">
-						<VehicleStatusBadge status={v.status} />
-					</span>
-				}
 				actions={
 					<VehicleHeaderActions
 						vehicleID={v.id}
@@ -337,19 +295,12 @@ function VehiclePage() {
 				}
 			/>
 
-			<VehicleStatsStrip
-				lastOdometerKm={v.last_odometer_km}
-				recordsCount={records.length}
-				ordersCount={vehicleOrders.length}
-				lastActivityAt={v.last_activity_at}
-			/>
-
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
 				<div className="min-w-0 space-y-6">
 					<div className="lg:hidden">{customerCard}</div>
 					<SectionCard
 						title="Historial del vehículo"
-						description="De tus servicios ves todo. De otros talleres, solo el trabajo, la fecha y el kilometraje."
+						help="De otros talleres solo ves el trabajo, la fecha y el kilometraje."
 					>
 						{history.isLoading ? (
 							<Skeleton className="h-40" />
@@ -371,8 +322,10 @@ function VehiclePage() {
 					<SectionCard title="Datos del vehículo">
 						<DetailList
 							items={[
-								{ label: "VIN", value: v.vin, mono: true },
+								{ label: "Kilometraje", value: km(v.last_odometer_km) },
 								{ label: "Año", value: v.year },
+								{ label: "VIN", value: v.vin, mono: true },
+								{ label: "Registrado", value: date(v.created_at) },
 							]}
 						/>
 					</SectionCard>

@@ -1,9 +1,10 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowRight, Check, Clock, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { IntakeSummaryView } from "@/components/kilora/order-intake-card";
 import {
+	KiloraLink,
 	PublicTokenError,
 	PublicTokenUnavailable,
 } from "@/components/kilora/public-token-page";
@@ -32,15 +33,15 @@ export const Route = createFileRoute("/estado/$token")({
 	},
 	head: () => ({
 		meta: [
-			{ title: "Estado de tu reparación · Kilora" },
+			{ title: "Estado de tu reparación" },
 			{
 				name: "description",
 				content:
-					"Consultá en vivo el avance de la reparación de tu vehículo sin crear cuenta.",
+					"Consulta en vivo el avance de la reparación de tu vehículo sin crear cuenta.",
 			},
 			{ property: "og:type", content: "website" },
 			{ property: "og:site_name", content: SITE_NAME },
-			{ property: "og:title", content: "Estado de tu reparación · Kilora" },
+			{ property: "og:title", content: "Estado de tu reparación" },
 			{
 				property: "og:description",
 				content:
@@ -55,7 +56,7 @@ export const Route = createFileRoute("/estado/$token")({
 	notFoundComponent: () => (
 		<PublicTokenUnavailable
 			title="Seguimiento no disponible"
-			description="El enlace puede haber vencido o el taller lo desactivó. Pedile un enlace nuevo al taller."
+			description="El enlace puede haber vencido o el taller lo desactivó. Pídele un enlace nuevo al taller."
 		/>
 	),
 	errorComponent: () => (
@@ -70,7 +71,7 @@ function PublicOrderTracking() {
 		return (
 			<PublicTokenUnavailable
 				title="Seguimiento no disponible"
-				description="El enlace puede haber vencido o el taller lo desactivó. Pedile un enlace nuevo al taller."
+				description="El enlace puede haber vencido o el taller lo desactivó. Pídele un enlace nuevo al taller."
 			/>
 		);
 	const data = query.data;
@@ -84,27 +85,22 @@ function PublicOrderTracking() {
 				isError={query.isError}
 				onRefresh={() => query.refetch()}
 			/>
-			<Card className="gap-3 p-5 shadow-none sm:p-6">
-				<h2 className="font-display text-xl font-bold">Mensaje del taller</h2>
-				<p className="text-sm leading-relaxed whitespace-pre-line wrap-anywhere">
-					{data.customer_update ||
-						"El taller todavía no publicó un mensaje. El estado de la reparación se muestra arriba."}
-				</p>
-			</Card>
+			{data.customer_update && (
+				<Card className="gap-3 p-5 shadow-none sm:p-6">
+					<h2 className="font-display text-xl font-bold">Mensaje del taller</h2>
+					<p className="text-sm leading-relaxed whitespace-pre-line wrap-anywhere">
+						{data.customer_update}
+					</p>
+				</Card>
+			)}
 			{data.estimated_ready_at && (
 				<TrackingEstimateCard estimatedReadyAt={data.estimated_ready_at} />
 			)}
 			{data.intake && (
 				<Card className="gap-4 p-5 shadow-none sm:p-6">
-					<div className="space-y-1">
-						<h2 className="font-display text-xl font-bold">
-							Acta de ingreso del vehículo
-						</h2>
-						<p className="text-xs text-ink-3">
-							Constancia de cómo recibió el taller tu vehículo al abrir la
-							orden.
-						</p>
-					</div>
+					<h2 className="font-display text-xl font-bold">
+						Recepción del vehículo
+					</h2>
 					<IntakeSummaryView
 						intake={data.intake}
 						photoUrl={(photoID) => publicIntakePhotoUrl(token, photoID)}
@@ -124,20 +120,15 @@ function TrackingHeader({
 }) {
 	return (
 		<header className="space-y-2">
-			<p className="text-xs font-bold tracking-widest text-seal">
-				<Link to="/" className="underline-offset-4 hover:underline">
-					KILORA
-				</Link>{" "}
-				· SEGUIMIENTO DE REPARACIÓN
-			</p>
+			<KiloraLink />
 			<h1 className="font-display text-3xl font-bold wrap-anywhere">
 				{data.vehicle.make} {data.vehicle.model}
 				{data.vehicle.year ? ` ${data.vehicle.year}` : ""}
 			</h1>
 			<p className="text-sm text-ink-3 tabular-nums wrap-anywhere">
-				{[data.workshop_name, data.branch_name, `Orden #${data.number}`]
+				{[data.workshop_name, data.branch_name, `orden #${data.number}`]
 					.filter(Boolean)
-					.join(" · ")}
+					.join(", ")}
 			</p>
 		</header>
 	);
@@ -158,8 +149,7 @@ function TrackingStatusCard({
 		<Card className="gap-5 p-5 shadow-none sm:p-6">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
-					<p className="text-xs text-ink-3">Estado actual</p>
-					<h2 className="mt-1 font-display text-2xl font-bold">
+					<h2 className="font-display text-2xl font-bold">
 						{data.status === "listo"
 							? "Listo para retirar"
 							: statusLabel(data.status)}
@@ -181,32 +171,23 @@ function TrackingStatusCard({
 				<Alert>
 					<AlertTitle>La orden fue cancelada</AlertTitle>
 					<AlertDescription>
-						Contactá al taller para conocer los siguientes pasos.
+						Contacta al taller para conocer los siguientes pasos.
 					</AlertDescription>
 				</Alert>
 			) : (
 				<RepairProgress status={data.status} />
 			)}
 			{data.status === "listo" && (
-				<p className="flex items-start gap-2 text-sm font-medium text-seal">
-					<Check className="mt-0.5 size-4 shrink-0" aria-hidden />
-					El taller marcó tu vehículo como listo. Coordiná la entrega con el
-					taller.
-				</p>
+				<p className="text-sm">Coordina la entrega con el taller.</p>
 			)}
 			<p className="text-xs text-ink-3 tabular-nums">
-				Última actualización del taller: {trackingDate(data.updated_at)}.
+				Actualizado: {trackingDate(data.updated_at)}
 			</p>
-			<output className="text-xs text-ink-3">
-				{isFetching
-					? "Consultando el estado…"
-					: "El estado se consulta automáticamente cada 30 segundos mientras esta página está visible."}
-			</output>
+
 			{isError && (
 				<Alert variant="destructive">
 					<AlertDescription>
-						No pudimos actualizar el estado. Se muestra la última información
-						disponible; usá Actualizar para volver a intentarlo.
+						No pudimos actualizar el estado. Intenta de nuevo.
 					</AlertDescription>
 				</Alert>
 			)}
@@ -221,17 +202,11 @@ function TrackingEstimateCard({
 }) {
 	return (
 		<Card className="gap-2 p-5 shadow-none sm:p-6">
-			<h2 className="flex items-center gap-2 font-display text-xl font-bold">
-				<Clock className="size-5 text-seal" aria-hidden />
-				Entrega estimada
-			</h2>
+			<h2 className="font-display text-xl font-bold">Entrega estimada</h2>
 			<p className="text-lg font-medium tabular-nums">
 				{trackingDate(estimatedReadyAt)}
 			</p>
-			<p className="text-xs text-ink-3">
-				Hora de El Salvador. Es una estimación del taller; puede cambiar durante
-				la reparación.
-			</p>
+			<p className="text-xs text-ink-3">Puede cambiar durante la reparación.</p>
 		</Card>
 	);
 }
@@ -240,11 +215,11 @@ function TrackingSignupCard() {
 	return (
 		<Card className="gap-3 border-seal/30 bg-seal-soft/40 p-5 shadow-none sm:p-6">
 			<h2 className="font-display text-lg font-bold">
-				Conservá el historial de tu vehículo gratis
+				Guarda este servicio en tu historial
 			</h2>
 			<p className="text-sm leading-relaxed text-ink-2">
-				Creá tu cuenta gratuita en Kilora para guardar este y futuros servicios,
-				escanear recibos y recibir recordatorios de mantenimiento.
+				Con una cuenta gratis guardas los servicios de tu vehículo y recibes
+				avisos de mantenimiento.
 			</p>
 			<div>
 				<Link
@@ -252,8 +227,7 @@ function TrackingSignupCard() {
 					search={{ redirect: undefined }}
 					className={buttonVariants({ size: "lg" })}
 				>
-					Crear mi cuenta gratis
-					<ArrowRight className="size-4" aria-hidden />
+					Crear cuenta gratis
 				</Link>
 			</div>
 		</Card>
@@ -277,10 +251,7 @@ function TrackingFooter({
 					: ""}
 				.
 			</p>
-			<p>
-				Enlace válido hasta el {trackingDate(data.expires_at)}. Compartido por
-				el taller para consultar el estado sin crear una cuenta.
-			</p>
+			<p>Enlace válido hasta el {trackingDate(data.expires_at)}.</p>
 		</footer>
 	);
 }
@@ -321,11 +292,11 @@ function RepairProgress({
 						<p
 							className={cn(
 								"text-sm text-ink-3 sm:mt-2 sm:text-xs",
-								active && "font-semibold text-foreground",
+								active && "text-foreground",
 							)}
 						>
 							{statusLabel(stage)}
-							{active && <span className="sr-only"> · Etapa actual</span>}
+							{active && <span className="sr-only"> (etapa actual)</span>}
 						</p>
 					</li>
 				);

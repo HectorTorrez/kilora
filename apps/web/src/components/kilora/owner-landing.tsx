@@ -1,19 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
-	Bell,
 	Check,
 	Eye,
 	FileText,
-	Info,
 	Lock,
-	MessageCircle,
-	Play,
 	Plus,
-	RotateCw,
 	ShieldCheck,
-	Smartphone,
-	User,
 } from "lucide-react";
 import { RadioGroup } from "radix-ui";
 import {
@@ -28,42 +21,32 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { OWNER_FAQS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import {
-	FrameCorners,
 	LANDING_SECTION_FRAME,
-	LANDING_SECTION_LABEL,
 	LandingClosing,
+	LandingExtras,
 	LandingFaq,
 	LandingHiddenPill,
-	LandingHonestItem,
+	LandingPlanItems,
 	LandingSectionHead,
 } from "./landing-sections";
 import { useInView, usePreviewSwapMotion } from "./use-landing-motion";
 
 type Viewer = "tu" | "mecanico" | "comprador";
 
-const VIEWS: Record<
-	Viewer,
-	{ label: string; tag: string; tagShort: string; caption: string }
-> = {
+const VIEWS: Record<Viewer, { label: string; caption: string }> = {
 	tu: {
 		label: "Tú",
-		tag: "Vehículo",
-		tagShort: "Vehículo",
 		caption: "Ves todo: montos, notas y tus comprobantes.",
 	},
 	mecanico: {
 		label: "Tu mecánico",
-		tag: "Para tu mecánico · vence en 7 días",
-		tagShort: "Mecánico · 7 días",
 		caption:
-			"Tu mecánico ve solo los servicios que eliges, sin montos, notas ni comprobantes.",
+			"Ve solo los servicios que eliges, sin montos, notas ni comprobantes. El enlace vence en 7 días.",
 	},
 	comprador: {
 		label: "Comprador",
-		tag: "Reporte para venta · vence en 30 días",
-		tagShort: "Venta · 30 días",
 		caption:
-			"Quien compra tu carro ve talleres, trabajos, fechas y km, sin montos ni notas.",
+			"Ve talleres, trabajos, fechas y km, sin montos ni notas. El reporte vence en 30 días.",
 	},
 };
 
@@ -92,9 +75,9 @@ const RECORDS: ExampleRecord[] = [
 		km: "84 210",
 		job: "Cambio de aceite y filtro",
 		shop: "Taller Mecánico Ruiz",
-		parts: "Aceite 5W-30 · Filtro de aceite",
+		parts: "Aceite 5W-30, filtro de aceite",
 		cost: "$48.00",
-		note: "Revisar balatas en el próximo servicio",
+		note: "Revisar pastillas de freno en el próximo servicio",
 		source: "taller",
 		sharedWithMechanic: true,
 	},
@@ -119,7 +102,7 @@ const RECORDS: ExampleRecord[] = [
 		km: "72 655",
 		job: "Alineación y balanceo",
 		shop: "Llantera San Benito",
-		parts: "—",
+		parts: "",
 		cost: "$30.00",
 		note: "Llanta trasera izq. con desgaste irregular",
 		source: "propietario",
@@ -127,76 +110,30 @@ const RECORDS: ExampleRecord[] = [
 	},
 ];
 
-const SECTION_LABEL = LANDING_SECTION_LABEL;
 const SECTION_FRAME = LANDING_SECTION_FRAME;
 
-const HERO_HIGHLIGHTS = [
-	{ label: "Gratis", desktopOnly: true },
-	{ label: "Sin tarjeta", desktopOnly: false },
-	{ label: "Aunque tu taller no use Kilora", desktopOnly: false },
-] as const;
-
-function HeroHighlightItem({
-	label,
-	desktopOnly,
-}: {
-	label: string;
-	desktopOnly: boolean;
-}) {
-	return (
-		<li
-			className={
-				desktopOnly
-					? "hidden items-center gap-1.5 md:inline-flex"
-					: "inline-flex items-center gap-1.5"
-			}
-		>
-			<Check className="size-3.5 text-ok" aria-hidden="true" />
-			{label}
-		</li>
-	);
-}
+const HERO_HIGHLIGHTS = ["Sin tarjeta", "Aunque tu taller no use Kilora"];
 
 export function OwnerHero({ demoEnabled }: { demoEnabled: boolean }) {
 	return (
-		<section
-			id="inicio"
-			aria-labelledby="hero-title"
-			className="relative overflow-hidden border-b"
-		>
-			<div
-				data-motion="grid-parallax"
-				className="grid-bg pointer-events-none absolute inset-0"
-			/>
-			<div className="frame relative grid grid-cols-1 gap-4 px-5 pt-4 pb-10 max-[361px]:px-4 max-[361px]:pt-3 md:gap-10 md:px-8 md:pt-10 md:pb-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:items-start lg:gap-16 short-desktop:pt-4">
+		<section id="inicio" aria-labelledby="hero-title" className="border-b">
+			<div className="frame grid grid-cols-1 gap-4 px-5 pt-4 pb-10 max-[361px]:px-4 max-[361px]:pt-3 md:gap-10 md:px-8 md:pt-10 md:pb-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:items-start lg:gap-16 short-desktop:pt-4">
 				<div className="min-w-0 lg:pt-6 short-desktop:pt-3">
 					<h1
 						id="hero-title"
-						data-motion="hero-item"
 						className="font-display text-[2.25rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance max-[361px]:text-[2rem] md:text-[clamp(2.5rem,4.6vw,4rem)]"
 					>
 						<span className="kl-mask-line">
 							<span className="kl-mask-inner">
-								Todo lo que le hicieron a tu carro,
-							</span>
-						</span>
-						<span className="kl-mask-line">
-							<span className="kl-mask-inner text-seal [animation-delay:85ms]">
-								siempre contigo.
+								El historial de mantenimiento de tu carro
 							</span>
 						</span>
 					</h1>
-					<p
-						data-motion="hero-item"
-						className="kl-fade mt-3 max-w-[30em] text-base leading-[1.45] text-pretty text-ink-2 [animation-delay:120ms] md:mt-6 md:text-[19px] md:leading-relaxed short-desktop:mt-5 short-desktop:text-lg"
-					>
+					<p className="kl-fade mt-3 max-w-[30em] text-base leading-[1.45] text-pretty text-ink-2 [animation-delay:120ms] md:mt-6 md:text-[19px] md:leading-relaxed short-desktop:mt-5 short-desktop:text-lg">
 						Guarda cada servicio con una foto del recibo, de cualquier taller, y
 						compártelo cuando lo necesites.
 					</p>
-					<div
-						data-motion="hero-item"
-						className="kl-rise mt-4 grid gap-1 [animation-delay:160ms] md:mt-8 md:flex md:flex-wrap md:items-center md:gap-3 short-desktop:mt-6"
-					>
+					<div className="kl-rise mt-4 grid gap-1 [animation-delay:160ms] md:mt-8 md:flex md:flex-wrap md:items-center md:gap-3 short-desktop:mt-6">
 						<Link
 							to="/registro"
 							search={{ redirect: undefined }}
@@ -217,26 +154,20 @@ export function OwnerHero({ demoEnabled }: { demoEnabled: boolean }) {
 									"pressable h-11 border-0 bg-transparent text-base text-seal underline decoration-seal/35 underline-offset-4 shadow-none hover:bg-transparent active:scale-[0.98] dark:bg-transparent dark:hover:bg-transparent md:h-12 md:border md:bg-card md:text-foreground md:no-underline md:shadow-xs md:hover:bg-surface md:dark:bg-card md:dark:hover:bg-surface",
 								)}
 							>
-								<Play className="size-4" aria-hidden="true" />
 								Ver la demo
 							</Link>
 						)}
 					</div>
-					<ul
-						data-motion="hero-item"
-						className="kl-fade mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink-3 [animation-delay:220ms] md:mt-4 md:text-sm"
-					>
-						{HERO_HIGHLIGHTS.map((item) => (
-							<HeroHighlightItem
-								key={item.label}
-								label={item.label}
-								desktopOnly={item.desktopOnly}
-							/>
+					<ul className="kl-fade mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink-3 [animation-delay:220ms] md:mt-4 md:text-sm">
+						{HERO_HIGHLIGHTS.map((label) => (
+							<li key={label} className="inline-flex items-center gap-1.5">
+								<Check className="size-3.5 text-ok" aria-hidden="true" />
+								{label}
+							</li>
 						))}
 					</ul>
 				</div>
 				<div
-					data-motion="hero-card"
 					data-nosnippet
 					className="kl-landing-rise min-w-0 [animation-delay:140ms]"
 				>
@@ -264,25 +195,16 @@ function HistoryPreview() {
 
 	const view = VIEWS[viewer];
 	const shared = viewer !== "tu";
-	const shownCount =
-		viewer === "mecanico"
-			? `${RECORDS.filter((r) => r.sharedWithMechanic).length} de ${RECORDS.length}`
-			: String(RECORDS.length);
-	const verifiedCount = RECORDS.filter((r) => r.source === "taller").length;
 
 	return (
 		<figure
 			ref={cardRef}
 			aria-label="Ejemplo de historial de un vehículo"
-			className="rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04),0_24px_48px_-24px_rgba(0,0,0,0.6)]"
+			className="rounded-lg border bg-card"
 		>
 			<div className="flex items-end justify-between gap-4 border-b px-4 py-3 max-[361px]:py-2 md:px-5 md:py-4 short-desktop:py-3">
 				<div className="min-w-0">
-					<p className="font-mono text-xs whitespace-nowrap uppercase tracking-[0.1em] text-ink-3 max-[340px]:tracking-[0.04em]">
-						<span className="md:hidden">{view.tagShort}</span>
-						<span className="hidden md:inline">{view.tag}</span>
-					</p>
-					<p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-[17px] font-bold">
+					<p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-[17px] font-bold">
 						Toyota Corolla 2016
 						<span className="rounded border px-1.5 py-px font-mono text-xs font-medium whitespace-nowrap text-ink-2">
 							P 512 834
@@ -290,10 +212,7 @@ function HistoryPreview() {
 					</p>
 				</div>
 				<div className="shrink-0 text-right">
-					<p className="font-mono text-xs uppercase tracking-[0.1em] text-ink-3">
-						Kilometraje
-					</p>
-					<p className="mt-1 font-mono text-base font-semibold whitespace-nowrap tabular-nums md:text-lg">
+					<p className="text-sm whitespace-nowrap tabular-nums md:text-lg">
 						<span data-motion="odometer" data-start="83640" data-target="84210">
 							84 210
 						</span>
@@ -302,34 +221,8 @@ function HistoryPreview() {
 				</div>
 			</div>
 
-			<dl className="grid grid-cols-3 border-b">
-				<SummaryItem value={shownCount} label="servicios" />
-				<SummaryItem
-					value={String(verifiedCount)}
-					label={
-						<>
-							<span className="hidden md:inline">en talleres </span>
-							verificados
-						</>
-					}
-					bordered
-				/>
-				<SummaryItem
-					value="14 oct"
-					label={
-						<>
-							último<span className="hidden md:inline"> servicio</span>
-						</>
-					}
-					bordered
-				/>
-			</dl>
-
 			<div className="flex items-center gap-3 border-b bg-[#f7f9fb] px-4 py-1 max-[361px]:py-0.5 dark:bg-surface/50 md:px-5 md:py-1.5 short-desktop:py-1">
-				<span
-					id="ver-como"
-					className="hidden font-mono text-xs uppercase tracking-[0.12em] text-ink-3 md:inline"
-				>
+				<span id="ver-como" className="hidden text-[13px] text-ink-3 md:inline">
 					Ver como
 				</span>
 				<RadioGroup.Root
@@ -377,7 +270,7 @@ function HistoryPreview() {
 											}}
 											className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm font-medium text-seal"
 										>
-											<span>1 servicio más · {record.month}</span>
+											<span>Ver un servicio más de {record.month}</span>
 											<Plus className="size-4" aria-hidden="true" />
 										</button>
 									</li>
@@ -397,27 +290,6 @@ function HistoryPreview() {
 				{view.caption}
 			</figcaption>
 		</figure>
-	);
-}
-
-function SummaryItem({
-	value,
-	label,
-	bordered,
-}: {
-	value: string;
-	label: ReactNode;
-	bordered?: boolean;
-}) {
-	return (
-		<div
-			className={`flex flex-col-reverse px-3 py-1.5 md:px-5 md:py-2 ${bordered ? "border-l" : ""}`}
-		>
-			<dt className="text-xs leading-snug text-ink-3">{label}</dt>
-			<dd className="font-display text-[17px] leading-tight font-bold tabular-nums md:text-lg">
-				{value}
-			</dd>
-		</div>
 	);
 }
 
@@ -458,8 +330,9 @@ function HistoryItem({
 						className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 ${dim}`}
 					>
 						<p className="text-[15px] font-semibold">{record.job}</p>
-						<p className="font-mono text-xs whitespace-nowrap text-ink-3 tabular-nums">
-							{record.date} · {record.km} km
+						<p className="flex gap-3 text-xs whitespace-nowrap text-ink-3 tabular-nums">
+							<span>{record.date}</span>
+							<span>{record.km} km</span>
 						</p>
 					</div>
 					<dl
@@ -467,12 +340,16 @@ function HistoryItem({
 					>
 						<dt className="text-ink-3">Taller</dt>
 						<dd>{record.shop}</dd>
-						<dt className="text-ink-3">Repuestos</dt>
-						<dd>{record.parts}</dd>
+						{record.parts && (
+							<>
+								<dt className="text-ink-3">Repuestos</dt>
+								<dd>{record.parts}</dd>
+							</>
+						)}
 						<dt className="text-ink-3">Costo</dt>
 						<dd>
 							<Concealable hidden={shared}>
-								<span className="font-mono tabular-nums">{record.cost}</span>
+								<span className="tabular-nums">{record.cost}</span>
 							</Concealable>
 						</dd>
 						<div className="contents max-md:hidden short-desktop:hidden">
@@ -503,9 +380,6 @@ function Concealable({
 	);
 }
 
-const BADGE =
-	"inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium";
-
 function RecordSource({
 	record,
 	viewer,
@@ -513,36 +387,24 @@ function RecordSource({
 	record: ExampleRecord;
 	viewer: Viewer;
 }) {
-	if (viewer === "mecanico" && !record.sharedWithMechanic) {
-		return (
-			<p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
-				<span className={`${BADGE} bg-surface text-ink-2`}>
-					<Lock className="size-3" aria-hidden="true" />
-					No lo compartiste
-				</span>
-			</p>
-		);
-	}
-	if (record.source === "taller") {
-		return (
-			<p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
-				<span className={`${BADGE} bg-seal-soft text-seal`}>
-					<ShieldCheck className="size-3.5" aria-hidden="true" />
-					Taller verificado
-				</span>
-				Registrado por el taller
-			</p>
-		);
-	}
+	const notShared = viewer === "mecanico" && !record.sharedWithMechanic;
+	const addedByOwner =
+		viewer === "tu" ? "Agregado por ti" : "Agregado por el propietario";
 	return (
-		<p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
-			<span className={`${BADGE} bg-surface text-ink-2`}>
-				<User className="size-3.5" aria-hidden="true" />
-				{viewer === "tu" ? "Agregado por ti" : "Registrado por el propietario"}
-			</span>
-			{viewer === "tu" && (
-				<span className="max-[340px]:hidden">con comprobante</span>
+		<p className="mt-2 inline-flex items-center gap-1.5 text-xs text-ink-3">
+			{notShared && (
+				<>
+					<Lock className="size-3.5" aria-hidden="true" />
+					No lo compartiste
+				</>
 			)}
+			{!notShared && record.source === "taller" && (
+				<>
+					<ShieldCheck className="size-3.5 text-seal" aria-hidden="true" />
+					Registrado por un taller verificado
+				</>
+			)}
+			{!notShared && record.source === "propietario" && addedByOwner}
 		</p>
 	);
 }
@@ -555,7 +417,6 @@ const STEPS = [
 	{
 		title: "Escanea el recibo o anótalo",
 		body: "Kilora lee la foto y arma el borrador.",
-		active: true,
 	},
 	{
 		title: "Revisa y guarda",
@@ -573,54 +434,30 @@ const RECEIPT_ITEMS = [
 	{ label: "Mano de obra", amount: "8.00" },
 ];
 
-const SCAN_STAGES = ["Foto", "Lectura", "Borrador"] as const;
-
 export function OwnerReceiptFlow() {
-	const [railRef, railInView] = useInView<HTMLDivElement>(0.2);
 	return (
 		<section aria-labelledby="como-funciona-title" className="border-b">
-			<div ref={railRef} className={SECTION_FRAME}>
-				<FrameCorners />
-				<span
-					aria-hidden="true"
-					className={cn(
-						"pointer-events-none absolute top-0 left-0 hidden h-0.5 w-full bg-seal xl:block",
-						railInView ? "kl-draw" : "opacity-0",
-					)}
-				/>
+			<div className={SECTION_FRAME}>
 				<LandingSectionHead
 					id="como-funciona"
 					titleId="como-funciona-title"
-					index="01"
-					label="Cómo funciona"
-					title="Del recibo al historial, en una foto y una revisión."
+					title="Cómo funciona"
 				/>
 				<div className="mt-8 grid grid-cols-1 gap-6 md:mt-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
 					<ol className="border-t">
-						{STEPS.map((step, index) => (
+						{STEPS.map((step) => (
 							<li
 								key={step.title}
 								data-motion="stagger-item"
-								className="grid grid-cols-[40px_minmax(0,1fr)] border-b py-3.5 transition-colors duration-150 md:py-5"
+								className="border-b py-3.5 md:py-5"
 							>
-								<span
-									className={`pt-0.5 font-mono text-[13px] ${step.active ? "font-semibold text-seal" : "text-ink-3"}`}
-								>
-									0{index + 1}
-								</span>
-								<div>
-									<h3 className="text-[17px] font-semibold">{step.title}</h3>
-									<p className="mt-1 hidden text-[15px] text-ink-2 md:block">
-										{step.body}
-									</p>
-								</div>
+								<h3 className="text-[17px] font-semibold">{step.title}</h3>
+								<p className="mt-1 text-[15px] text-ink-2">{step.body}</p>
 							</li>
 						))}
 					</ol>
 					<div data-motion="rise" className="order-first min-w-0 lg:order-none">
-						<div className="landing-rules rounded-lg border p-2.5 sm:p-4">
-							<ScanExample />
-						</div>
+						<ScanExample />
 						<p className="mt-3.5 text-sm text-ink-3">
 							Foto o archivo JPG, PNG, WebP o PDF, hasta 4 MB. Nada se guarda
 							hasta que lo revisas.
@@ -633,36 +470,23 @@ export function OwnerReceiptFlow() {
 }
 
 function ScanExample() {
-	const [ref, inView] = useInView<HTMLDivElement>(0.3);
-	const [runKey, setRunKey] = useState(0);
-	const active = inView || runKey > 0;
+	const [ref, active] = useInView<HTMLDivElement>(0.3);
 
 	return (
 		<div
 			ref={ref}
 			role="img"
 			aria-label="Ejemplo: un recibo del Taller Mecánico Ruiz convertido en el borrador de un servicio de $48.00"
-			className="grid grid-cols-1 overflow-hidden rounded-lg border bg-card shadow-[0_1px_0_rgba(17,24,39,0.04),0_24px_48px_-24px_rgba(17,24,39,0.18)] dark:shadow-[0_1px_0_rgba(255,255,255,0.04),0_24px_48px_-24px_rgba(0,0,0,0.6)] md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
+			className="grid grid-cols-1 overflow-hidden rounded-lg border bg-card md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
 		>
 			<div className="relative flex items-center gap-3 overflow-hidden border-b bg-[#fbfaf6] px-4 py-3 font-mono text-[11.5px] leading-relaxed text-[#3a3a3a] dark:bg-[#1a212b] dark:text-[#d5dce4] md:block md:border-r md:border-b-0 md:px-[18px] md:pt-6 md:pb-14">
-				{active && (
-					<span
-						key={`beam-${runKey}`}
-						aria-hidden="true"
-						className="kl-scan-beam pointer-events-none absolute inset-x-0 top-0 z-10 hidden h-12 bg-gradient-to-b from-transparent via-seal/15 to-seal/30 border-b border-seal md:block"
-					/>
-				)}
 				<span
 					aria-hidden="true"
 					className="h-[72px] w-[52px] shrink-0 rounded border bg-[repeating-linear-gradient(180deg,#fbfaf6_0_7px,#e7e3d8_7px_8px)] dark:bg-[repeating-linear-gradient(180deg,#1a212b_0_7px,#2a333d_7px_8px)] md:hidden"
 				/>
-				<div
-					key={`receipt-${runKey}`}
-					aria-hidden="true"
-					className="hidden md:block"
-				>
+				<div aria-hidden="true" className="hidden md:block">
 					<p className="text-center text-[12.5px] font-bold">
-						TALLER MECÁNICO RUIZ
+						Taller Mecánico Ruiz
 					</p>
 					<p className="text-center text-[#6b6b6b] dark:text-ink-3">
 						Col. Escalón, San Salvador
@@ -692,7 +516,7 @@ function ScanExample() {
 					))}
 					<hr className="my-2.5 border-dashed border-[#b9b4a8] dark:border-border" />
 					<ReceiptRow
-						label="TOTAL $"
+						label="Total $"
 						value="48.00"
 						strong
 						highlight={active}
@@ -701,57 +525,19 @@ function ScanExample() {
 				</div>
 				<p className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border bg-card px-2 py-1.5 font-sans text-xs text-ink-3 md:absolute md:right-3 md:bottom-3 md:left-3">
 					<FileText className="size-3.5 shrink-0" aria-hidden="true" />
-					<span className="truncate">recibo-ruiz.jpg · 1.2 MB</span>
+					<span className="truncate">recibo-ruiz.jpg</span>
 				</p>
 			</div>
-			<div key={`draft-${runKey}`} className="min-w-0 p-4 md:px-[22px] md:py-5">
+			<div className="min-w-0 p-4 md:px-[22px] md:py-5">
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<p className="text-base font-semibold">Nuevo servicio</p>
-					<div className="flex items-center gap-1.5">
-						<span
-							style={active ? { animationDelay: "900ms" } : undefined}
-							className={cn(
-								"rounded-full bg-accent px-2.5 py-0.5 text-xs text-accent-foreground",
-								active && "kl-pop",
-							)}
-						>
-							Leído del recibo
-						</span>
-						<button
-							type="button"
-							onClick={() => setRunKey((value) => value + 1)}
-							aria-label="Repetir animación de lectura del recibo"
-							className="pressable inline-flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-surface hover:text-seal active:scale-95"
-						>
-							<RotateCw className="size-3.5" aria-hidden="true" />
-						</button>
-					</div>
+					<span
+						style={active ? { animationDelay: "900ms" } : undefined}
+						className={cn("text-[13px] text-ink-3", active && "kl-pop")}
+					>
+						Leído del recibo
+					</span>
 				</div>
-				<ol className="mt-3 grid grid-cols-3 gap-2">
-					{SCAN_STAGES.map((stage, index) => (
-						<li key={stage}>
-							<span className="block h-0.5 overflow-hidden bg-border">
-								<span
-									className={cn("block h-full bg-seal", active && "kl-grow")}
-									style={{ animationDelay: `${index * 360}ms` }}
-								/>
-							</span>
-							<span
-								style={{ animationDelay: `${index * 360 + 180}ms` }}
-								className={cn(
-									"mt-1.5 flex items-center gap-1 font-mono text-[11px] text-ink-3",
-									active && "kl-fade",
-								)}
-							>
-								<Check
-									className="size-3 shrink-0 text-seal"
-									aria-hidden="true"
-								/>
-								{stage}
-							</span>
-						</li>
-					))}
-				</ol>
 				<div className="mt-3 grid grid-cols-2 gap-2.5 md:mt-4 md:gap-3">
 					<DraftField
 						label="Fecha"
@@ -794,7 +580,7 @@ function ScanExample() {
 						</span>
 						<div className="flex min-h-10 items-center justify-between rounded-md border border-input px-3 text-sm md:hidden">
 							<span>3 trabajos y repuestos</span>
-							<span className="font-mono tabular-nums">$48.00</span>
+							<span className="tabular-nums">$48.00</span>
 						</div>
 						<div className="hidden rounded-md border border-input text-[13.5px] md:block">
 							{RECEIPT_ITEMS.map((item, index) => (
@@ -803,7 +589,7 @@ function ScanExample() {
 									className={`flex justify-between gap-3 px-3 py-2 ${index > 0 ? "border-t" : ""}`}
 								>
 									<span>{item.label}</span>
-									<span className="font-mono tabular-nums">${item.amount}</span>
+									<span className="tabular-nums">${item.amount}</span>
 								</div>
 							))}
 						</div>
@@ -811,8 +597,7 @@ function ScanExample() {
 				</div>
 				<div className="mt-4 flex flex-wrap items-center justify-between gap-3 md:mt-[18px]">
 					<p className="text-[13px] text-ink-3">
-						Total{" "}
-						<b className="font-mono text-foreground tabular-nums">$48.00</b>
+						Total <b className="text-foreground tabular-nums">$48.00</b>
 					</p>
 					<span className={buttonVariants()}>Guardar servicio</span>
 				</div>
@@ -909,19 +694,16 @@ const OWNER_COLUMN = "max-[340px]:hidden";
 
 const EXTRAS = [
 	{
-		icon: Bell,
 		title: "Recordatorios por correo",
 		body: "Actívalos por carro y te avisamos del próximo mantenimiento.",
 	},
 	{
-		icon: Smartphone,
-		title: "En tu teléfono, sin tienda",
-		body: "Instálala desde el navegador y escanea con la cámara.",
+		title: "Instálalo en tu teléfono",
+		body: "Agrégalo desde el navegador y escanea recibos con la cámara.",
 	},
 	{
-		icon: MessageCircle,
-		title: "Pregúntale al asistente",
-		body: "“¿Cuándo cambié las pastillas?” Responde con tu historial.",
+		title: "Asistente",
+		body: "Pregunta “¿Cuándo cambié las pastillas?” y responde con tu historial.",
 	},
 ];
 
@@ -929,18 +711,14 @@ export function OwnerShare() {
 	return (
 		<section aria-labelledby="compartir-title" className="border-b">
 			<div className={SECTION_FRAME}>
-				<FrameCorners />
 				<LandingSectionHead
 					id="compartir"
 					titleId="compartir-title"
-					index="02"
-					label="Compartir"
-					title="Compártelo sin mostrar lo que pagaste."
+					title="Comparte el historial sin mostrar lo que pagaste"
 				>
-					Manda un enlace por WhatsApp. Cada quien ve solo lo que le toca, y no
-					necesita cuenta.
+					Manda un enlace por WhatsApp. Quien lo recibe no necesita cuenta.
 				</LandingSectionHead>
-				<div className="mt-10 max-w-[880px] md:mt-14">
+				<div className="mt-10 md:mt-14">
 					<table
 						data-motion="table-rows"
 						className="w-full border-separate border-spacing-0 overflow-hidden rounded-lg border bg-card text-[15px] max-md:table-fixed max-md:text-sm max-[361px]:text-[13px]!"
@@ -951,7 +729,9 @@ export function OwnerShare() {
 									scope="col"
 									className="w-[36%] border-b px-5 py-3.5 text-left max-md:w-[34%] max-md:px-2 max-[361px]:px-1! max-[340px]:w-[40%]!"
 								>
-									<span className={SECTION_LABEL}>Qué se ve</span>
+									<span className="text-sm font-normal text-ink-3">
+										Qué se ve
+									</span>
 								</th>
 								<ShareHead className={`max-md:w-[18%] ${OWNER_COLUMN}`}>
 									Tú
@@ -1003,23 +783,7 @@ export function OwnerShare() {
 						reporte de venta, el anterior deja de funcionar.
 					</p>
 				</div>
-				<p className={`${SECTION_LABEL} mt-16 md:mt-[72px]`}>Y además</p>
-				<ul className="mt-5 grid grid-cols-1 border-t md:grid-cols-3">
-					{EXTRAS.map((extra, index) => (
-						<li
-							key={extra.title}
-							data-motion="stagger-item"
-							className={`py-5 md:pt-6 md:pb-0 ${index > 0 ? "max-md:border-t md:border-l md:pl-7" : ""} md:pr-7`}
-						>
-							<extra.icon
-								className="size-[22px] text-seal"
-								aria-hidden="true"
-							/>
-							<h3 className="mt-3 text-[17px] font-semibold">{extra.title}</h3>
-							<p className="mt-1 text-[15px] text-ink-2">{extra.body}</p>
-						</li>
-					))}
-				</ul>
+				<LandingExtras items={EXTRAS} />
 			</div>
 		</section>
 	);
@@ -1041,7 +805,7 @@ function ShareHead({
 		>
 			{children}
 			{detail && (
-				<span className="mt-0.5 block font-mono text-xs font-normal text-ink-3">
+				<span className="mt-0.5 block text-xs font-normal text-ink-3">
 					{detail}
 				</span>
 			)}
@@ -1072,70 +836,29 @@ const PLAN_ITEMS = [
 export function OwnerPricing() {
 	return (
 		<section aria-labelledby="precios-title" className="border-b">
-			<div className={SECTION_FRAME}>
-				<FrameCorners />
+			<div
+				className={cn(SECTION_FRAME, "grid grid-cols-1 gap-8 lg:grid-cols-2")}
+			>
 				<LandingSectionHead
 					id="precios"
 					titleId="precios-title"
-					index="03"
-					label="Precio"
-					title="Gratis para propietarios, siempre."
+					title="Gratis para propietarios"
 				/>
-				<div className="mt-10 grid grid-cols-1 gap-8 md:mt-12 lg:grid-cols-2">
-					<div
-						data-motion="stagger-item"
-						className="flex flex-col rounded-lg border-2 border-seal bg-card p-6 md:p-8"
+				<div
+					data-motion="stagger-item"
+					className="flex flex-col rounded-lg border bg-card p-6 md:p-8"
+				>
+					<LandingPlanItems items={PLAN_ITEMS} />
+					<Link
+						to="/registro"
+						search={{ redirect: undefined }}
+						className={cn(
+							buttonVariants({ size: "lg" }),
+							"mt-7 h-12 self-start text-base",
+						)}
 					>
-						<p className={`${SECTION_LABEL} text-seal`}>Propietarios</p>
-						<p className="mt-3 font-display text-5xl leading-none font-bold tracking-[-0.03em]">
-							$0{" "}
-							<span className="font-sans text-base font-normal tracking-normal text-ink-3">
-								siempre
-							</span>
-						</p>
-						<ul className="mt-6 mb-7 grid gap-2.5 text-[15px] text-ink-2">
-							{PLAN_ITEMS.map((item) => (
-								<li key={item} className="flex gap-2.5">
-									<Check
-										className="mt-0.5 size-[18px] shrink-0 text-ok"
-										aria-hidden="true"
-									/>
-									{item}
-								</li>
-							))}
-						</ul>
-						<Link
-							to="/registro"
-							search={{ redirect: undefined }}
-							className={cn(
-								buttonVariants({ size: "lg" }),
-								"h-12 self-start text-base",
-							)}
-						>
-							Crear mi historial gratis
-						</Link>
-					</div>
-					<div
-						data-motion="stagger-item"
-						className="rounded-lg border border-transparent bg-seal-soft p-6 dark:border-border md:p-8"
-					>
-						<h3 className="text-lg font-semibold text-accent-foreground">
-							Lo que Kilora es, y lo que no
-						</h3>
-						<ul className="mt-4 grid gap-3.5 text-[15px] text-ink-2">
-							<LandingHonestItem icon={ShieldCheck}>
-								El sello verifica al taller, no cada reparación.
-							</LandingHonestItem>
-							<LandingHonestItem icon={User}>
-								Lo que agregas tú queda marcado como tuyo, para que nadie lo
-								confunda con un registro del taller.
-							</LandingHonestItem>
-							<LandingHonestItem icon={Info}>
-								Kilora tiene lo que tú o tus talleres registran. No conoce el
-								pasado del carro antes de eso.
-							</LandingHonestItem>
-						</ul>
-					</div>
+						Crear mi historial gratis
+					</Link>
 				</div>
 			</div>
 		</section>
@@ -1149,7 +872,7 @@ export function OwnerFaq() {
 export function OwnerClosing({ demoEnabled }: { demoEnabled: boolean }) {
 	return (
 		<LandingClosing
-			title="Empieza con el último recibo que tengas a mano."
+			title="Crea el historial de tu carro"
 			subtitle="Gratis y sin tarjeta."
 			primaryLabel="Crear mi historial gratis"
 			demoEnabled={demoEnabled}

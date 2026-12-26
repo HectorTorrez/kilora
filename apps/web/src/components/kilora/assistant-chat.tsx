@@ -2,12 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import {
 	ArrowUp,
-	BookOpen,
 	Check,
 	Copy,
 	Loader2,
+	MessageSquareText,
 	RotateCcw,
-	Sparkles,
 	Square,
 	X,
 } from "lucide-react";
@@ -72,45 +71,18 @@ function createMessageId(): string {
 const MAX_HISTORY = 20;
 const MAX_LENGTH = 4000;
 
-const suggestions: Record<
-	"taller" | "propietario",
-	{ title: string; prompt: string }[]
-> = {
+const suggestions: Record<"taller" | "propietario", string[]> = {
 	taller: [
-		{
-			title: "Órdenes abiertas",
-			prompt: "¿Cuántas órdenes abiertas tenemos y en qué estado están?",
-		},
-		{
-			title: "Recomendaciones",
-			prompt: "¿Qué recomendaciones están pendientes?",
-		},
-		{
-			title: "Privacidad",
-			prompt: "¿Qué ve otro taller de los servicios que hacemos?",
-		},
-		{
-			title: "Cotizaciones",
-			prompt: "¿Cómo comparto una cotización por WhatsApp?",
-		},
+		"¿Cuántas órdenes abiertas tenemos y en qué estado están?",
+		"¿Qué recomendaciones están pendientes?",
+		"¿Qué ve otro taller de los servicios que hacemos?",
+		"¿Cómo comparto una cotización por WhatsApp?",
 	],
 	propietario: [
-		{
-			title: "Último aceite",
-			prompt: "¿Cuándo fue mi último cambio de aceite?",
-		},
-		{
-			title: "Gastos",
-			prompt: "¿Cuánto he gastado en mantenimiento este año?",
-		},
-		{
-			title: "Servicio manual",
-			prompt: "Quiero registrar un servicio de mi vehículo.",
-		},
-		{
-			title: "Privacidad",
-			prompt: "¿Los talleres ven lo que pagué?",
-		},
+		"¿Cuándo fue mi último cambio de aceite?",
+		"¿Cuánto he gastado en mantenimiento este año?",
+		"Quiero registrar un servicio de mi vehículo.",
+		"¿Los talleres ven lo que pagué?",
 	],
 };
 
@@ -180,20 +152,6 @@ function RichText({ text }: { text: string }) {
 	return <div className="space-y-2.5">{blocks}</div>;
 }
 
-function AssistantAvatar({ className }: { className?: string }) {
-	return (
-		<span
-			aria-hidden
-			className={cn(
-				"grid size-7 shrink-0 place-items-center rounded-full bg-seal text-primary-foreground",
-				className,
-			)}
-		>
-			<Sparkles className="size-3.5" />
-		</span>
-	);
-}
-
 function CopyButton({ text }: { text: string }) {
 	const [copied, setCopied] = useState(false);
 	return (
@@ -232,92 +190,77 @@ function AssistantMessage({
 	});
 	const lastStepKey = keyedSteps.at(-1)?.key;
 	return (
-		<div className="flex gap-3">
-			<AssistantAvatar className="mt-0.5" />
-			<div className="min-w-0 flex-1 space-y-2">
-				{keyedSteps.length > 0 && (
-					<ul className="space-y-1 text-xs text-ink-3">
-						{keyedSteps.map(({ step, key }) => {
-							const active = waiting && key === lastStepKey;
-							return (
-								<li key={key} className="flex items-center gap-1.5">
-									{active ? (
-										<Loader2 className="size-3 animate-spin" aria-hidden />
-									) : (
-										<Check className="size-3 text-ok" aria-hidden />
-									)}
-									{step}
-									{active && "…"}
-								</li>
-							);
-						})}
-					</ul>
-				)}
-				{waiting && steps.length === 0 && (
-					<output className="flex h-6 items-center gap-1" aria-label="Pensando">
-						{[0, 150, 300].map((delay) => (
-							<span
-								key={delay}
-								className="size-1.5 animate-bounce rounded-full bg-ink-3/60"
-								style={{ animationDelay: `${delay}ms` }}
-							/>
-						))}
-					</output>
-				)}
-				{message.error ? (
-					<div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive">
-						<p>{message.content}</p>
-						{onRetry && (
-							<Button
-								type="button"
-								variant="link"
-								size="sm"
-								className="h-auto p-0 text-destructive"
-								onClick={onRetry}
-							>
-								Reintentar
-							</Button>
-						)}
+		<div className="space-y-2">
+			{keyedSteps.length > 0 && (
+				<ul className="space-y-1 text-xs text-ink-3">
+					{keyedSteps.map(({ step, key }) => {
+						const active = waiting && key === lastStepKey;
+						return (
+							<li key={key} className="flex items-center gap-1.5">
+								{active ? (
+									<Loader2 className="size-3 animate-spin" aria-hidden />
+								) : (
+									<Check className="size-3 text-ok" aria-hidden />
+								)}
+								{step}
+								{active && "…"}
+							</li>
+						);
+					})}
+				</ul>
+			)}
+			{waiting && steps.length === 0 && (
+				<output className="flex h-6 items-center gap-1" aria-label="Pensando">
+					{[0, 150, 300].map((delay) => (
+						<span
+							key={delay}
+							className="size-1.5 animate-bounce rounded-full bg-ink-3/60"
+							style={{ animationDelay: `${delay}ms` }}
+						/>
+					))}
+				</output>
+			)}
+			{message.error ? (
+				<div className="text-destructive">
+					<p>{message.content}</p>
+					{onRetry && (
+						<Button
+							type="button"
+							variant="link"
+							size="sm"
+							className="h-auto p-0 text-destructive"
+							onClick={onRetry}
+						>
+							Reintentar
+						</Button>
+					)}
+				</div>
+			) : (
+				message.content && (
+					<div className="leading-relaxed text-ink-2">
+						<RichText text={message.content} />
 					</div>
-				) : (
-					message.content && (
-						<div className="rounded-2xl rounded-tl-md border bg-card px-3.5 py-2.5 leading-relaxed text-ink-2">
-							<RichText text={message.content} />
-							{message.streaming && (
-								<span
-									aria-hidden
-									className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-seal/70"
-								/>
-							)}
-						</div>
-					)
-				)}
-				{!message.streaming && !message.error && message.content && (
-					<div className="flex flex-wrap items-center gap-1.5">
-						{message.sources?.map((s) => (
-							<span
-								key={s.title}
-								title={s.title}
-								className="inline-flex max-w-full items-center gap-1 truncate rounded-full border bg-card px-2 py-0.5 text-[11px] text-ink-3"
-							>
-								<BookOpen className="size-3 shrink-0" aria-hidden />
-								<span className="truncate">{s.title.split(" — ").pop()}</span>
-							</span>
-						))}
-						<CopyButton text={message.content} />
-					</div>
-				)}
-			</div>
+				)
+			)}
+			{!message.streaming && !message.error && message.content && (
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+					{message.sources?.map((s) => (
+						<span
+							key={s.title}
+							title={s.title}
+							className="max-w-full truncate text-xs text-ink-3"
+						>
+							{" "}
+							{s.title.split(" — ").pop()}{" "}
+						</span>
+					))}
+					<CopyButton text={message.content} />
+				</div>
+			)}
 		</div>
 	);
 }
 
-/**
- * Adjunta al historial el borrador vigente con sus IDs verificados, para que
- * el asistente pueda modificarlo sin volver a buscar cliente ni vehículo. El
- * usuario nunca ve esta línea; el servidor vuelve a validar todo al preparar
- * y al guardar.
- */
 function withProposal(content: string, proposal: ChatMessage["proposal"]) {
 	const context = proposal
 		? `\nBorrador verificado: ${JSON.stringify(proposal)}`
@@ -533,14 +476,12 @@ function FloatingAssistantTrigger({
 			type="button"
 			onClick={onOpen}
 			className={cn(
-				"fixed right-4 z-40 h-11 touch-manipulation select-none gap-2 rounded-xl border border-white/15 bg-seal px-3.5 text-primary-foreground shadow-lg shadow-seal/25 transition-colors hover:bg-seal/90 print:hidden sm:right-6 sm:h-12 sm:px-4",
+				"fixed right-4 z-40 h-11 touch-manipulation select-none gap-2 rounded-xl px-3.5 shadow-md print:hidden sm:right-6 sm:h-12 sm:px-4",
 				positionClass,
 			)}
 			aria-label="Abrir asistente"
 		>
-			<Sparkles className="size-4" aria-hidden />
-			<span className="font-medium sm:hidden">Chat</span>
-			<span className="hidden font-medium sm:inline">Pregúntale a Kilora</span>
+			<MessageSquareText className="size-4" aria-hidden /> Asistente
 		</Button>
 	);
 }
@@ -572,11 +513,10 @@ function AssistantSheetHeader({
 				/>
 			)}
 			<div className="flex items-center gap-2 px-4 sm:gap-3">
-				<AssistantAvatar className="size-9" />
 				<div className="min-w-0 flex-1">
-					<SheetTitle className="text-base">Asistente Kilora</SheetTitle>
-					<SheetDescription className="text-xs">
-						Tu historial y tus dudas, en un solo lugar
+					<SheetTitle className="text-base">Asistente</SheetTitle>
+					<SheetDescription className="sr-only">
+						Preguntas sobre tus datos y Kilora
 					</SheetDescription>
 				</div>
 				{hasMessages && (
@@ -621,7 +561,6 @@ function AssistantEmptyState({
 	return (
 		<div className="flex min-h-full flex-col justify-center gap-5 pb-2">
 			<div className="space-y-2 text-center">
-				<AssistantAvatar className="mx-auto size-12 [&_svg]:size-5" />
 				<h2 className="font-display text-xl font-semibold">
 					{firstName ? `Hola, ${firstName}` : "Hola"}
 				</h2>
@@ -631,20 +570,15 @@ function AssistantEmptyState({
 						: "Pregúntame por el historial de tus vehículos o cómo usar Kilora."}
 				</p>
 			</div>
-			<div className="grid grid-cols-2 gap-2">
-				{suggestions[mode].map((s) => (
+			<div className="grid gap-2">
+				{suggestions[mode].map((prompt) => (
 					<button
-						key={s.prompt}
+						key={prompt}
 						type="button"
-						onClick={() => onSelectPrompt(s.prompt)}
-						className="group touch-manipulation rounded-xl border bg-card p-3 text-left transition-colors hover:border-seal/40 hover:bg-seal-soft/40 focus-visible:outline-2 focus-visible:outline-ring"
+						onClick={() => onSelectPrompt(prompt)}
+						className="touch-manipulation rounded-lg border bg-card p-3 text-left text-sm text-ink-2 transition-colors hover:border-seal/40 hover:bg-seal-soft/40 focus-visible:outline-2 focus-visible:outline-ring"
 					>
-						<span className="block text-xs font-medium text-seal">
-							{s.title}
-						</span>
-						<span className="mt-0.5 block text-[13px] leading-snug text-ink-2 sm:text-sm">
-							{s.prompt}
-						</span>
+						{prompt}
 					</button>
 				))}
 			</div>
@@ -699,7 +633,7 @@ function AssistantMessageList({
 					</Button>
 					{error && (
 						<p role="alert" className="text-destructive text-sm">
-							{error} Pedime los cambios o volvé a intentarlo.
+							{error} Pídeme los cambios o vuelve a intentarlo.
 						</p>
 					)}
 				</div>
@@ -779,7 +713,7 @@ function AssistantComposer({
 				)}
 			</div>
 			<p className="mt-1.5 text-center text-[11px] text-ink-3">
-				Puede equivocarse. Verifica los datos importantes en su ficha.
+				Puede equivocarse. Verifica los datos importantes.
 			</p>
 		</form>
 	);
@@ -998,7 +932,7 @@ export function AssistantChat({
 				onCancel={cancelDuplicate}
 				onConfirm={() => void confirmProposal(true)}
 			/>
-			<Sheet open={open} onOpenChange={setOpen}>
+			<Sheet open={open && !duplicate} onOpenChange={setOpen}>
 				<SheetContent
 					ref={fitViewport}
 					side={isMobile ? "bottom" : "right"}

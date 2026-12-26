@@ -12,7 +12,6 @@ import {
 	CommandList,
 	CommandSeparator,
 } from "@/components/ui/command";
-import { km } from "@/lib/format";
 import { ownerVehiclesQuery } from "@/lib/owner";
 
 export function OwnerCommand({
@@ -74,7 +73,7 @@ export function OwnerCommand({
 			open={open}
 			onOpenChange={handleOpenChange}
 			title="Búsqueda rápida"
-			description="Saltá a uno de tus vehículos, cambiá de sección o ajustá la apariencia."
+			description="Salta a uno de tus vehículos, cambia de sección o ajusta la apariencia."
 		>
 			<CommandInput
 				value={search}
@@ -108,13 +107,8 @@ export function OwnerCommand({
 										{vehicleLabel}
 									</span>
 									{vehicle.plate && (
-										<span className="shrink-0 whitespace-nowrap rounded border bg-secondary px-1.5 py-0.5 font-mono text-[11px] uppercase">
+										<span className="shrink-0 whitespace-nowrap font-mono text-xs text-ink-3 uppercase">
 											{vehicle.plate}
-										</span>
-									)}
-									{vehicle.last_odometer_km != null && (
-										<span className="hidden shrink-0 whitespace-nowrap font-mono text-xs text-ink-3 tabular-nums sm:inline">
-											{km(vehicle.last_odometer_km)}
 										</span>
 									)}
 								</CommandItem>

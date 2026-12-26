@@ -15,7 +15,6 @@ import {
 	PageBody,
 	PageHeader,
 } from "@/components/kilora/workshop-ui";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SearchInput } from "@/components/ui/search-input";
@@ -110,9 +109,7 @@ function CustomersPage() {
 	return (
 		<PageBody>
 			<PageHeader
-				eyebrow="Operación"
 				title="Clientes"
-				description="Las personas que traen vehículos al taller. Cada vehículo queda a nombre de un cliente."
 				actions={
 					canWrite ? (
 						<Button onClick={() => setOpen(true)}>
@@ -152,8 +149,8 @@ function CustomersPage() {
 							title={q ? "Ningún cliente coincide" : "Todavía no hay clientes"}
 							description={
 								q
-									? "Probá con otro nombre o teléfono."
-									: "Se registran al dar de alta un vehículo, o desde aquí."
+									? "Prueba con otro nombre o teléfono."
+									: "Aquí verás a tus clientes con sus vehículos y datos de contacto."
 							}
 							action={
 								q ? (
@@ -184,32 +181,22 @@ function CustomersPage() {
 										>
 											{c.full_name}
 										</p>
-										<span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-ink-2 tabular-nums">
+										<span className="shrink-0 text-xs text-ink-3 tabular-nums">
 											{plural(c.vehicle_count ?? 0, "vehículo", "vehículos")}
 										</span>
 									</div>
-									<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
-										<span className="font-mono tabular-nums">
+									<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3">
+										<span className="tabular-nums">
 											{c.phone ? phone(c.phone) : "Sin teléfono"}
 										</span>
 										{c.email && (
-											<>
-												<span aria-hidden="true">·</span>
-												<span
-													className="min-w-0 max-w-full truncate"
-													title={c.email}
-												>
-													{c.email}
-												</span>
-											</>
-										)}
-										{c.has_account && (
-											<Badge
-												variant="secondary"
-												className="h-4 shrink-0 px-1.5 text-[10px]"
+											<span
+												className="min-w-0 max-w-full truncate"
+												title={c.email}
 											>
-												Con cuenta
-											</Badge>
+												{" "}
+												{c.email}{" "}
+											</span>
 										)}
 									</div>
 								</Link>
@@ -264,7 +251,7 @@ function CustomersPage() {
 												params={{ customerId: c.id }}
 												onClick={(e) => e.stopPropagation()}
 												title={c.full_name}
-												className="block max-w-[220px] truncate rounded text-[13px] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+												className="block max-w-[220px] truncate rounded text-[13px] font-medium text-seal hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 											>
 												{c.full_name}
 											</Link>
@@ -275,24 +262,16 @@ function CustomersPage() {
 												>
 													{c.email}
 												</span>
-												{c.has_account && (
-													<Badge
-														variant="secondary"
-														className="h-4 shrink-0 px-1.5 text-[10px]"
-													>
-														Con cuenta
-													</Badge>
-												)}
 											</p>
 										</TableCell>
-										<TableCell className="font-mono text-[12.5px] tabular-nums">
+										<TableCell className="text-[12.5px] tabular-nums">
 											{c.phone ? (
 												phone(c.phone)
 											) : (
 												<Missing>Sin teléfono</Missing>
 											)}
 										</TableCell>
-										<TableCell className="text-right font-mono text-[12.5px] tabular-nums">
+										<TableCell className="text-right text-[12.5px] tabular-nums">
 											{number(c.vehicle_count ?? 0)}
 										</TableCell>
 										<TableCell className="hidden pr-4 text-right text-[12.5px] text-ink-3 tabular-nums lg:table-cell">
@@ -312,12 +291,7 @@ function CustomersPage() {
 				/>
 			</Card>
 
-			<FormDialog
-				open={open}
-				onOpenChange={setOpen}
-				title="Registrar cliente"
-				description="Nombre y teléfono son obligatorios. Después podés registrar sus vehículos."
-			>
+			<FormDialog open={open} onOpenChange={setOpen} title="Registrar cliente">
 				<CustomerForm
 					workshopID={workshopID}
 					onCancel={() => setOpen(false)}

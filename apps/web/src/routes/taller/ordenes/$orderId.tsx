@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
-	BadgeCheck,
 	Ban,
 	Check,
 	Lock,
@@ -34,7 +33,6 @@ import {
 	DetailList,
 	EmptyState,
 	Missing,
-	OrderStatusBadge,
 	PageBody,
 	PageHeader,
 	Plate,
@@ -252,13 +250,7 @@ function OrderHeaderActions({
 	);
 }
 
-function OrderProgressBar({
-	order,
-	nextStatus,
-}: {
-	order: S["WorkOrderDetail"];
-	nextStatus?: S["WorkOrderStatus"];
-}) {
+function OrderProgressBar({ order }: { order: S["WorkOrderDetail"] }) {
 	if (order.status === "cancelado") {
 		return (
 			<Alert variant="destructive">
@@ -275,40 +267,32 @@ function OrderProgressBar({
 	const step = flow.indexOf(order.status);
 
 	return (
-		<div className="space-y-2">
-			<ol className="grid grid-cols-4 gap-2" aria-label="Progreso de la orden">
-				{flow.map((s, i) => (
-					<li
-						key={s}
-						className="min-w-0"
-						aria-current={i === step ? "step" : undefined}
+		<ol className="grid grid-cols-4 gap-2" aria-label="Progreso de la orden">
+			{flow.map((s, i) => (
+				<li
+					key={s}
+					className="min-w-0"
+					aria-current={i === step ? "step" : undefined}
+				>
+					<div
+						className={cn(
+							"h-1.5 rounded-full bg-secondary",
+							i < step && "bg-seal",
+							i === step && (s === "listo" ? "bg-ok" : "bg-seal/60"),
+						)}
+					/>
+					<p
+						title={statusLabel(s)}
+						className={cn(
+							"mt-1.5 truncate text-xs font-medium text-ink-3",
+							i === step && "text-foreground",
+						)}
 					>
-						<div
-							className={cn(
-								"h-1.5 rounded-full bg-secondary",
-								i < step && "bg-seal",
-								i === step && (s === "listo" ? "bg-ok" : "bg-seal/60"),
-							)}
-						/>
-						<p
-							title={statusLabel(s)}
-							className={cn(
-								"mt-1.5 truncate text-[11.5px] text-ink-3",
-								i === step && "font-semibold text-foreground",
-							)}
-						>
-							{statusLabel(s)}
-						</p>
-					</li>
-				))}
-			</ol>
-			{nextStatus === "listo" && (
-				<p className="text-xs text-ink-3">
-					Al marcarla como lista se publica en el historial del vehículo y ya no
-					se puede editar. Si algo queda mal, se agrega una corrección.
-				</p>
-			)}
-		</div>
+						{statusLabel(s)}
+					</p>
+				</li>
+			))}
+		</ol>
 	);
 }
 
@@ -343,11 +327,10 @@ function OrderSidebar({
 				<div className="space-y-4">
 					<DetailList
 						items={[
-							{ label: "Motivo", value: order.reason },
+							{ label: "Recibida", value: date(order.received_at) },
 							{
-								label: "Km de ingreso",
+								label: "Kilometraje al ingreso",
 								value: order.odometer_km != null && formatKm(order.odometer_km),
-								mono: true,
 							},
 						]}
 					/>
@@ -367,15 +350,14 @@ function OrderSidebar({
 				</div>
 			</SectionCard>
 			<SectionCard
-				title="Vehículo y contacto"
+				title="Cliente"
 				actions={
 					<Button asChild variant="ghost" size="sm">
 						<Link
 							to="/taller/vehiculos/$vehicleId"
 							params={{ vehicleId: order.vehicle_id }}
 						>
-							Ver ficha
-							<ArrowRight className="size-3.5" />
+							Ver vehículo <ArrowRight className="size-3.5" />
 						</Link>
 					</Button>
 				}
@@ -386,9 +368,7 @@ function OrderSidebar({
 						{
 							label: "Teléfono",
 							value: phone(vehicle?.customer?.phone),
-							mono: true,
 						},
-						{ label: "Año", value: vehicle?.year },
 					]}
 				/>
 			</SectionCard>
@@ -429,7 +409,7 @@ function ReadyConfirmDialog({
 			onOpenChange={onOpenChange}
 			title={`¿Marcar la orden #${orderNumber} como lista?`}
 			titleClassName="wrap-anywhere"
-			description="Al marcarla como lista se publica en el historial del vehículo y ya no se podrá editar. Si necesitás cambiar algo después, tendrás que agregar una corrección."
+			description="Se publica en el historial del vehículo y ya no se podrá editar. Después solo podrás agregar correcciones."
 			confirmLabel={
 				<>
 					<Check className="size-4" />
@@ -507,26 +487,17 @@ function OrderDetail({
 		<PageBody>
 			<PageHeader
 				back={<BackLink to="/taller/ordenes">Órdenes</BackLink>}
-				eyebrow={`Orden #${order.number} · recibida el ${date(order.received_at)}`}
 				title={
 					<>
 						<Plate value={vehicle?.plate} className="text-base" />
 						{vehicle ? (
-							`${vehicle.make} ${vehicle.model}`
+							formatVehicleSummary(vehicle)
 						) : (
 							<Skeleton className="h-7 w-48" />
 						)}
-					</>
-				}
-				badges={
-					<>
-						<OrderStatusBadge status={order.status} />
-						{order.history_record_id && (
-							<span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-seal-soft px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap text-seal">
-								<BadgeCheck className="size-3.5 shrink-0" />
-								Publicada en el historial
-							</span>
-						)}
+						<span className="font-normal text-ink-3 tabular-nums">
+							Orden #{order.number}
+						</span>
 					</>
 				}
 				description={order.reason}
@@ -544,7 +515,7 @@ function OrderDetail({
 				}
 			/>
 
-			<OrderProgressBar order={order} nextStatus={nextStatus} />
+			<OrderProgressBar order={order} />
 
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
 				<div className="min-w-0 space-y-6">
@@ -664,11 +635,11 @@ function JobsCard({
 
 	return (
 		<SectionCard
-			title="Trabajos y piezas"
-			description="Lo que se le cobra al cliente en esta orden."
+			title="Trabajos y repuestos"
 			actions={
-				!locked && (
-					<Button size="sm" onClick={() => setJobOpen(true)}>
+				!locked &&
+				order.jobs.length > 0 && (
+					<Button size="sm" variant="outline" onClick={() => setJobOpen(true)}>
 						<Plus className="size-4" />
 						Agregar trabajo
 					</Button>
@@ -679,8 +650,8 @@ function JobsCard({
 			{!order.jobs.length ? (
 				<EmptyState
 					icon={Wrench}
-					title="Sin trabajos todavía"
-					description="Agregá cada trabajo con su mano de obra; después le sumás las piezas que usaste."
+					title="Todavía no hay trabajos"
+					description="Aquí verás cada trabajo con su mano de obra, sus repuestos y el total a cobrar."
 					action={
 						!locked && (
 							<Button variant="outline" onClick={() => setJobOpen(true)}>
@@ -701,14 +672,15 @@ function JobsCard({
 											{j.description}
 										</span>
 										{j.category && (
-											<span className="shrink-0 rounded bg-secondary px-1.5 py-px text-[10.5px] font-medium whitespace-nowrap text-ink-2">
+											<span className="shrink-0 text-xs font-normal whitespace-nowrap text-ink-3">
 												{categoryLabels[j.category]}
 											</span>
 										)}
 									</p>
 									<p className="text-xs text-ink-3">Mano de obra</p>
 								</div>
-								<span className="shrink-0 pt-0.5 font-mono text-[13px] tabular-nums">
+								<span className="shrink-0 pt-0.5 text-[13px] tabular-nums">
+									{" "}
 									{money(j.labor_price || 0)}
 								</span>
 								{!locked && (
@@ -725,28 +697,28 @@ function JobsCard({
 								)}
 							</div>
 							{j.parts.length > 0 && (
-								<ul className="mt-3 space-y-2 border-l-2 pl-3 sm:space-y-1.5">
+								<ul className="mt-2 space-y-2 pl-4 sm:space-y-1">
 									{j.parts.map((p) => (
 										<li
 											key={p.id}
 											className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] sm:flex-nowrap"
 										>
 											<span
-												title={p.brand ? `${p.name} · ${p.brand}` : p.name}
+												title={p.brand ? `${p.name}, ${p.brand}` : p.name}
 												className="min-w-0 basis-full font-medium wrap-anywhere sm:basis-auto sm:flex-1 sm:truncate sm:font-normal"
 											>
 												{p.name}
 												{p.brand && (
-													<span className="font-normal text-ink-3">
-														{" "}
-														· {p.brand}
+													<span className="ml-2 font-normal text-ink-3">
+														{p.brand}
 													</span>
 												)}
 											</span>
-											<span className="shrink-0 font-mono text-xs text-ink-3 tabular-nums">
+											<span className="shrink-0 text-xs text-ink-3 tabular-nums">
+												{" "}
 												{number(p.quantity)} × {money(p.unit_price || 0)}
 											</span>
-											<span className="ml-auto shrink-0 text-right font-mono text-[13px] tabular-nums sm:ml-0 sm:min-w-20">
+											<span className="ml-auto shrink-0 text-right text-[13px] tabular-nums sm:ml-0 sm:min-w-20">
 												{money(
 													formatCents(lineCents(p.quantity, p.unit_price)),
 												)}
@@ -756,8 +728,8 @@ function JobsCard({
 													variant="ghost"
 													size="icon"
 													className="size-10 shrink-0 text-ink-3 hover:text-destructive"
-													aria-label={`Quitar pieza ${p.name}`}
-													title="Quitar pieza"
+													aria-label={`Quitar repuesto ${p.name}`}
+													title="Quitar repuesto"
 													onClick={() =>
 														setRemovingPart({
 															jobID: j.id,
@@ -781,14 +753,14 @@ function JobsCard({
 									onClick={() => setPartFor(j)}
 								>
 									<Plus className="size-3.5" />
-									Agregar pieza
+									Agregar repuesto
 								</Button>
 							)}
 						</li>
 					))}
 				</ul>
 			)}
-			<div className="flex items-center justify-between border-t bg-secondary/30 px-4 py-3 sm:px-5">
+			<div className="flex items-center justify-between border-t px-4 py-3 sm:px-5">
 				<span className="text-[13px] font-medium text-ink-2">
 					Total a cobrar
 				</span>
@@ -816,7 +788,7 @@ function JobsCard({
 				titleClassName="wrap-anywhere"
 				description={
 					removing?.parts.length
-						? `También se quitan sus ${plural(removing.parts.length, "pieza", "piezas")}.`
+						? `También se quitan sus ${plural(removing.parts.length, "repuesto", "repuestos")}.`
 						: "Se quita de la orden y del total a cobrar."
 				}
 				cancelLabel="Volver"
@@ -836,11 +808,11 @@ function JobsCard({
 			<ConfirmDialog
 				open={!!removingPart}
 				onOpenChange={(open) => !open && setRemovingPart(null)}
-				title={`¿Quitar pieza «${removingPart?.name ?? ""}»?`}
+				title={`¿Quitar repuesto «${removingPart?.name ?? ""}»?`}
 				titleClassName="wrap-anywhere"
 				description="Se quita de este trabajo y del total a cobrar de la orden."
 				cancelLabel="Volver"
-				confirmLabel="Quitar pieza"
+				confirmLabel="Quitar repuesto"
 				variant="destructive"
 				pending={deletePart.isPending}
 				onConfirm={() =>
@@ -849,7 +821,7 @@ function JobsCard({
 						{ jobID: removingPart.jobID, partID: removingPart.partID },
 						{
 							onSuccess: () => {
-								toast.success("Pieza quitada");
+								toast.success("Repuesto quitado");
 								setRemovingPart(null);
 							},
 						},

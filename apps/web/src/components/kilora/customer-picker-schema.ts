@@ -17,7 +17,7 @@ export const customerPickerSchema = z
 				ctx.addIssue({
 					code: "custom",
 					path: ["id"],
-					message: "Elegí un cliente o registrá uno nuevo",
+					message: "Elige un cliente o registra uno nuevo",
 				});
 			return;
 		}
@@ -28,25 +28,25 @@ export const customerPickerSchema = z
 				path: ["full_name"],
 				message: value.full_name.trim()
 					? name.error.issues[0].message
-					: "Ingresá el nombre del cliente",
+					: "Ingresa el nombre del cliente",
 			});
 		if (!value.phone.trim())
 			ctx.addIssue({
 				code: "custom",
 				path: ["phone"],
-				message: "Ingresá el teléfono del cliente",
+				message: "Ingresa el teléfono del cliente",
 			});
 		else if (!optionalPhone.safeParse(value.phone).success)
 			ctx.addIssue({
 				code: "custom",
 				path: ["phone"],
-				message: "Ingresá un teléfono válido para el país elegido",
+				message: "Ingresa un teléfono válido para el país elegido",
 			});
 		if (value.email.trim() && !emailField.safeParse(value.email).success)
 			ctx.addIssue({
 				code: "custom",
 				path: ["email"],
-				message: "Ingresá un correo válido",
+				message: "Ingresa un correo válido",
 			});
 	});
 

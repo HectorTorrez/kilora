@@ -228,7 +228,7 @@ function CarMapHeader({
 							size="sm"
 							className="min-w-44 border-white/15 bg-slate-950/70 text-white hover:bg-slate-900 data-[placeholder]:text-slate-400 [&_svg:not([class*='text-'])]:text-slate-300"
 						>
-							<SelectValue placeholder="Elegí el tipo…" />
+							<SelectValue placeholder="Elige el tipo…" />
 						</SelectTrigger>
 						<SelectContent position="popper" align="end" className="dark">
 							{bodyTypes.map((b) => (
@@ -242,7 +242,7 @@ function CarMapHeader({
 			</div>
 			{!type && (
 				<p className="mx-5 mb-3 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-sm text-amber-100 sm:mx-6">
-					Mostramos un sedán de ejemplo. Elegí el tipo de tu vehículo para ver
+					Mostramos un sedán de ejemplo. Elige el tipo de tu vehículo para ver
 					sus piezas reales (por ejemplo, una pickup tiene palangana, cardán y
 					ballestas).
 				</p>
@@ -299,7 +299,7 @@ function CarMapStage({
 		>
 			{webgl === false ? (
 				<p className="grid h-full place-items-center px-8 text-center text-sm text-slate-400">
-					Tu navegador no puede mostrar el modelo 3D. Elegí una zona abajo para
+					Tu navegador no puede mostrar el modelo 3D. Elige una zona abajo para
 					ver sus servicios.
 				</p>
 			) : webgl ? (
@@ -397,7 +397,7 @@ function CarMapStage({
 					</button>
 					<p className="pointer-events-none absolute bottom-3 left-4 hidden items-center gap-1.5 text-xs text-slate-400 sm:flex">
 						<Move3d className="size-3.5" />
-						Arrastrá para girar · pellizcá para acercar
+						Arrastra para girar · pellizca para acercar
 					</p>
 				</>
 			)}
@@ -981,7 +981,7 @@ function ZoneDetail({
 			) : (
 				<p className="mt-5 text-sm leading-relaxed text-slate-400">
 					Todavía no hay servicios de {info.label.toLowerCase()} en el
-					historial. Cuando un taller o vos registren uno, esta zona se va a
+					historial. Cuando tú o un taller registren uno, esta zona se va a
 					iluminar en el modelo.
 				</p>
 			)}

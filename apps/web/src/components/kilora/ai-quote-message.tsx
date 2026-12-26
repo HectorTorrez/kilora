@@ -1,4 +1,4 @@
-import { MessageCircle, Sparkles } from "lucide-react";
+import { PencilLine } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api";
+import { WhatsappIcon } from "./whatsapp-icon";
 
 export type Shared = { url: string; whatsapp_url: string };
 
@@ -86,16 +87,16 @@ export function AIQuoteMessage({
 					void draft();
 				}}
 			>
-				<Sparkles className="size-4" aria-hidden />
-				Mensaje con IA
+				<PencilLine className="size-4" aria-hidden />
+				Redactar mensaje
 			</Button>
 			<Dialog open={open} onOpenChange={setOpen}>
 				<DialogContent className="sm:max-w-lg">
 					<DialogHeader>
 						<DialogTitle>Mensaje para el cliente</DialogTitle>
 						<DialogDescription>
-							La IA explica cada ítem en palabras simples. Revisalo y editalo;
-							el enlace a la cotización se agrega al final.
+							Escrito con IA: revísalo antes de enviarlo. El enlace se agrega al
+							final.
 						</DialogDescription>
 					</DialogHeader>
 					<Textarea
@@ -124,7 +125,7 @@ export function AIQuoteMessage({
 							disabled={!text.trim() || pending !== null}
 							onClick={send}
 						>
-							<MessageCircle className="size-4" aria-hidden />
+							<WhatsappIcon className="size-4" />
 							{pending === "share" ? "Compartiendo…" : "Enviar por WhatsApp"}
 						</Button>
 					</DialogFooter>

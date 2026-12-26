@@ -68,7 +68,7 @@ export function useAssistantConfirmation(
 				setReview({ proposal, error: errorMessage(error) });
 			} else {
 				onSaved(
-					"No pudimos verificar si se guardó. Revisá los registros antes de volver a intentarlo.",
+					"No pudimos verificar si se guardó. Revisa los registros antes de volver a intentarlo.",
 				);
 			}
 		} finally {

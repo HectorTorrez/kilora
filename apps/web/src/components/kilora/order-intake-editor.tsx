@@ -1,13 +1,4 @@
-import {
-	AlertTriangle,
-	Camera,
-	Check,
-	Fuel,
-	LoaderCircle,
-	Sparkles,
-	Trash2,
-	Upload,
-} from "lucide-react";
+import { Camera, LoaderCircle, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -33,6 +24,7 @@ import {
 	type WorkOrderIntakePhotoInput,
 } from "@/lib/intake";
 import { cn } from "@/lib/utils";
+import { HelpTip } from "./workshop-ui";
 
 type AiFeedback = {
 	tone: "success" | "info" | "error";
@@ -51,13 +43,13 @@ function formatReadingFeedback(reading: DashboardReading): string {
 	if (reading.warning_lights.length > 0) {
 		summaryParts.push(
 			reading.warning_lights.length === 1
-				? "1 testigo encendido"
-				: `${reading.warning_lights.length} testigos encendidos`,
+				? "1 luz de alerta encendida"
+				: `${reading.warning_lights.length} luces de alerta encendidas`,
 		);
 	}
 	return summaryParts.length > 0
-		? `IA leyó el tablero: ${summaryParts.join(" · ")}. Revisá y ajustá si hace falta.`
-		: "Foto del tablero adjunta. Revisá los valores y completá lo que falte.";
+		? `Leímos ${summaryParts.join(", ")}. Revisa que esté bien.`
+		: "No encontramos datos en la foto. Complétalos a mano.";
 }
 
 function applyDashboardReading(
@@ -285,7 +277,7 @@ function DashboardScanSection({
 				setAiFeedback({
 					tone: "info",
 					message:
-						"La foto quedó adjunta, pero la IA no pudo distinguir el tablero con claridad. Podés completar los datos a mano.",
+						"La foto quedó adjunta, pero no se lee bien. Completa los datos a mano.",
 				});
 				return;
 			}
@@ -301,7 +293,7 @@ function DashboardScanSection({
 			if (controller.signal.aborted) return;
 			setAiFeedback({
 				tone: "error",
-				message: `${errorMessage(err)} La foto del tablero quedó adjunta; podés marcar los datos manualmente.`,
+				message: `${errorMessage(err)} La foto quedó adjunta; completa los datos a mano.`,
 			});
 		} finally {
 			if (abortRef.current === controller) {
@@ -318,23 +310,17 @@ function DashboardScanSection({
 	}
 
 	return (
-		<div className="rounded-lg border border-seal/30 bg-seal-soft/35 p-4">
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="min-w-0 flex-1 space-y-1">
-					<p className="flex items-center gap-1.5 text-sm font-semibold">
-						<Sparkles className="size-4 text-seal" aria-hidden />
-						Foto del tablero con lectura IA
-					</p>
-					<p className="text-xs text-ink-3">
-						Tomá una foto clara del tablero encendido. La IA lee kilometraje,
-						combustible y testigos activos para ahorrarte escribirlos.
-					</p>
-				</div>
+		<div>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<p className="flex items-center gap-1 text-sm font-medium">
+					Foto del tablero
+					<HelpTip text="Con el tablero encendido, la IA lee el kilometraje, el combustible y las luces de alerta." />
+				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button
 						type="button"
 						size="sm"
-						className="bg-seal text-white hover:bg-seal/90"
+						variant="outline"
 						disabled={disabled || readingDashboard}
 						onClick={() => cameraRef.current?.click()}
 					>
@@ -384,21 +370,16 @@ function DashboardScanSection({
 			</div>
 
 			{dashboardPhoto && (
-				<div className="mt-3 flex items-center gap-3 rounded-md border bg-card p-2">
+				<div className="mt-3 flex items-center gap-3">
 					<img
 						src={dashboardPhoto.data}
 						alt="Vista previa del tablero"
 						decoding="async"
 						className="h-16 w-24 shrink-0 rounded object-cover"
 					/>
-					<div className="min-w-0 flex-1">
-						<p className="truncate text-xs font-medium">
-							{dashboardPhoto.filename}
-						</p>
-						<p className="text-[11px] text-ink-3">
-							Se guarda en el acta inmutable de recepción.
-						</p>
-					</div>
+					<p className="min-w-0 flex-1 truncate text-xs text-ink-3">
+						{dashboardPhoto.filename}
+					</p>
 					<Button
 						type="button"
 						variant="ghost"
@@ -438,10 +419,7 @@ function FuelLevelSelector({
 }) {
 	return (
 		<div className="space-y-2">
-			<Label className="flex items-center gap-1.5">
-				<Fuel className="size-3.5 text-ink-3" aria-hidden />
-				Nivel de combustible
-			</Label>
+			<Label>Combustible</Label>
 			<div className="grid grid-cols-5 gap-1.5">
 				{FUEL_LEVELS.map((level) => {
 					const active = value === level.value;
@@ -455,8 +433,8 @@ function FuelLevelSelector({
 							className={cn(
 								"pressable rounded-md border px-2 py-2 text-center text-xs font-medium transition-colors",
 								active
-									? "border-seal bg-seal text-white"
-									: "bg-card text-ink-2 hover:border-seal/40 hover:bg-seal-soft/40",
+									? "border-seal bg-seal-soft text-seal"
+									: "bg-card text-ink-2 hover:bg-secondary",
 							)}
 						>
 							{level.shortLabel}
@@ -479,10 +457,7 @@ function WarningLightsSelector({
 }) {
 	return (
 		<div className="space-y-2">
-			<Label className="flex items-center gap-1.5">
-				<AlertTriangle className="size-3.5 text-ink-3" aria-hidden />
-				Testigos encendidos al ingreso
-			</Label>
+			<Label>Luces de alerta encendidas</Label>
 			<div className="flex flex-wrap gap-1.5">
 				{WARNING_LIGHTS.map((light) => {
 					const active = selected.includes(light.value);
@@ -497,12 +472,11 @@ function WarningLightsSelector({
 								"pressable inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
 								active
 									? light.severity === "critical"
-										? "border-destructive bg-destructive text-white"
-										: "border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300"
+										? "border-destructive bg-destructive/10 text-destructive"
+										: "border-warn bg-warn-soft text-warn"
 									: "bg-card text-ink-2 hover:border-ink-3/40",
 							)}
 						>
-							{active && <AlertTriangle className="size-3" aria-hidden />}
 							{light.label}
 						</button>
 					);
@@ -525,7 +499,7 @@ function ExteriorPhotosGrid({
 }) {
 	return (
 		<div className="space-y-2">
-			<Label>Fotos exteriores (opcional, hasta 4 ángulos)</Label>
+			<Label>Fotos exteriores (opcional)</Label>
 			<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
 				{EXTERIOR_PHOTO_SLOTS.map(({ slot, label }) => (
 					<ExteriorPhotoSlotTile
@@ -553,7 +527,7 @@ function BelongingsSelector({
 }) {
 	return (
 		<div className="space-y-2">
-			<Label>Pertenencias y accesorios recibidos</Label>
+			<Label>Pertenencias recibidas</Label>
 			<div className="flex flex-wrap gap-1.5">
 				{BELONGINGS.map((item) => {
 					const active = selected.includes(item.value);
@@ -571,7 +545,6 @@ function BelongingsSelector({
 									: "bg-card text-ink-2 hover:border-ink-3/40",
 							)}
 						>
-							{active && <Check className="size-3" aria-hidden />}
 							{item.label}
 						</button>
 					);

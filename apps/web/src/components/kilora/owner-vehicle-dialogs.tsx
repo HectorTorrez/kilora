@@ -77,7 +77,6 @@ export function KmDialog({
 				else onOpenChange(true);
 			}}
 			title="Actualizar kilometraje"
-			description="Anotá la lectura actual del odómetro."
 			className="sm:max-w-lg"
 		>
 			<Form {...form}>
@@ -110,7 +109,7 @@ export function KmDialog({
 
 const correctionSchema = z
 	.object({
-		reason: requiredText("Ingresá el motivo de la corrección"),
+		reason: requiredText("Ingresa el motivo de la corrección"),
 		summary: optionalText,
 		date: optionalDateField(),
 		km: kmField(false),
@@ -119,7 +118,7 @@ const correctionSchema = z
 			z.object({
 				kind: z.enum(["trabajo", "pieza"]),
 				description: z.string(),
-				brand: optionalText.max(100, "Usá como máximo 100 caracteres"),
+				brand: optionalText.max(100, "Usa como máximo 100 caracteres"),
 				price: moneyField(false),
 			}),
 		),
@@ -131,7 +130,7 @@ const correctionSchema = z
 				ctx.addIssue({
 					code: "custom",
 					path: ["items", index, "description"],
-					message: "Ingresá la descripción",
+					message: "Ingresa la descripción",
 				});
 		});
 	});
@@ -203,7 +202,7 @@ export function CorrectionDialog({
 			open={open}
 			onOpenChange={onOpenChange}
 			title="Corregir servicio"
-			description="El motivo queda en el historial. Los demás campos solo se actualizan si los completás."
+			description="Completa solo lo que quieras cambiar."
 			className="max-h-[min(90dvh,42rem)] sm:max-w-xl"
 		>
 			<Form {...form}>
@@ -246,7 +245,9 @@ export function CorrectionDialog({
 										}
 									/>
 								</FormControl>
-								<FormLabel className="font-normal">Corregir ítems</FormLabel>
+								<FormLabel className="font-normal">
+									Corregir trabajos y repuestos
+								</FormLabel>
 							</FormItem>
 						)}
 					/>
@@ -255,7 +256,7 @@ export function CorrectionDialog({
 							{rows.fields.map((row, index) => (
 								<div
 									key={row.id}
-									className="grid gap-4 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2 sm:items-end"
+									className="grid gap-4 border-t pt-4 sm:grid-cols-2 sm:items-end"
 								>
 									<TextField
 										name={`items.${index}.description`}
@@ -300,7 +301,7 @@ export function CorrectionDialog({
 									})
 								}
 							>
-								Agregar ítem
+								Agregar línea
 							</Button>
 						</div>
 					)}

@@ -1,13 +1,13 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowRight, Printer, Wrench } from "lucide-react";
+import { Printer } from "lucide-react";
 import { HistoryItems } from "@/components/kilora/history-record";
 import {
+	KiloraLink,
 	PublicTokenError,
 	PublicTokenUnavailable,
 } from "@/components/kilora/public-token-page";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/m/$token")({
 	},
 	head: () => ({
 		meta: [
-			{ title: "Antecedentes para el mecánico · Kilora" },
+			{ title: "Antecedentes para el mecánico" },
 			{
 				name: "description",
 				content:
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/m/$token")({
 			{ property: "og:site_name", content: SITE_NAME },
 			{
 				property: "og:title",
-				content: "Antecedentes del vehículo para el mecánico · Kilora",
+				content: "Antecedentes del vehículo para el mecánico",
 			},
 			{
 				property: "og:description",
@@ -56,7 +56,7 @@ export const Route = createFileRoute("/m/$token")({
 	notFoundComponent: () => (
 		<PublicTokenUnavailable
 			title="Enlace para el mecánico no disponible"
-			description="El enlace venció o fue desactivado. Pedile uno nuevo al propietario."
+			description="El enlace venció o fue desactivado. Pídele uno nuevo al propietario."
 		/>
 	),
 	errorComponent: () => (
@@ -72,7 +72,7 @@ function PublicMechanicShare() {
 		return isNotFound(query.error) ? (
 			<PublicTokenUnavailable
 				title="Enlace para el mecánico no disponible"
-				description="El enlace venció o fue desactivado. Pedile uno nuevo al propietario."
+				description="El enlace venció o fue desactivado. Pídele uno nuevo al propietario."
 			/>
 		) : (
 			<PublicTokenError title="No pudimos cargar los antecedentes" />
@@ -83,21 +83,14 @@ function PublicMechanicShare() {
 	return (
 		<main className="mx-auto max-w-3xl space-y-6 px-5 py-8 print:py-0">
 			<header className="space-y-3">
-				<p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-seal">
-					<Wrench className="size-4" aria-hidden />
-					<Link to="/" className="underline-offset-4 hover:underline">
-						KILORA
-					</Link>
-					<span aria-hidden="true">·</span>
-					<span>PARA EL MECÁNICO</span>
-				</p>
+				<KiloraLink />
 				<h1 className="font-display text-2xl font-bold wrap-anywhere">
 					{[v.make, v.model, v.year].filter(Boolean).join(" ")}
 				</h1>
 				<p className="text-sm text-ink-3 tabular-nums wrap-anywhere">
 					{v.plate || "Sin placa"}
 					{share.current_odometer_km != null
-						? ` · Última lectura: ${km(share.current_odometer_km)}`
+						? `, ${km(share.current_odometer_km)}`
 						: ""}
 				</p>
 				<Button
@@ -105,20 +98,16 @@ function PublicMechanicShare() {
 					className="print:hidden"
 					onClick={() => window.print()}
 				>
-					<Printer />
-					Imprimir o PDF
+					<Printer /> Imprimir
 				</Button>
 			</header>
-			<Alert>
-				<AlertDescription>
-					El propietario eligió los servicios que aparecen acá. Esta vista puede
-					estar incompleta y no certifica el estado del vehículo. No incluye
-					montos, notas ni comprobantes.
-				</AlertDescription>
-			</Alert>
+			<p className="text-sm text-ink-2">
+				El propietario eligió qué servicios mostrar, así que pueden faltar
+				otros.
+			</p>
 			<section aria-labelledby="shared-services" className="space-y-3">
 				<h2 id="shared-services" className="font-display text-xl font-bold">
-					Antecedentes compartidos
+					Servicios
 				</h2>
 				{share.records.map((record) => (
 					<Card
@@ -126,10 +115,8 @@ function PublicMechanicShare() {
 						className="gap-2 p-5 shadow-none wrap-anywhere print:break-inside-avoid"
 					>
 						<p className="text-xs text-ink-3 tabular-nums">
-							{day(record.performed_on)} ·{" "}
-							{record.odometer_km != null
-								? km(record.odometer_km)
-								: "Sin kilometraje"}
+							{day(record.performed_on)}
+							{record.odometer_km != null && `, ${km(record.odometer_km)}`}
 						</p>
 						<h3 className="font-semibold">{record.summary}</h3>
 						<p className="text-xs text-ink-3">
@@ -138,12 +125,7 @@ function PublicMechanicShare() {
 									? "Registrado por el propietario"
 									: "Registrado por un taller")}
 						</p>
-						<HistoryItems items={record.items} appearance="categorized" />
-						{!!record.corrections?.length && (
-							<p className="text-xs text-ink-3">
-								Incluye las correcciones registradas.
-							</p>
-						)}
+						<HistoryItems items={record.items} />
 					</Card>
 				))}
 			</section>
@@ -156,9 +138,7 @@ function PublicMechanicShare() {
 						Próximos mantenimientos
 					</h2>
 					<p className="text-sm text-ink-3">
-						Estimaciones según los servicios compartidos, los intervalos
-						elegidos por el propietario y su última lectura. Seguí el manual del
-						fabricante y el criterio del taller.
+						Estimados según los servicios compartidos.
 					</p>
 					{share.maintenance.length ? (
 						<div className="grid gap-3 sm:grid-cols-2">
@@ -168,8 +148,7 @@ function PublicMechanicShare() {
 						</div>
 					) : (
 						<p className="text-sm text-ink-3">
-							Los servicios compartidos no permiten estimar próximos
-							mantenimientos.
+							Faltan servicios para estimarlos.
 						</p>
 					)}
 				</section>
@@ -177,19 +156,14 @@ function PublicMechanicShare() {
 			<footer className="space-y-4 border-t pt-4">
 				<p className="text-xs text-ink-3 tabular-nums">
 					Compartido el {date(share.created_at)}. Válido hasta el{" "}
-					{date(share.expires_at)}. Las correcciones de los servicios
-					seleccionados se reflejan en este enlace; los servicios nuevos no se
-					agregan solos.
+					{date(share.expires_at)}.
 				</p>
 				<aside className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
 					<div className="min-w-0 space-y-1">
-						<p className="text-sm font-semibold">
-							¿Tenés taller? Llevá órdenes, cotizaciones y seguimiento por
-							WhatsApp
-						</p>
+						<p className="text-sm font-semibold">¿Tienes un taller?</p>
 						<p className="text-xs text-ink-3">
-							Empezá gratis en el piloto para talleres en El Salvador, sin
-							instalar programas.
+							Lleva tus órdenes y cotizaciones, y avisa a tus clientes por
+							WhatsApp.
 						</p>
 					</div>
 					<Link
@@ -197,7 +171,6 @@ function PublicMechanicShare() {
 						className={`${buttonVariants({ variant: "outline" })} shrink-0`}
 					>
 						Kilora para talleres
-						<ArrowRight className="size-4" aria-hidden />
 					</Link>
 				</aside>
 			</footer>
@@ -230,8 +203,7 @@ function Maintenance({
 					item.due_km != null ? km(item.due_km) : null,
 				]
 					.filter(Boolean)
-					.join(" o ") ||
-					"Actualizá los datos para estimar la próxima revisión"}
+					.join(" o ") || "Sin fecha estimada"}
 			</p>
 			{item.last_performed_on && (
 				<p className="text-xs text-ink-3 tabular-nums">

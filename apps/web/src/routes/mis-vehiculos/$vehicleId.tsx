@@ -6,12 +6,9 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	FileText,
-	Gauge,
 	Pencil,
 	Plus,
 	Share2,
-	Sparkles,
-	Store,
 } from "lucide-react";
 import {
 	lazy,
@@ -45,8 +42,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { isNotFound } from "@/lib/api";
+import { categoryLabels } from "@/lib/domain";
 import { date, day, km as formatKm, money, plural } from "@/lib/format";
 import {
+	type OwnerHistoryFilters,
 	ownerActions,
 	ownerHistoryQuery,
 	ownerMaintenanceQuery,
@@ -99,7 +98,16 @@ const SHOW_3D_MAP = false;
 type HistoryRecord = components["schemas"]["HistoryRecord"];
 type OwnerVehicleDetail = components["schemas"]["OwnerVehicle"];
 type OwnerHistorySummary = components["schemas"]["OwnerHistory"];
-type MobileTab = "history" | "maintenance" | "details";
+type MobileTab = "historial" | "mantenimiento" | "detalles";
+type VehicleSearch = {
+	escanear?: true;
+	pestana?: MobileTab;
+	q?: string;
+	desde?: string;
+	hasta?: string;
+	taller?: string;
+	categoria?: OwnerHistoryFilters["category"];
+};
 const READINGS_PAGE_SIZE = 8;
 
 const LazyPartDialog = lazy(() =>
@@ -120,11 +128,38 @@ function withUniqueKeys<T>(
 		return { key: seen === 0 ? base : `${base}-${seen}`, item };
 	});
 }
+
+const textParam = (value: unknown) =>
+	typeof value === "string" && value ? value : undefined;
+
+const dateParam = (value: unknown) =>
+	typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+		? value
+		: undefined;
+
+const isPartCategory = (
+	value: unknown,
+): value is NonNullable<OwnerHistoryFilters["category"]> =>
+	typeof value === "string" && Object.hasOwn(categoryLabels, value);
+
+function validateVehicleSearch(search: Record<string, unknown>): VehicleSearch {
+	return {
+		escanear:
+			search.escanear === true || search.escanear === "true" ? true : undefined,
+		pestana:
+			search.pestana === "mantenimiento" || search.pestana === "detalles"
+				? search.pestana
+				: undefined,
+		q: textParam(search.q),
+		desde: dateParam(search.desde),
+		hasta: dateParam(search.hasta),
+		taller: textParam(search.taller),
+		categoria: isPartCategory(search.categoria) ? search.categoria : undefined,
+	};
+}
+
 export const Route = createFileRoute("/mis-vehiculos/$vehicleId")({
-	validateSearch: (search: Record<string, unknown>): { escanear?: true } =>
-		search.escanear === true || search.escanear === "true"
-			? { escanear: true }
-			: {},
+	validateSearch: validateVehicleSearch,
 	loader: ({ context, params }) => {
 		const { queryClient } = context;
 		const load = async () => {
@@ -150,13 +185,11 @@ export const Route = createFileRoute("/mis-vehiculos/$vehicleId")({
 function VehicleNotFound() {
 	return (
 		<main className="mx-auto max-w-md space-y-4 px-5 py-16 text-center">
-			<p className="font-mono text-sm text-ink-3">404</p>
 			<h1 className="font-display text-2xl font-bold">
 				Vehículo no encontrado
 			</h1>
 			<p className="text-sm text-ink-2">
-				Puede que el enlace sea viejo o que el vehículo ya no esté vinculado a
-				tu cuenta.
+				Este vehículo ya no está vinculado a tu cuenta.
 			</p>
 			<Button asChild>
 				<Link to="/mis-vehiculos">Ver mis vehículos</Link>
@@ -188,7 +221,7 @@ function buildPartDialogSubtitle(record: HistoryRecord) {
 		record.odometer_km != null ? formatKm(record.odometer_km) : null,
 	]
 		.filter(Boolean)
-		.join(" · ");
+		.join(", ");
 }
 
 function useVehicleMutations(id: string) {
@@ -266,44 +299,19 @@ function useVehicleMutations(id: string) {
 	return { manual, km, updateVehicle, bodyType, correction };
 }
 
-function VehicleSpendingStats({
-	spending,
-}: {
-	spending: OwnerVehicleDetail["spending"];
-}) {
-	if (spending && spending.priced_count > 0) {
-		return (
-			<>
-				<div className="min-w-0 rounded-lg bg-muted/45 px-3 py-2">
-					<p className="text-[11px] font-medium text-ink-3">
-						Gasto {spending.year}
-					</p>
-					<p className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums sm:text-lg">
-						{money(spending.year_total)}
-					</p>
-				</div>
-				<div className="min-w-0 rounded-lg bg-muted/45 px-3 py-2">
-					<p className="text-[11px] font-medium text-ink-3">Total histórico</p>
-					<p className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums sm:text-lg">
-						{money(spending.all_total)}
-					</p>
-				</div>
-			</>
-		);
-	}
+function VehicleFact({ label, value }: { label: string; value: string }) {
 	return (
-		<div className="min-w-0 rounded-lg bg-muted/45 px-3 py-2 sm:col-span-2">
-			<p className="text-[11px] font-medium text-ink-3">Gastos</p>
-			<p className="mt-0.5 text-sm font-medium text-ink-2">
-				Sin montos registrados
-			</p>
+		<div className="min-w-0">
+			<dt className="text-xs text-ink-3">{label}</dt>
+			<dd className="mt-0.5 font-display text-lg font-bold tabular-nums">
+				{value}
+			</dd>
 		</div>
 	);
 }
 
 function VehicleHeader({
 	vehicle,
-	totalHistory,
 	onEditVehicle,
 	onOpenShare,
 	onOpenReport,
@@ -311,7 +319,6 @@ function VehicleHeader({
 	onOpenKm,
 }: {
 	vehicle: OwnerVehicleDetail;
-	totalHistory: number;
 	onEditVehicle: () => void;
 	onOpenShare: () => void;
 	onOpenReport: () => void;
@@ -319,15 +326,15 @@ function VehicleHeader({
 	onOpenKm: () => void;
 }) {
 	return (
-		<header className="rounded-2xl border bg-card p-4 text-card-foreground sm:p-5">
+		<header>
 			<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-2">
-						<span className="inline-flex max-w-full items-center rounded-md border border-foreground/15 bg-secondary px-2.5 py-0.5 font-mono text-xs font-medium tracking-[0.14em] text-foreground uppercase wrap-anywhere">
-							{vehicle.plate || "Sin placa"}
+						<span className="font-mono text-sm font-medium text-ink-2 uppercase wrap-anywhere">
+							{vehicle.plate}
 						</span>
 						{vehicle.year ? (
-							<span className="font-mono text-xs font-medium text-ink-3 tabular-nums">
+							<span className="text-sm text-ink-3 tabular-nums">
 								{vehicle.year}
 							</span>
 						) : null}
@@ -383,35 +390,35 @@ function VehicleHeader({
 				</div>
 			</div>
 
-			<div className="mt-4 grid grid-cols-2 gap-2.5 border-t pt-3.5 sm:grid-cols-4 sm:gap-3">
-				<button
-					type="button"
-					onClick={onOpenKm}
-					aria-label={`Actualizar kilometraje (${formatKm(vehicle.last_odometer_km)})`}
-					className="group flex min-w-0 flex-col items-start rounded-lg border bg-muted/45 px-3 py-2 text-left transition-colors hover:border-seal/40 hover:bg-muted/80"
-				>
-					<span className="flex w-full items-center justify-between gap-1.5 text-[11px] font-medium text-ink-3">
-						<span className="flex min-w-0 items-center gap-1">
-							<Gauge className="size-3 shrink-0" aria-hidden />
-							<span>Kilometraje</span>
-						</span>
-						<span className="inline-flex shrink-0 items-center gap-0.5 text-seal group-hover:underline">
-							<Pencil className="size-3 sm:size-2.5" aria-hidden />
-							<span className="hidden sm:inline">Actualizar</span>
-						</span>
-					</span>
-					<span className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums sm:text-lg">
-						{formatKm(vehicle.last_odometer_km)}
-					</span>
-				</button>
-				<VehicleSpendingStats spending={vehicle.spending} />
-				<div className="min-w-0 rounded-lg bg-muted/45 px-3 py-2">
-					<p className="text-[11px] font-medium text-ink-3">Historial</p>
-					<p className="mt-0.5 font-display text-base font-bold text-foreground tabular-nums sm:text-lg">
-						{plural(totalHistory, "servicio", "servicios")}
-					</p>
+			<dl className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+				<div className="flex items-end gap-1">
+					<VehicleFact
+						label="Kilometraje"
+						value={formatKm(vehicle.last_odometer_km)}
+					/>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						className="touch-manipulation text-seal"
+						onClick={onOpenKm}
+					>
+						Actualizar
+					</Button>
 				</div>
-			</div>
+				{vehicle.spending && vehicle.spending.priced_count > 0 && (
+					<>
+						<VehicleFact
+							label={`Gasto en ${vehicle.spending.year}`}
+							value={money(vehicle.spending.year_total)}
+						/>
+						<VehicleFact
+							label="Gasto total"
+							value={money(vehicle.spending.all_total)}
+						/>
+					</>
+				)}
+			</dl>
 		</header>
 	);
 }
@@ -479,44 +486,10 @@ function VehicleMobileActions({
 	);
 }
 
-function FirstServiceBanner({ onAddService }: { onAddService: () => void }) {
-	return (
-		<Card className="gap-4 border-seal/30 bg-seal-soft/45 p-4 shadow-none dark:border-primary/30 dark:bg-accent/40 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-			<div className="flex min-w-0 items-start gap-3">
-				<span
-					aria-hidden
-					className="grid size-10 shrink-0 place-items-center rounded-xl bg-seal text-white dark:bg-primary dark:text-primary-foreground"
-				>
-					<Sparkles className="size-5" />
-				</span>
-				<div className="min-w-0 space-y-1">
-					<h2 className="font-display text-base leading-snug font-bold text-foreground sm:text-lg">
-						Paso siguiente: guardá tu primer servicio (foto de recibo o a mano
-						en 30 segundos)
-					</h2>
-					<p className="text-xs leading-relaxed text-ink-2 sm:text-sm">
-						Con tu primer registro activás el historial del vehículo y las
-						estimaciones de próximo mantenimiento.
-					</p>
-				</div>
-			</div>
-			<Button
-				type="button"
-				size="lg"
-				className="h-11 w-full shrink-0 touch-manipulation sm:w-auto"
-				onClick={onAddService}
-			>
-				<Plus className="size-4" aria-hidden />
-				Guardar mi primer servicio
-			</Button>
-		</Card>
-	);
-}
-
 const MOBILE_TABS: readonly (readonly [MobileTab, string])[] = [
-	["history", "Historial"],
-	["maintenance", "Mantenimiento"],
-	["details", "Detalles"],
+	["historial", "Historial"],
+	["mantenimiento", "Mantenimiento"],
+	["detalles", "Detalles"],
 ];
 
 function VehicleMobileTabs({
@@ -537,7 +510,7 @@ function VehicleMobileTabs({
 				{MOBILE_TABS.map(([tab, label]) => {
 					const active = activeTab === tab;
 					const showMaintenanceBadge =
-						tab === "maintenance" && urgentMaintenance.count > 0;
+						tab === "mantenimiento" && urgentMaintenance.count > 0;
 					return (
 						<button
 							key={tab}
@@ -545,7 +518,7 @@ function VehicleMobileTabs({
 							onClick={() => onTabChange(tab)}
 							aria-current={active ? "page" : undefined}
 							className={cn(
-								"pressable inline-flex min-h-11 min-w-0 flex-auto touch-manipulation items-center justify-center gap-1.5 rounded-lg px-1.5 py-2.5 text-xs font-semibold active:scale-[0.97]",
+								"pressable inline-flex min-h-11 min-w-0 flex-auto touch-manipulation items-center justify-center gap-1.5 rounded-lg px-1.5 py-2.5 text-xs font-medium active:scale-[0.97]",
 								active
 									? "bg-card text-foreground shadow-xs"
 									: "text-ink-3 hover:text-foreground",
@@ -588,23 +561,17 @@ function LinkedWorkshopsCard({
 	workshops: OwnerVehicleDetail["workshops"];
 }) {
 	const list = workshops ?? [];
+	if (!list.length) return null;
 	return (
 		<Card className="gap-0 p-5 shadow-none">
-			<h2 className="flex items-center gap-2 font-display text-base font-bold">
-				<Store className="size-4 shrink-0 text-seal" aria-hidden />
-				Talleres vinculados
-			</h2>
-			{list.length ? (
-				<ul className="mt-3 divide-y text-sm">
-					{withUniqueKeys(list, (w) => w.name).map(({ key, item: w }) => (
-						<li className="py-2 wrap-anywhere first:pt-0 last:pb-0" key={key}>
-							{w.name}
-						</li>
-					))}
-				</ul>
-			) : (
-				<p className="mt-2 text-sm text-ink-3">Sin talleres vinculados</p>
-			)}
+			<h2 className="font-display text-base font-bold">Talleres vinculados</h2>
+			<ul className="mt-3 divide-y text-sm">
+				{withUniqueKeys(list, (w) => w.name).map(({ key, item: w }) => (
+					<li className="py-2 wrap-anywhere first:pt-0 last:pb-0" key={key}>
+						{w.name}
+					</li>
+				))}
+			</ul>
 		</Card>
 	);
 }
@@ -613,13 +580,12 @@ function OdometerReadingsCard({
 	readings,
 	page,
 	onPageChange,
-	onOpenKm,
 }: {
 	readings: NonNullable<OwnerVehicleDetail["odometer_readings"]>;
 	page: number;
 	onPageChange: (page: number) => void;
-	onOpenKm: () => void;
 }) {
+	if (!readings.length) return null;
 	const totalPages = Math.max(
 		1,
 		Math.ceil(readings.length / READINGS_PAGE_SIZE),
@@ -630,48 +596,32 @@ function OdometerReadingsCard({
 	);
 	return (
 		<Card className="gap-0 p-5 shadow-none">
-			<div className="flex items-center justify-between gap-2">
-				<h2 className="flex items-center gap-2 font-display text-base font-bold">
-					<Gauge className="size-4 shrink-0 text-seal" aria-hidden />
-					Lecturas de kilometraje
-				</h2>
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					className="min-h-10 shrink-0 touch-manipulation px-2.5 text-xs text-seal sm:min-h-8"
-					onClick={onOpenKm}
-				>
-					Actualizar
-				</Button>
-			</div>
-			{readings.length ? (
-				<Table className="mt-2">
-					<TableBody>
-						{withUniqueKeys(visibleReadings, (o) => `${o.read_at}-${o.km}`).map(
-							({ key, item: o }) => (
-								<TableRow key={key}>
-									<TableCell className="pl-0 font-mono text-sm font-medium tabular-nums">
-										{formatKm(o.km)}
-									</TableCell>
-									<TableCell className="pr-0 text-right text-xs text-ink-3 tabular-nums">
-										{date(o.read_at)}
-									</TableCell>
-								</TableRow>
-							),
-						)}
-					</TableBody>
-				</Table>
-			) : (
-				<p className="mt-2 text-sm text-ink-3">Sin lecturas</p>
-			)}
+			<h2 className="font-display text-base font-bold">
+				Lecturas de kilometraje
+			</h2>
+			<Table className="mt-2">
+				<TableBody>
+					{withUniqueKeys(visibleReadings, (o) => `${o.read_at}-${o.km}`).map(
+						({ key, item: o }) => (
+							<TableRow key={key}>
+								<TableCell className="pl-0 text-sm font-medium tabular-nums">
+									{formatKm(o.km)}
+								</TableCell>
+								<TableCell className="pr-0 text-right text-xs text-ink-3 tabular-nums">
+									{date(o.read_at)}
+								</TableCell>
+							</TableRow>
+						),
+					)}
+				</TableBody>
+			</Table>
 			{readings.length > READINGS_PAGE_SIZE && (
 				<nav
 					aria-label="Paginación de lecturas de kilometraje"
 					className="mt-3 flex items-center justify-between border-t pt-3"
 				>
 					<span className="text-xs text-ink-3 tabular-nums">
-						Página {page} de {totalPages}
+						{page} de {totalPages}
 					</span>
 					<div className="flex items-center gap-1.5">
 						<Button
@@ -757,7 +707,6 @@ function VehicleShareDialogs({
 						vehicleID={vehicleId}
 						open={shareOpen}
 						onOpenChange={onShareOpenChange}
-						hideTrigger
 					/>
 				</Suspense>
 			)}
@@ -767,7 +716,6 @@ function VehicleShareDialogs({
 						vehicleID={vehicleId}
 						open={reportOpen}
 						onOpenChange={onReportOpenChange}
-						hideTrigger
 					/>
 				</Suspense>
 			)}
@@ -808,6 +756,8 @@ function VehicleContentGrid({
 	userEmail,
 	emailsAllowed,
 	mobileTab,
+	historyFilters,
+	onHistoryFiltersChange,
 	readingsPage,
 	onReadingsPageChange,
 	onAddService,
@@ -821,6 +771,8 @@ function VehicleContentGrid({
 	userEmail: string;
 	emailsAllowed: boolean;
 	mobileTab: MobileTab;
+	historyFilters: OwnerHistoryFilters;
+	onHistoryFiltersChange: (filters: OwnerHistoryFilters) => void;
 	readingsPage: number;
 	onReadingsPageChange: (page: number) => void;
 	onAddService: (entry: ServiceDialogEntry) => void;
@@ -836,7 +788,7 @@ function VehicleContentGrid({
 		vehicle.plate,
 	]
 		.filter(Boolean)
-		.join(" · ");
+		.join(" ");
 
 	return (
 		<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[minmax(0,1fr)_310px] lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -844,14 +796,15 @@ function VehicleContentGrid({
 				<div
 					className={cn(
 						"space-y-4 sm:space-y-5",
-						mobileTab === "history" ? "block" : "hidden md:block",
+						mobileTab === "historial" ? "block" : "hidden md:block",
 					)}
 				>
 					<OwnerHistory
 						key={vehicleId}
 						vehicleID={vehicleId}
 						userID={userId}
-						bodyType={vehicle.body_type}
+						filters={historyFilters}
+						onFiltersChange={onHistoryFiltersChange}
 						onAddService={() => onAddService("history")}
 						onCorrect={onCorrect}
 						onViewPart={onViewPart}
@@ -862,7 +815,7 @@ function VehicleContentGrid({
 			<aside className="min-w-0 space-y-5 md:sticky md:top-20">
 				<div
 					className={cn(
-						mobileTab === "maintenance" ? "block" : "hidden md:block",
+						mobileTab === "mantenimiento" ? "block" : "hidden md:block",
 					)}
 				>
 					<OwnerMaintenanceCard
@@ -876,7 +829,7 @@ function VehicleContentGrid({
 				<div
 					className={cn(
 						"space-y-4 sm:space-y-5",
-						mobileTab === "details" ? "block" : "hidden md:block",
+						mobileTab === "detalles" ? "block" : "hidden md:block",
 					)}
 				>
 					<LinkedWorkshopsCard workshops={vehicle.workshops} />
@@ -884,7 +837,6 @@ function VehicleContentGrid({
 						readings={readings}
 						page={readingsPage}
 						onPageChange={onReadingsPageChange}
-						onOpenKm={onOpenKm}
 					/>
 					{vehicle.removal && (
 						<OwnerVehicleRemoval
@@ -930,7 +882,15 @@ function VehiclePage({
 }) {
 	const { me } = OwnerLayout.useRouteContext();
 	const { data: maintenance } = useQuery(ownerMaintenanceQuery(id));
-	const { escanear } = Route.useSearch();
+	const {
+		escanear,
+		pestana: mobileTab = "historial",
+		q,
+		desde,
+		hasta,
+		taller,
+		categoria,
+	} = Route.useSearch();
 	const navigate = Route.useNavigate();
 	const [serviceDialog, setServiceDialog] = useState(() => ({
 		open: consumePendingAddService(id),
@@ -944,7 +904,7 @@ function VehiclePage({
 	const [reportOpen, setReportOpen] = useState(false);
 	const [vehicleOpen, setVehicleOpen] = useState(false);
 	const vehicleDialog = useDialogSession(vehicleOpen);
-	const [mobileTab, setMobileTab] = useState<MobileTab>("history");
+
 	const [warning, setWarning] = useState("");
 	const [editing, setEditing] = useState<HistoryRecord | null>(null);
 	const correctionDialog = useDialogSession(editing);
@@ -1003,13 +963,39 @@ function VehiclePage({
 			scanFirst: nextOpen ? prev.scanFirst : false,
 		}));
 		if (!nextOpen && escanear) {
-			void navigate({ search: {}, replace: true });
+			void navigate({
+				search: (prev) => ({ ...prev, escanear: undefined }),
+				replace: true,
+			});
 		}
 		if (!nextOpen && installQueuedRef.current) {
 			installQueuedRef.current = false;
 			setInstallOpen(true);
 		}
 	};
+
+	const setMobileTab = (tab: MobileTab) =>
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				pestana: tab === "historial" ? undefined : tab,
+			}),
+			replace: true,
+			resetScroll: false,
+		});
+	const setHistoryFilters = (filters: OwnerHistoryFilters) =>
+		void navigate({
+			search: (prev) => ({
+				...prev,
+				q: filters.q,
+				desde: filters.from,
+				hasta: filters.to,
+				taller: filters.workshop,
+				categoria: filters.category,
+			}),
+			replace: true,
+			resetScroll: false,
+		});
 
 	const saveManualService = async (
 		body: Parameters<typeof ownerActions.manual>[1],
@@ -1044,7 +1030,6 @@ function VehiclePage({
 
 			<VehicleHeader
 				vehicle={v}
-				totalHistory={totalHistory}
 				onEditVehicle={() => setVehicleOpen(true)}
 				onOpenShare={() => setShareOpen(true)}
 				onOpenReport={() => setReportOpen(true)}
@@ -1072,7 +1057,6 @@ function VehiclePage({
 					open={vehicleOpen}
 					onOpenChange={setVehicleOpen}
 					title="Editar vehículo"
-					description="Corregí la marca, el modelo, el año, la placa o el tipo. El historial no cambia."
 					submitLabel="Guardar cambios"
 					pending={updateVehicle.isPending}
 					vehicle={{
@@ -1121,10 +1105,6 @@ function VehiclePage({
 				</Alert>
 			)}
 
-			{totalHistory === 0 && (
-				<FirstServiceBanner onAddService={() => openService("empty_state")} />
-			)}
-
 			<VehicleMobileTabs
 				activeTab={mobileTab}
 				onTabChange={setMobileTab}
@@ -1148,6 +1128,14 @@ function VehiclePage({
 				userEmail={me.user.email}
 				emailsAllowed={me.user.maintenance_emails_enabled}
 				mobileTab={mobileTab}
+				historyFilters={{
+					q,
+					from: desde,
+					to: hasta,
+					workshop: taller,
+					category: categoria,
+				}}
+				onHistoryFiltersChange={setHistoryFilters}
 				readingsPage={readingsPage}
 				onReadingsPageChange={setReadingsPage}
 				onAddService={openService}

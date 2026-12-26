@@ -1,17 +1,8 @@
 export const quoteOutcomes = {
-	pendiente: {
-		className: "bg-secondary text-ink-2",
-		dot: "bg-ink-3",
-	},
-	acepto: { className: "bg-ok-soft text-ok", dot: "bg-ok" },
-	rechazo: {
-		className: "bg-warn-soft text-warn",
-		dot: "bg-warn",
-	},
-	no_respondio: {
-		className: "bg-secondary text-ink-2",
-		dot: "bg-ink-3",
-	},
+	pendiente: { selected: "bg-secondary text-foreground", dot: "bg-ink-3" },
+	acepto: { selected: "bg-ok-soft text-ok", dot: "bg-ok" },
+	rechazo: { selected: "bg-warn-soft text-warn", dot: "bg-warn" },
+	no_respondio: { selected: "bg-secondary text-foreground", dot: "bg-ink-3" },
 } as const;
 
 export type QuoteOutcome = keyof typeof quoteOutcomes;

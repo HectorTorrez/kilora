@@ -1,14 +1,7 @@
 import type { components } from "@kilora/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	AlertTriangle,
-	Camera,
-	Check,
-	Fuel,
-	Gauge,
-	ShieldCheck,
-} from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, Camera } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { OrderIntakeEditor } from "@/components/kilora/order-intake-editor";
 import { SectionCard } from "@/components/kilora/workshop-ui";
@@ -71,125 +64,71 @@ export function IntakeSummaryView({
 
 	return (
 		<div className="space-y-4">
-			<div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-seal/30 bg-seal-soft/45 px-3 py-2 text-xs">
-				<span className="flex items-center gap-1.5 font-semibold text-seal">
-					<ShieldCheck className="size-4 shrink-0" aria-hidden />
-					Acta inmutable registrada el {trackingDate(intake.recorded_at)}
-				</span>
-				{intake.recorded_by_name && (
-					<span className="text-ink-3">Por {intake.recorded_by_name}</span>
-				)}
-			</div>
-
-			<div className="grid gap-3 sm:grid-cols-2">
-				<div className="rounded-md border bg-background/60 p-3">
-					<p className="flex items-center gap-1.5 text-xs text-ink-3">
-						<Gauge className="size-3.5" aria-hidden />
-						Kilometraje al ingreso
-					</p>
-					<p className="mt-1 font-display text-lg font-bold tabular-nums">
-						{intake.odometer_km != null
-							? formatKm(intake.odometer_km)
-							: "No registrado"}
-					</p>
-				</div>
-				<div className="rounded-md border bg-background/60 p-3">
-					<p className="flex items-center gap-1.5 text-xs text-ink-3">
-						<Fuel className="size-3.5" aria-hidden />
-						Combustible
-					</p>
-					{fuel ? (
-						<div className="mt-1.5 space-y-1.5">
-							<p className="text-sm font-semibold">{fuel.label}</p>
-							<div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-								<div
-									className={cn(
-										"h-full rounded-full transition-all",
-										fuel.percent <= 10 ? "bg-destructive" : "bg-seal",
-									)}
-									style={{ width: `${fuel.percent}%` }}
-								/>
-							</div>
-						</div>
-					) : (
-						<p className="mt-1 text-sm text-ink-3">No registrado</p>
+			<dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
+				<IntakeFact label="Registrada">
+					{trackingDate(intake.recorded_at)}
+					{intake.recorded_by_name && (
+						<span className="block font-normal text-ink-3">
+							{intake.recorded_by_name}
+						</span>
 					)}
-				</div>
-			</div>
-
-			<div className="space-y-1.5">
-				<p className="text-xs font-medium text-ink-3">
-					Testigos encendidos en el tablero
-				</p>
-				{intake.warning_lights.length > 0 ? (
-					<div className="flex flex-wrap gap-1.5">
-						{intake.warning_lights.map((light) => {
-							const meta = warningLightMeta(light);
-							return (
-								<span
-									key={light}
-									className={cn(
-										"inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-										meta.severity === "critical"
-											? "border-destructive/40 bg-destructive/10 text-destructive"
-											: "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
-									)}
-								>
-									<AlertTriangle className="size-3" aria-hidden />
-									{meta.label}
-								</span>
-							);
-						})}
-					</div>
-				) : (
-					<p className="text-xs text-ink-3">
-						Sin testigos de alerta reportados al ingreso.
-					</p>
+				</IntakeFact>
+				<IntakeFact label="Kilometraje">
+					{intake.odometer_km != null
+						? formatKm(intake.odometer_km)
+						: "No registrado"}
+				</IntakeFact>
+				<IntakeFact label="Combustible">
+					{fuel?.label ?? "No registrado"}
+				</IntakeFact>
+				<IntakeFact label="Luces de alerta encendidas">
+					{intake.warning_lights.length > 0
+						? intake.warning_lights.map((light) => {
+								const meta = warningLightMeta(light);
+								return (
+									<span
+										key={light}
+										className={cn(
+											"flex items-center gap-1.5",
+											meta.severity === "critical"
+												? "text-destructive"
+												: "text-warn",
+										)}
+									>
+										<AlertTriangle
+											className="size-3.5 shrink-0"
+											aria-hidden="true"
+										/>
+										{meta.label}
+									</span>
+								);
+							})
+						: "Ninguna"}
+				</IntakeFact>
+				{intake.belongings.length > 0 && (
+					<IntakeFact label="Pertenencias recibidas">
+						{intake.belongings.map(belongingLabel).join(", ")}
+					</IntakeFact>
 				)}
-			</div>
-
-			{intake.belongings.length > 0 && (
-				<div className="space-y-1.5">
-					<p className="text-xs font-medium text-ink-3">
-						Pertenencias recibidas
-					</p>
-					<div className="flex flex-wrap gap-1.5">
-						{intake.belongings.map((item) => (
-							<span
-								key={item}
-								className="inline-flex items-center gap-1 rounded-full border bg-secondary/40 px-2.5 py-0.5 text-xs font-medium text-ink-2"
-							>
-								<Check className="size-3 text-seal" aria-hidden />
-								{belongingLabel(item)}
-							</span>
-						))}
-					</div>
-				</div>
-			)}
-
-			{intake.exterior_notes && (
-				<div className="space-y-1">
-					<p className="text-xs font-medium text-ink-3">
-						Detalles previos y observaciones
-					</p>
-					<p className="rounded-md border bg-background/60 p-3 text-sm whitespace-pre-line wrap-anywhere">
-						{intake.exterior_notes}
-					</p>
-				</div>
-			)}
+				{intake.exterior_notes && (
+					<IntakeFact label="Rayones, golpes o detalles previos">
+						<span className="whitespace-pre-line wrap-anywhere">
+							{intake.exterior_notes}
+						</span>
+					</IntakeFact>
+				)}
+			</dl>
 
 			{intake.photos.length > 0 && (
 				<div className="space-y-2">
-					<p className="text-xs font-medium text-ink-3">
-						Evidencia fotográfica ({intake.photos.length})
-					</p>
+					<p className="text-xs text-ink-3">Fotos</p>
 					<div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
 						{intake.photos.map((photo) => (
 							<button
 								key={photo.id}
 								type="button"
 								onClick={() => setPreviewPhoto(photo)}
-								className="group relative aspect-[4/3] overflow-hidden rounded-md border bg-secondary/30 text-left"
+								className="group relative aspect-[4/3] overflow-hidden rounded-md bg-secondary text-left"
 							>
 								<img
 									src={photoUrl(photo.id)}
@@ -230,6 +169,21 @@ export function IntakeSummaryView({
 	);
 }
 
+function IntakeFact({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
+	return (
+		<div className="min-w-0">
+			<dt className="text-xs text-ink-3">{label}</dt>
+			<dd className="mt-0.5 font-medium tabular-nums">{children}</dd>
+		</div>
+	);
+}
+
 export function OrderIntakeCard({
 	workshopID,
 	order,
@@ -261,7 +215,7 @@ export function OrderIntakeCard({
 		setSubmitError(null);
 		if (!hasIntakeDraftData(draft)) {
 			setSubmitError(
-				"Agregá al menos una foto, kilometraje, combustible o nota para registrar el acta.",
+				"Agrega al menos una foto, kilometraje, combustible o nota para registrar la recepción.",
 			);
 			return;
 		}
@@ -274,7 +228,7 @@ export function OrderIntakeCard({
 				queryKey: queryKeys.workshop.order(workshopID, order.id),
 			});
 			setEditing(false);
-			toast.success("Acta de recepción registrada");
+			toast.success("Recepción registrada");
 		} catch (err) {
 			setSubmitError(errorMessage(err));
 		}
@@ -282,7 +236,7 @@ export function OrderIntakeCard({
 
 	if (intakeQuery.isLoading) {
 		return (
-			<SectionCard title="Acta de recepción">
+			<SectionCard title="Recepción del vehículo">
 				<Skeleton className="h-24" />
 			</SectionCard>
 		);
@@ -292,25 +246,8 @@ export function OrderIntakeCard({
 
 	return (
 		<SectionCard
-			title="Acta de recepción"
-			description={
-				intake
-					? "Constancia fechada de cómo ingresó el vehículo. También se muestra en el enlace de seguimiento del cliente."
-					: "Documentá tablero, combustible, testigos y estado exterior al recibir el vehículo para evitar reclamos."
-			}
-			actions={
-				!intake && !locked && canWrite && !editing ? (
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						onClick={() => setEditing(true)}
-					>
-						<Camera className="size-4" aria-hidden />
-						Registrar recepción
-					</Button>
-				) : undefined
-			}
+			title="Recepción del vehículo"
+			help="El cliente también la ve en el enlace de seguimiento."
 		>
 			{intake ? (
 				<IntakeSummaryView
@@ -336,7 +273,7 @@ export function OrderIntakeCard({
 					)}
 					<div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
 						<p className="text-xs text-ink-3">
-							Una vez guardada, el acta queda fechada y no se puede editar.
+							Después de guardarla no se puede editar.
 						</p>
 						<div className="flex gap-2">
 							<Button
@@ -363,27 +300,27 @@ export function OrderIntakeCard({
 								disabled={saveIntake.isPending}
 								onClick={() => void handleSave()}
 							>
-								Guardar acta inmutable
+								Guardar recepción
 							</Button>
 						</div>
 					</div>
 				</div>
 			) : (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed bg-secondary/20 p-4">
-					<div className="space-y-1">
-						<p className="text-sm font-medium">
-							Sin acta de recepción registrada
-						</p>
-						<p className="text-xs text-ink-3">
-							{locked
-								? "La orden ya está cerrada y no registró acta al ingreso."
-								: "Escaneá el tablero con IA y adjuntá fotos del exterior en menos de un minuto."}
-						</p>
-					</div>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<p className="text-sm text-ink-3">
+						{locked
+							? "Esta orden se cerró sin registrar la recepción."
+							: "Anota cómo llegó el vehículo y toma fotos para evitar reclamos."}
+					</p>
 					{!locked && canWrite && (
-						<Button type="button" size="sm" onClick={() => setEditing(true)}>
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={() => setEditing(true)}
+						>
 							<Camera className="size-4" aria-hidden />
-							Recepción express
+							Registrar recepción
 						</Button>
 					)}
 				</div>

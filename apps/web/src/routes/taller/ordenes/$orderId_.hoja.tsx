@@ -16,7 +16,7 @@ import { unlessFailed, useWorkshopId } from "@/features/taller/session";
 import { workshopQuery } from "@/features/taller/team";
 import { historyQuery, vehicleQuery } from "@/features/taller/vehicles";
 import { categoryLabels } from "@/lib/domain";
-import { date, day, km, phone, statusLabel } from "@/lib/format";
+import { date, day, km, phone } from "@/lib/format";
 import { lastByCategory } from "@/lib/history";
 import { dueText, urgency } from "@/lib/recommendations";
 import { selectedWorkspace } from "@/lib/workspace-selection";
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/taller/ordenes/$orderId_/hoja")({
 			),
 		]);
 	},
-	head: () => ({ meta: [{ title: "Hoja del mecánico · Kilora" }] }),
+	head: () => ({ meta: [{ title: "Hoja del mecánico" }] }),
 	component: MechanicSheet,
 });
 
@@ -95,22 +95,27 @@ function SheetVehicleInfo({
 			<dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 print:grid-cols-3">
 				<Field label="Placa">
 					<span className="font-mono text-lg font-bold tracking-wider">
-						{vehicle.plate || "SIN PLACA"}
+						{vehicle.plate || "Sin placa"}
 					</span>
 				</Field>
 				<Field label="Vehículo">
 					{vehicle.make} {vehicle.model} {vehicle.year ?? ""}
 				</Field>
 				<Field label="Kilometraje">
-					<span className="font-mono">{km(order.odometer_km)}</span>
+					<span className="tabular-nums">{km(order.odometer_km)}</span>
 				</Field>
 				<Field label="VIN">
-					<span className="font-mono text-xs">{vehicle.vin || "—"}</span>
+					<span className="font-mono text-xs">
+						{vehicle.vin || "Sin registro"}
+					</span>
 				</Field>
-				<Field label="Cliente">{vehicle.customer?.full_name || "—"}</Field>
+				<Field label="Cliente">
+					{vehicle.customer?.full_name || "Sin registro"}
+				</Field>
 				<Field label="Teléfono">
-					<span className="font-mono">
-						{phone(vehicle.customer?.phone) || "—"}
+					<span className="tabular-nums">
+						{" "}
+						{phone(vehicle.customer?.phone) || "Sin registro"}
 					</span>
 				</Field>
 			</dl>
@@ -137,9 +142,7 @@ function SheetVehicleInfo({
 function SheetJobsSection({ jobs }: { jobs: S["JobDetail"][] }) {
 	return (
 		<section className="mt-6">
-			<h2 className="border-b pb-1 text-[11px] font-bold tracking-widest uppercase">
-				Trabajos a realizar
-			</h2>
+			<h2 className="border-b pb-1 text-sm font-bold">Trabajos a realizar</h2>
 			{jobs.length ? (
 				<ul className="mt-2 space-y-2">
 					{jobs.map((j) => (
@@ -150,13 +153,13 @@ function SheetJobsSection({ jobs }: { jobs: S["JobDetail"][] }) {
 									{j.description}
 									{j.category && (
 										<span className="ml-2 text-xs font-normal text-[#667180]">
-											[{categoryLabels[j.category]}]
+											{categoryLabels[j.category]}
 										</span>
 									)}
 								</p>
 								{j.parts.length > 0 && (
 									<p className="text-xs text-[#3f4a58]">
-										Piezas: {formatJobParts(j.parts)}
+										Repuestos: {formatJobParts(j.parts)}
 									</p>
 								)}
 							</div>
@@ -174,18 +177,18 @@ function SheetHistoryColumns({ records }: { records: S["HistoryRecord"][] }) {
 	return (
 		<div className="mt-6 grid gap-6 sm:grid-cols-2 print:grid-cols-2">
 			<section>
-				<h2 className="border-b pb-1 text-[11px] font-bold tracking-widest uppercase">
-					Último cambio por pieza
+				<h2 className="border-b pb-1 text-sm font-bold">
+					Último cambio por repuesto
 				</h2>
 				<table className="mt-2 w-full text-sm">
 					<tbody>
 						{lastByCategory(records).map(({ category, label, record }) => (
 							<tr key={category} className="border-b border-dashed">
 								<td className="py-1.5 font-medium">{label}</td>
-								<td className="py-1.5 text-right font-mono text-xs">
+								<td className="py-1.5 text-right text-xs tabular-nums">
 									{record
-										? `${day(record.performed_on)} · ${km(record.odometer_km)}`
-										: "—"}
+										? `${day(record.performed_on)}, ${km(record.odometer_km)}`
+										: "Sin registro"}
 								</td>
 							</tr>
 						))}
@@ -193,15 +196,13 @@ function SheetHistoryColumns({ records }: { records: S["HistoryRecord"][] }) {
 				</table>
 			</section>
 			<section>
-				<h2 className="border-b pb-1 text-[11px] font-bold tracking-widest uppercase">
-					Últimos servicios
-				</h2>
+				<h2 className="border-b pb-1 text-sm font-bold">Últimos servicios</h2>
 				{records.length ? (
 					<ul className="mt-2 space-y-1.5 text-sm">
 						{records.slice(0, 5).map((r) => (
 							<li key={r.id} className="flex justify-between gap-3">
 								<span className="min-w-0 truncate">{r.summary}</span>
-								<span className="shrink-0 font-mono text-xs text-[#3f4a58]">
+								<span className="shrink-0 text-xs text-[#3f4a58] tabular-nums">
 									{day(r.performed_on)}
 								</span>
 							</li>
@@ -227,7 +228,7 @@ function SheetPendingRecommendations({
 	if (!pendingRecs.length) return null;
 	return (
 		<section className="mt-6">
-			<h2 className="border-b pb-1 text-[11px] font-bold tracking-widest uppercase">
+			<h2 className="border-b pb-1 text-sm font-bold">
 				Recomendaciones pendientes
 			</h2>
 			<ul className="mt-2 space-y-1.5 text-sm">
@@ -235,11 +236,11 @@ function SheetPendingRecommendations({
 					<li key={r.id} className="flex justify-between gap-3">
 						<span className="min-w-0">
 							{urgency(r, currentKm) === "vencida" && (
-								<strong className="mr-1">[VENCIDA]</strong>
+								<strong className="mr-1">Vencida:</strong>
 							)}
 							{r.description}
 						</span>
-						<span className="shrink-0 font-mono text-xs text-[#3f4a58]">
+						<span className="shrink-0 text-xs text-[#3f4a58] tabular-nums">
 							{dueText(r)}
 						</span>
 					</li>
@@ -328,30 +329,21 @@ function MechanicSheet() {
 		>
 			<header className="flex items-start justify-between gap-6 border-b-2 border-[#111827] pb-4">
 				<div>
-					<p className="font-display text-sm font-bold tracking-[0.25em]">
-						KILORA
-					</p>
-					<h1 className="mt-1 font-display text-2xl font-bold">
-						Hoja del mecánico
-					</h1>
+					<h1 className="font-display text-2xl font-bold">Hoja del mecánico</h1>
 					<p className="mt-0.5 text-sm text-[#3f4a58]">
 						{workshop.data?.workshop.name}
 					</p>
 				</div>
 				<div className="text-right">
 					<p className="font-mono text-2xl font-bold">#{o.number}</p>
-					<p className="text-xs text-[#3f4a58]">
-						{date(o.received_at)} · {statusLabel(o.status)}
-					</p>
+					<p className="text-xs text-[#3f4a58]">{date(o.received_at)}</p>
 				</div>
 			</header>
 
 			<SheetVehicleInfo order={o} vehicle={v} qr={qr} />
 
-			<section className="mt-6 rounded-md border-2 border-[#111827] p-4">
-				<h2 className="text-[11px] font-bold tracking-widest uppercase">
-					Motivo de ingreso
-				</h2>
+			<section className="mt-6">
+				<h2 className="text-sm font-bold">Motivo de ingreso</h2>
 				<p className="mt-1 text-lg font-semibold">{o.reason}</p>
 				{o.public_notes && (
 					<p className="mt-1 text-sm text-[#3f4a58]">{o.public_notes}</p>
@@ -366,7 +358,7 @@ function MechanicSheet() {
 			/>
 
 			<section className="mt-6">
-				<h2 className="border-b pb-1 text-[11px] font-bold tracking-widest uppercase">
+				<h2 className="border-b pb-1 text-sm font-bold">
 					Observaciones del mecánico
 				</h2>
 				<div className="mt-1">
@@ -379,8 +371,7 @@ function MechanicSheet() {
 				</div>
 			</section>
 
-			<footer className="mt-8 flex justify-between gap-6 text-xs text-[#667180]">
-				<span>Sin costos ni notas privadas del taller.</span>
+			<footer className="mt-8 flex justify-end text-xs text-[#667180]">
 				<span>Firma: ______________________</span>
 			</footer>
 		</PrintDocument>
@@ -390,9 +381,7 @@ function MechanicSheet() {
 function Field({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<div>
-			<dt className="text-[10.5px] font-semibold tracking-wider text-[#667180] uppercase">
-				{label}
-			</dt>
+			<dt className="text-xs text-[#667180]">{label}</dt>
 			<dd className="mt-0.5">{children}</dd>
 		</div>
 	);

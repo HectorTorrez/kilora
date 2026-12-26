@@ -1,4 +1,4 @@
-import { Camera, Share, Smartphone, SquarePlus } from "lucide-react";
+import { Share, SquarePlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -49,49 +49,31 @@ export function InstallAppDialog({
 		>
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
-					<span
-						aria-hidden
-						className="mb-1 grid size-11 place-items-center rounded-xl bg-seal text-white dark:bg-primary dark:text-primary-foreground"
-					>
-						<Smartphone className="size-5" />
-					</span>
 					<DialogTitle className="font-display text-xl font-bold">
-						Tené Kilora a un toque
+						Instalar Kilora
 					</DialogTitle>
 					<DialogDescription>
-						Agregala a tu pantalla de inicio. La próxima vez que salgas del
-						taller, abrís Kilora y le sacás foto al recibo sin buscar el enlace.
+						Agrega Kilora a tu pantalla de inicio para abrirla sin buscar el
+						enlace.
 					</DialogDescription>
 				</DialogHeader>
 
 				{support === "ios" ? (
 					<ol className="space-y-3 text-sm text-foreground">
 						<li className="flex items-center gap-3">
-							<span className="grid size-8 shrink-0 place-items-center rounded-lg border bg-card">
-								<Share className="size-4 text-seal dark:text-primary" />
-							</span>
+							<Share className="size-4 shrink-0" />
 							<span>
-								Tocá <strong>Compartir</strong> en la barra del navegador.
+								Toca <strong>Compartir</strong> en la barra del navegador.
 							</span>
 						</li>
 						<li className="flex items-center gap-3">
-							<span className="grid size-8 shrink-0 place-items-center rounded-lg border bg-card">
-								<SquarePlus className="size-4 text-seal dark:text-primary" />
-							</span>
+							<SquarePlus className="size-4 shrink-0" />
 							<span>
-								Elegí <strong>Agregar a inicio</strong> y confirmá.
+								Elige <strong>Agregar a inicio</strong> y confirma.
 							</span>
 						</li>
 					</ol>
-				) : (
-					<p className="flex items-start gap-3 rounded-lg bg-seal-soft/60 p-3 text-sm text-ink-2 dark:bg-accent/50">
-						<Camera
-							className="mt-0.5 size-4 shrink-0 text-seal dark:text-primary"
-							aria-hidden
-						/>
-						Mantené presionado el ícono para ir directo a escanear un recibo.
-					</p>
-				)}
+				) : null}
 
 				<DialogFooter className="gap-2 sm:gap-2">
 					<Button

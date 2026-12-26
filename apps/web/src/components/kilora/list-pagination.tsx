@@ -8,32 +8,22 @@ function shouldHidePagination(
 	alwaysVisible: boolean,
 	page: number,
 	total: number | undefined,
+	pageSize: number,
 ) {
-	return !alwaysVisible && page === 1 && (total === undefined || total === 0);
+	return !alwaysVisible && page === 1 && (total ?? 0) <= pageSize;
 }
 
 function formatPaginationSummary(
-	pending: boolean,
 	total: number | undefined,
 	page: number,
 	pageSize: number,
 ) {
-	if (pending) return "Cargando resultados…";
 	if (total === undefined) return null;
 	const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
 	const last = Math.min(page * pageSize, total);
 	const range = first <= last ? `${number(first)}–${number(last)}` : "0";
-	const unit = total === 1 ? "resultado" : "resultados";
-	return `${range} de ${number(total)} ${unit}`;
-}
 
-function formatPageLabel(
-	page: number,
-	pages: number,
-	total: number | undefined,
-) {
-	const totalSuffix = total === undefined ? "" : ` de ${number(pages)}`;
-	return `Página ${number(page)}${totalSuffix}`;
+	return `${range} de ${number(total)}`;
 }
 
 export function ListPagination({
@@ -54,8 +44,8 @@ export function ListPagination({
 	className?: string;
 }) {
 	const pages = Math.max(1, Math.ceil((total ?? 0) / pageSize));
-	if (shouldHidePagination(alwaysVisible, page, total)) return null;
-	const summary = formatPaginationSummary(pending, total, page, pageSize);
+	if (shouldHidePagination(alwaysVisible, page, total, pageSize)) return null;
+	const summary = formatPaginationSummary(total, page, pageSize);
 
 	return (
 		<nav
@@ -78,9 +68,7 @@ export function ListPagination({
 				>
 					<ChevronLeft className="size-4" /> Anterior
 				</Button>
-				<span className="text-xs text-ink-3 tabular-nums">
-					{formatPageLabel(page, pages, total)}
-				</span>
+
 				<Button
 					variant="outline"
 					size="sm"

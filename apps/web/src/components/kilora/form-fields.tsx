@@ -330,7 +330,7 @@ export function SelectField({
 	name,
 	label,
 	options,
-	placeholder = "Elegí una opción",
+	placeholder = "Elige una opción",
 	description,
 	optional,
 	required,
@@ -543,11 +543,11 @@ export function NitField({
 					status = (
 						<span className="flex items-center gap-1.5 text-warn">
 							<AlertTriangle className="size-3.5 shrink-0" />
-							El último dígito no coincide. Revisá que el DUI esté bien escrito.
+							El último dígito no coincide. Revisa que el DUI esté bien escrito.
 						</span>
 					);
 				else if (digits.length === 0)
-					status = `Escribí los ${spec.length} dígitos; los guiones se ponen solos.`;
+					status = `Escribe los ${spec.length} dígitos; los guiones se ponen solos.`;
 				else {
 					const left = spec.length - digits.length;
 					status = `Falta${left === 1 ? "" : "n"} ${left} dígito${left === 1 ? "" : "s"}`;

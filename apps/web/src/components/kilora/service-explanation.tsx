@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { MessageSquareText } from "lucide-react";
 import {
 	type ServiceQuestion,
 	useAssistantRequest,
@@ -22,7 +22,7 @@ export function ServiceExplanation({
 			)}
 			onClick={() => assistant?.askAboutService({ ...service })}
 		>
-			<Sparkles className="size-4" aria-hidden />
+			<MessageSquareText className="size-4" aria-hidden />
 			¿Qué me hicieron?
 		</Button>
 	);

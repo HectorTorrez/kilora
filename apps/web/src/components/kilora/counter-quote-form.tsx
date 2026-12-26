@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { Printer, UserRound } from "lucide-react";
+import { Printer } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,7 @@ import {
 	VehicleModelField,
 	VehicleYearField,
 } from "./vehicle-fields";
-import { DetailList, Plate, SectionCard, StepTitle } from "./workshop-ui";
+import { DetailList, Plate, SectionCard } from "./workshop-ui";
 
 type Schemas = components["schemas"];
 
@@ -95,19 +95,12 @@ function CustomerSection({
 	};
 
 	return (
-		<SectionCard
-			title={
-				<StepTitle n={1} done={!!customer.trim()}>
-					Cliente
-				</StepTitle>
-			}
-		>
+		<SectionCard title="Cliente">
 			{linkedCustomer ? (
-				<div className="flex items-center gap-3 rounded-md border border-seal/30 bg-seal-soft/50 p-3 text-sm">
-					<UserRound className="size-4 shrink-0 text-seal" />
+				<div className="flex items-center gap-3 text-sm">
 					<p className="min-w-0 flex-1">
 						<span className="block truncate font-semibold">{customer}</span>
-						<span className="block truncate font-mono text-xs text-ink-3">
+						<span className="block truncate text-xs text-ink-3 tabular-nums">
 							{phone(customerPhone) || "Sin teléfono"}
 						</span>
 					</p>
@@ -132,21 +125,18 @@ function CustomerSection({
 							onChange={(event) => setCustomerSearch(event.target.value)}
 						/>
 						{customerQ && customers.data?.items.length ? (
-							<ul
-								aria-label="Clientes del taller"
-								className="divide-y overflow-hidden rounded-lg border"
-							>
+							<ul aria-label="Clientes del taller" className="divide-y">
 								{customers.data.items.map((c) => (
 									<li key={c.id}>
 										<button
 											type="button"
-											className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-seal-soft"
+											className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-secondary"
 											onClick={() => handleLink(c)}
 										>
 											<span className="min-w-0 flex-1 truncate font-medium">
 												{c.full_name}
 											</span>
-											<span className="font-mono text-xs text-ink-3">
+											<span className="text-xs text-ink-3 tabular-nums">
 												{phone(c.phone)}
 											</span>
 										</button>
@@ -191,7 +181,7 @@ function VehicleSearchResults({
 	if (matches.length === 0) {
 		return (
 			<p className="text-sm text-ink-3">
-				Ningún vehículo coincide. Podés completar los datos a mano.
+				Ningún vehículo coincide. Puedes completar los datos a mano.
 			</p>
 		);
 	}
@@ -201,7 +191,7 @@ function VehicleSearchResults({
 				<li key={vehicle.id}>
 					<button
 						type="button"
-						className="pressable flex w-full items-center gap-3 rounded-md border bg-background/50 p-2.5 text-left hover:border-seal/40 hover:bg-seal-soft/40"
+						className="pressable flex w-full items-center gap-3 rounded-md bg-secondary/50 p-2.5 text-left hover:bg-secondary"
 						onClick={() => onPick(vehicle)}
 					>
 						<Plate value={vehicle.plate} />
@@ -224,13 +214,11 @@ function VehicleSearchResults({
 function VehicleSection({
 	workshopID,
 	linked,
-	model,
 	onPickVehicle,
 	onUnlinkVehicle,
 }: {
 	workshopID: string;
 	linked: string;
-	model: string;
 	onPickVehicle: (vehicle: VehicleSearchItem) => void;
 	onUnlinkVehicle: () => void;
 }) {
@@ -252,14 +240,7 @@ function VehicleSection({
 	};
 
 	return (
-		<SectionCard
-			title={
-				<StepTitle n={2} done={!!model.trim()}>
-					Vehículo
-				</StepTitle>
-			}
-			description="Si ya está registrado en el taller, buscalo y se completan los datos."
-		>
+		<SectionCard title="Vehículo">
 			<div className="grid gap-5">
 				<div className="grid gap-2">
 					<Label htmlFor={searchId}>
@@ -281,8 +262,10 @@ function VehicleSection({
 						}}
 					/>
 					{linked ? (
-						<div className="flex items-center justify-between gap-3 rounded-md border border-seal/30 bg-seal-soft/50 p-3 text-sm">
-							<p className="font-medium">Vinculado a un vehículo del taller</p>
+						<div className="flex items-center justify-between gap-3 text-sm">
+							<p className="text-ink-2">
+								Usa un vehículo registrado en el taller
+							</p>
 							<Button
 								type="button"
 								variant="ghost"
@@ -332,7 +315,7 @@ function ConditionsSection({
 	branches: { branch_id: string; branch_name: string }[];
 }) {
 	return (
-		<SectionCard title={<StepTitle n={4}>Condiciones</StepTitle>}>
+		<SectionCard title="Condiciones">
 			<div className="grid gap-5 sm:grid-cols-2">
 				<NumberField
 					name="valid_days"
@@ -341,7 +324,6 @@ function ConditionsSection({
 					min={1}
 					max={365}
 					step="1"
-					description="Después de este plazo el precio puede cambiar."
 					required
 				/>
 				{branches.length !== 1 ? (
@@ -361,7 +343,6 @@ function ConditionsSection({
 					optional
 					className="sm:col-span-2"
 					placeholder="Ej. Precio de repuestos sujeto a disponibilidad"
-					description="Aparecen en la cotización impresa y en el link que recibe el cliente."
 				/>
 			</div>
 		</SectionCard>
@@ -440,9 +421,6 @@ function QuoteSummarySidebar({
 						</Button>
 					) : null}
 				</div>
-				<p className="mt-3 text-center text-[11.5px] text-ink-3">
-					<span className="text-destructive">*</span> Campo obligatorio
-				</p>
 			</SectionCard>
 		</aside>
 	);
@@ -463,7 +441,7 @@ function MobileQuoteTotalBar({
 		<div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 border-t bg-card/95 px-4 py-2.5 backdrop-blur lg:hidden print:hidden">
 			<div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
 				<div className="min-w-0 leading-tight">
-					<p className="text-[11px] text-ink-3">Total cotización</p>
+					<p className="text-[11px] text-ink-3">Total</p>
 					<p className="font-display text-lg font-bold tabular-nums">
 						{money(formatCents(total))}
 					</p>
@@ -586,17 +564,10 @@ export function CounterQuoteForm({
 					<VehicleSection
 						workshopID={workshopID}
 						linked={linked}
-						model={model}
 						onPickVehicle={pickVehicle}
 						onUnlinkVehicle={() => form.setValue("vehicle_id", "")}
 					/>
-					<SectionCard
-						title={
-							<StepTitle n={3} done={total > 0}>
-								Repuestos y mano de obra
-							</StepTitle>
-						}
-					>
+					<SectionCard title="Repuestos y mano de obra">
 						<QuoteItemsFields workshopID={workshopID} vehicle={vehicle} />
 					</SectionCard>
 					<ConditionsSection branches={branches} />

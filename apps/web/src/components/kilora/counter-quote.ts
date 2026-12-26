@@ -20,9 +20,9 @@ type Schemas = components["schemas"];
 
 export const counterQuoteSchema = z.object({
 	customer_id: z.string(),
-	customer_name: requiredText("Ingresá el nombre del cliente").max(
+	customer_name: requiredText("Ingresa el nombre del cliente").max(
 		100,
-		"Usá como máximo 100 caracteres",
+		"Usa como máximo 100 caracteres",
 	),
 	customer_phone: optionalPhone,
 	vehicle_id: z.string(),
@@ -30,7 +30,7 @@ export const counterQuoteSchema = z.object({
 	vehicle_model: vehicleText,
 	vehicle_year: optionalYearField(),
 	vehicle_plate: plateField,
-	branch_id: z.string().min(1, "Elegí una sucursal"),
+	branch_id: z.string().min(1, "Elige una sucursal"),
 	notes: optionalText,
 	valid_days: z
 		.string()
@@ -38,7 +38,7 @@ export const counterQuoteSchema = z.object({
 		.refine(
 			(value) =>
 				/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 365,
-			"Ingresá entre 1 y 365 días",
+			"Ingresa entre 1 y 365 días",
 		),
 	items: quoteItemsSchema,
 });

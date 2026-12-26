@@ -430,7 +430,7 @@ export const VEHICLE_CATALOG: VehicleMakeEntry[] = [
 			m("Mazda 5", "van"),
 			m("Mazda 6", "sedan"),
 			m("MX-5", "sedan"),
-			m("Protegé", "sedan"),
+			m("Protege", "sedan"),
 		],
 	},
 	{

@@ -6,5 +6,5 @@ export const optionalPhone = z
 	.trim()
 	.refine(
 		(value) => !value || isValidPhoneNumber(value),
-		"Ingresá un teléfono válido para el país elegido",
+		"Ingresa un teléfono válido para el país elegido",
 	);

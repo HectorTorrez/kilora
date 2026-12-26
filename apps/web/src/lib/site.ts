@@ -24,7 +24,6 @@ export function contactHref(subject: string, message: string) {
 
 export type Faq = { q: string; a: string };
 
-// Las preguntas visibles y sus datos estructurados comparten la misma fuente.
 export const OWNER_FAQS: Faq[] = [
 	{
 		q: "¿Mi taller necesita usar Kilora?",
@@ -44,7 +43,15 @@ export const OWNER_FAQS: Faq[] = [
 	},
 	{
 		q: "¿Qué ve otro taller sobre mi carro?",
-		a: "Solo los trabajos, las piezas, las fechas y el kilometraje. No ve quién hizo el servicio, cuánto pagaste, las marcas de los repuestos, las notas ni las fotos.",
+		a: "Solo los trabajos, los repuestos, las fechas y el kilometraje. No ve quién hizo el servicio, cuánto pagaste, las marcas de los repuestos, las notas ni las fotos.",
+	},
+	{
+		q: "¿Qué significa que un taller esté verificado?",
+		a: "El sello verifica al taller, no cada reparación.",
+	},
+	{
+		q: "¿El historial incluye todo lo que le han hecho al carro?",
+		a: "Incluye lo que tú o tus talleres registran en Kilora. No conoce los servicios anteriores que nadie haya agregado.",
 	},
 ];
 
@@ -55,11 +62,11 @@ export const WORKSHOP_FAQS: Faq[] = [
 	},
 	{
 		q: "¿Otro taller puede ver mis precios o notas privadas?",
-		a: "No. Otro taller vinculado solo ve trabajos, piezas, fechas y kilometraje. Tus precios, costos internos, notas del mecánico, marcas y nombre del taller quedan ocultos.",
+		a: "No. Otro taller vinculado solo ve trabajos, repuestos, fechas y kilometraje. Tus precios, costos internos, notas del mecánico, marcas y nombre del taller quedan ocultos.",
 	},
 	{
 		q: "¿Puedo manejar varias sucursales y roles del equipo?",
-		a: "Sí. Puedes crear sucursales y asignar roles de administración, recepción o mecánico. Cada cambio sensible queda registrado en la bitácora con autor y hora.",
+		a: "Sí. Puedes crear sucursales y asignar roles de administración, recepción o mecánico. Cada cambio sensible queda registrado en Actividad con autor y hora.",
 	},
 	{
 		q: "¿Kilora reemplaza mi facturación o inventario?",
@@ -69,6 +76,10 @@ export const WORKSHOP_FAQS: Faq[] = [
 		q: "¿Necesito instalar un programa o firmar permanencia?",
 		a: "No. Funciona en el navegador de tu computadora o teléfono, en español y USD, sin contratos forzosos. Tus datos siguen siendo de tu taller.",
 	},
+	{
+		q: "¿Qué significa que un taller esté verificado?",
+		a: "El sello verifica al taller, no cada reparación.",
+	},
 ];
 
 export type LandingAudience = "owner" | "workshop";
@@ -76,19 +87,19 @@ export type LandingAudience = "owner" | "workshop";
 export const LANDING_PAGES = {
 	owner: {
 		path: "/",
-		title: "Kilora | Historial de mantenimiento de tu carro en El Salvador",
+		title: "Kilora: historial de mantenimiento de tu carro en El Salvador",
 		description:
 			"Guarda servicios, repuestos, gastos y comprobantes de tu carro gratis. Escanea una foto o PDF, recibe recordatorios y comparte tu historial al venderlo. El Salvador.",
 		audience: "Propietarios de vehículos en El Salvador",
 		category: "LifestyleApplication",
 		topic: "Historial de mantenimiento del carro",
 		imageAlt:
-			"Kilora · Historial de mantenimiento, comprobantes y reporte para venta de tu carro en El Salvador",
+			"Kilora: historial de mantenimiento, comprobantes y reporte para venta de tu carro en El Salvador",
 		features: [
 			"Historial de servicios de cualquier taller",
 			"Comprobantes privados en imagen o PDF con escaneo IA",
 			"Plan de próximos mantenimientos y recordatorios por correo",
-			"Mapa visual de piezas y último cambio por categoría",
+			"Mapa visual de repuestos y último cambio por categoría",
 			"Enlace de 7 días para compartir con tu mecánico sin precios",
 			"Reporte para venta de 30 días sin montos ni notas",
 		],
@@ -97,21 +108,21 @@ export const LANDING_PAGES = {
 	workshop: {
 		path: "/talleres",
 		title:
-			"Kilora | Servicio de gestión para talleres automotrices en El Salvador",
+			"Kilora: servicio de gestión para talleres automotrices en El Salvador",
 		description:
-			"Organiza clientes, órdenes, plantillas de cotización y seguimiento en vivo por WhatsApp. Servicio web multi-sucursal para talleres en El Salvador.",
+			"Organiza clientes, órdenes, plantillas de cotización y seguimiento en vivo por WhatsApp. Servicio web para talleres con una o varias sucursales en El Salvador.",
 		audience: "Talleres automotrices independientes en El Salvador",
 		category: "BusinessApplication",
 		topic: "Gestión de talleres automotrices",
 		imageAlt:
-			"Kilora para talleres · Órdenes, cotizaciones, plantillas y seguimiento por WhatsApp en El Salvador",
+			"Kilora para talleres: órdenes, cotizaciones, plantillas y seguimiento por WhatsApp en El Salvador",
 		features: [
 			"Clientes y vehículos por taller y sucursal",
 			"Órdenes desde recepción hasta entrega con hoja del mecánico",
 			"Cotizaciones con plantillas reutilizables e IA compartibles por WhatsApp",
-			"Seguimiento en vivo de la orden sin llamadas repetidas",
-			"Recomendaciones de mantenimiento y comparación cotizado vs. cobrado",
-			"Roles, sucursales, bitácora de auditoría y privacidad de costos internos",
+			"Seguimiento de la orden para el cliente",
+			"Recomendaciones de mantenimiento y comparación entre cotizado y cobrado",
+			"Roles, sucursales, registro de actividad y privacidad de costos internos",
 		],
 		faqs: WORKSHOP_FAQS,
 	},

@@ -8,6 +8,10 @@ import {
 } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+	KiloraLink,
+	VerifiedWorkshop,
+} from "@/components/kilora/public-token-page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -35,15 +39,15 @@ export const Route = createFileRoute("/invitacion/$token")({
 	},
 	head: () => ({
 		meta: [
-			{ title: "Invitación al historial · Kilora" },
+			{ title: "Invitación al historial" },
 			{
 				name: "description",
 				content:
-					"Aceptá la invitación de tu taller para recibir y conservar el historial de mantenimiento de tu vehículo en Kilora.",
+					"Acepta la invitación de tu taller para recibir y conservar el historial de mantenimiento de tu vehículo en Kilora.",
 			},
 			{ property: "og:type", content: "website" },
 			{ property: "og:site_name", content: SITE_NAME },
-			{ property: "og:title", content: "Invitación al historial · Kilora" },
+			{ property: "og:title", content: "Invitación al historial" },
 			{
 				property: "og:description",
 				content:
@@ -68,7 +72,7 @@ function InvitationUnavailableAlert({ className }: { className?: string }) {
 		<Alert className={className}>
 			<AlertTitle>Invitación no disponible</AlertTitle>
 			<AlertDescription>
-				Puede haber vencido o ya no estar disponible. Pedí un nuevo enlace al
+				Puede haber vencido o ya no estar disponible. Pide un nuevo enlace al
 				taller.
 			</AlertDescription>
 		</Alert>
@@ -78,14 +82,10 @@ function InvitationUnavailableAlert({ className }: { className?: string }) {
 function InvitationNotFound() {
 	return (
 		<main className="mx-auto max-w-xl space-y-4 px-5 py-16">
-			<p className="text-xs font-bold tracking-widest text-seal">
-				<Link to="/" className="underline-offset-4 hover:underline">
-					KILORA
-				</Link>
-			</p>
+			<KiloraLink />
 			<InvitationUnavailableAlert />
 			<Button variant="outline" asChild>
-				<Link to="/">Ir al inicio de Kilora</Link>
+				<Link to="/">Ir al inicio</Link>
 			</Button>
 		</main>
 	);
@@ -95,10 +95,10 @@ type InvitationData = components["schemas"]["PublicInvitation"];
 function invitationMeta(inv: InvitationData) {
 	return [
 		inv.email_hint ? `Para ${inv.email_hint}` : null,
-		inv.expires_at ? `Vence ${date(inv.expires_at)}` : null,
+		inv.expires_at ? `vence el ${date(inv.expires_at)}` : null,
 	]
 		.filter(Boolean)
-		.join(" · ");
+		.join(", ");
 }
 
 function InvitationVehicleCard({ inv }: { inv: InvitationData }) {
@@ -174,7 +174,7 @@ function InvitationAcceptForm({
 				/>
 				<span className="min-w-0 wrap-anywhere">
 					Autorizo que {workshopName} registre los servicios de este vehículo en
-					mi historial Kilora y acceda a la información compartida con talleres
+					mi historial y acceda a la información compartida con talleres
 					vinculados.
 					<RequiredMark />
 				</span>
@@ -208,13 +208,10 @@ function InvitationDetails({
 	const redirect = `/invitacion/${encodeURIComponent(token)}`;
 	return (
 		<section className="mt-12 space-y-5">
-			<p className="text-sm text-seal">INVITACIÓN AL HISTORIAL</p>
 			<h1 className="font-display text-3xl font-bold wrap-anywhere">
-				{inv.workshop_name} te invita a Kilora
+				{inv.workshop_name} te invita a ver el historial de tu vehículo
 			</h1>
-			{inv.workshop_verified_at && (
-				<p className="text-sm text-seal">✓ Taller verificado</p>
-			)}
+			{inv.workshop_verified_at && <VerifiedWorkshop />}
 			<InvitationVehicleCard inv={inv} />
 			{authenticated ? (
 				<InvitationAcceptForm workshopName={inv.workshop_name} token={token} />
@@ -231,9 +228,7 @@ function Page() {
 	const { data: me } = useQuery(meQuery());
 	return (
 		<main className="mx-auto min-h-dvh max-w-lg px-5 py-10">
-			<Link to="/" className="font-display text-xl font-bold tracking-widest">
-				KILORA
-			</Link>
+			<KiloraLink />
 			{isLoading ? (
 				<Skeleton className="mt-10 h-32" aria-label="Cargando invitación…" />
 			) : !inv ? (

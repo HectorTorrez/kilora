@@ -12,7 +12,7 @@ export function DateField({
 	required,
 	className,
 	autoFocus,
-	placeholder = "Elegí una fecha",
+	placeholder = "Elige una fecha",
 	disableFuture = true,
 }: SharedField & { disableFuture?: boolean }) {
 	const form = useFormContext();

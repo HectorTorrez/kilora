@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export type StatusFilterTabOption<T extends string> = {
 	value: T;
 	label: string;
-	dot: string;
+	dot?: string;
 };
 
 export function StatusFilterTabs<T extends string>({
@@ -22,15 +22,11 @@ export function StatusFilterTabs<T extends string>({
 	counts?: Record<string, number>;
 	onSelect: (values: T[]) => void;
 }) {
-	const totalCounts = counts
-		? options.reduce((sum, option) => sum + (counts[option.value] ?? 0), 0)
-		: undefined;
-
 	return (
 		<div
 			role="tablist"
 			aria-label={ariaLabel}
-			className="flex gap-1.5 overflow-x-auto border-b px-4 py-2.5"
+			className="no-scrollbar flex gap-1 overflow-x-auto border-b px-3 py-2"
 		>
 			<button
 				type="button"
@@ -38,18 +34,13 @@ export function StatusFilterTabs<T extends string>({
 				aria-selected={selected.length === 0}
 				onClick={() => onSelect([])}
 				className={cn(
-					"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+					"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors",
 					selected.length === 0
-						? "border-seal bg-seal-soft text-seal"
-						: "bg-card text-ink-2 hover:bg-secondary",
+						? "bg-secondary text-foreground"
+						: "text-ink-3 hover:text-foreground",
 				)}
 			>
 				{allLabel}
-				{totalCounts !== undefined && (
-					<span className="font-mono text-[11px] opacity-80 tabular-nums">
-						{number(totalCounts)}
-					</span>
-				)}
 			</button>
 			{options.map((option) => {
 				const active = selected.length === 1 && selected[0] === option.value;
@@ -61,17 +52,21 @@ export function StatusFilterTabs<T extends string>({
 						aria-selected={active}
 						onClick={() => onSelect(active ? [] : [option.value])}
 						className={cn(
-							"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+							"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors",
 							active
-								? "border-seal bg-seal-soft text-seal"
-								: "bg-card text-ink-2 hover:bg-secondary",
+								? "bg-secondary text-foreground"
+								: "text-ink-3 hover:text-foreground",
 						)}
 					>
-						<span className={cn("size-2 rounded-full", option.dot)} />
+						{option.dot && (
+							<span className={cn("size-2 rounded-full", option.dot)} />
+						)}
 						{option.label}
-						<span className="font-mono text-[11px] opacity-80 tabular-nums">
-							{number(counts?.[option.value] ?? 0)}
-						</span>
+						{counts && (
+							<span className="font-normal text-ink-3 tabular-nums">
+								{number(counts[option.value] ?? 0)}
+							</span>
+						)}
 					</button>
 				);
 			})}

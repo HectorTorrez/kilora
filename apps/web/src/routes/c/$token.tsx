@@ -1,7 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { PartDialog, PartThumb } from "@/components/kilora/car-anatomy";
-import { PublicTokenUnavailable } from "@/components/kilora/public-token-page";
+import {
+	KiloraLink,
+	PublicTokenUnavailable,
+	VerifiedWorkshop,
+} from "@/components/kilora/public-token-page";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { api, isNotFound, unwrap } from "@/lib/api";
@@ -37,10 +41,10 @@ export const Route = createFileRoute("/c/$token")({
 					.join(" ")
 			: "";
 		const title = loaderData
-			? `Cotización de ${loaderData.workshop_name} · Kilora`
-			: "Cotización · Kilora";
+			? `Cotización de ${loaderData.workshop_name}`
+			: "Cotización";
 		const description = loaderData
-			? `Cotización${vehicle ? ` para ${vehicle}` : ""}${loaderData.plate ? ` (${loaderData.plate})` : ""} · Total ${money(loaderData.total)} USD.`
+			? `Cotización${vehicle ? ` para ${vehicle}` : ""}${loaderData.plate ? ` (${loaderData.plate})` : ""}, total ${money(loaderData.total)} USD.`
 			: "Detalle de cotización compartida desde Kilora.";
 		return {
 			meta: [
@@ -58,7 +62,7 @@ export const Route = createFileRoute("/c/$token")({
 	notFoundComponent: () => (
 		<PublicTokenUnavailable
 			title="Cotización no disponible"
-			description="El enlace puede haber vencido o ya no estar disponible. Pedile un enlace nuevo al taller."
+			description="El enlace puede haber vencido o ya no estar disponible. Pídele un enlace nuevo al taller."
 		/>
 	),
 	component: PublicQuote,
@@ -67,7 +71,7 @@ function PublicQuote() {
 	const q = Route.useLoaderData();
 	const [part, setPart] = useState<PartKey | null>(null);
 	const plan = plans[q.body_type ?? "sedan"];
-	const withParts = q.items.some((item) => item.part);
+
 	const itemCounts = new Map<string, number>();
 	const keyedItems = q.items.map((item) => {
 		const base = `${item.kind}-${item.description}-${item.brand ?? ""}-${item.quantity}-${item.unit_price}-${item.part ?? ""}`;
@@ -78,20 +82,13 @@ function PublicQuote() {
 	return (
 		<main className="mx-auto max-w-xl space-y-6 px-5 py-8">
 			<header>
-				<p className="text-xs font-bold tracking-widest">
-					<Link to="/" className="text-seal hover:underline">
-						KILORA
-					</Link>{" "}
-					· COTIZACIÓN
-				</p>
+				<KiloraLink />
 				<h1 className="mt-3 text-2xl font-bold wrap-anywhere">
 					{q.workshop_name}
 				</h1>
-				{q.verified_at && (
-					<p className="text-sm text-seal">✓ Taller verificado</p>
-				)}
+				{q.verified_at && <VerifiedWorkshop />}
 			</header>
-			<Card className="gap-0 rounded-lg p-5 shadow-none">
+			<section>
 				<p className="text-sm text-ink-3 tabular-nums">
 					{q.order_number != null
 						? `Orden #${q.order_number}`
@@ -106,18 +103,12 @@ function PublicQuote() {
 				<p className="wrap-anywhere">
 					{[q.make, q.model, q.year].filter(Boolean).join(" ")}
 				</p>
-			</Card>
+			</section>
 			<Card className="gap-0 rounded-lg p-5 shadow-none">
-				<h2 className="font-semibold">Detalle de cotización</h2>
-				{withParts && (
-					<p className="mt-1 text-sm text-ink-3">
-						Tocá el dibujo para ver dónde está cada pieza en tu vehículo.
-					</p>
-				)}
-				<div className="mb-3" />
+				<h2 className="mb-3 font-semibold">Trabajos y repuestos</h2>
 				<ul className="divide-y md:hidden">
 					{keyedItems.map(({ item, key }) => {
-						const itemLabel = `${item.description}${item.brand ? ` · ${item.brand}` : ""}`;
+						const itemLabel = `${item.description}${item.brand ? ` ${item.brand}` : ""}`;
 						return (
 							<li
 								key={key}
@@ -138,17 +129,18 @@ function PublicQuote() {
 										<p className="font-medium wrap-anywhere">
 											{item.description}
 											{item.brand && (
-												<span className="ml-1 font-normal text-ink-3">
-													· {item.brand}
+												<span className="ml-2 font-normal text-ink-3">
+													{" "}
+													{item.brand}{" "}
 												</span>
 											)}
 										</p>
 										<p className="mt-0.5 text-xs text-ink-3 tabular-nums">
-											{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"} ·{" "}
-											{item.quantity} × {money(item.unit_price)}
+											{item.kind === "repuesto" ? "Repuesto" : "Mano de obra"},{" "}
+											{item.quantity} a {money(item.unit_price)}
 										</p>
 									</div>
-									<span className="shrink-0 font-mono font-semibold tabular-nums">
+									<span className="shrink-0 font-semibold tabular-nums">
 										{money(
 											formatCents(lineCents(item.quantity, item.unit_price)),
 										)}
@@ -156,7 +148,7 @@ function PublicQuote() {
 								</div>
 								{item.part && (
 									<p className="text-xs leading-snug text-ink-2">
-										<b>¿Dónde está?</b> {partWhere(item.part, plan)}
+										{partWhere(item.part, plan)}
 									</p>
 								)}
 							</li>
@@ -167,10 +159,10 @@ function PublicQuote() {
 					<Table>
 						<TableBody>
 							{keyedItems.map(({ item, key }) => {
-								const itemLabel = `${item.description}${item.brand ? ` · ${item.brand}` : ""}`;
+								const itemLabel = `${item.description}${item.brand ? ` ${item.brand}` : ""}`;
 								return (
 									<TableRow key={key} className="text-sm">
-										<TableCell className="whitespace-normal">
+										<TableCell className="sm:whitespace-normal">
 											<div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-3">
 												{item.part && (
 													<button
@@ -188,25 +180,26 @@ function PublicQuote() {
 												<div className="min-w-0 wrap-anywhere">
 													{item.description}
 													{item.brand && (
-														<span className="ml-1 text-ink-3">
-															· {item.brand}
+														<span className="ml-2 text-ink-3">
+															{" "}
+															{item.brand}{" "}
 														</span>
 													)}
 													<p className="text-ink-3 tabular-nums">
 														{item.kind === "repuesto"
 															? "Repuesto"
-															: "Mano de obra"}{" "}
-														· {item.quantity} × {money(item.unit_price)}
+															: "Mano de obra"}
+														, {item.quantity} a {money(item.unit_price)}
 													</p>
 													{item.part && (
 														<p className="mt-1 text-xs leading-snug text-ink-2">
-															<b>¿Dónde está?</b> {partWhere(item.part, plan)}
+															{partWhere(item.part, plan)}
 														</p>
 													)}
 												</div>
 											</div>
 										</TableCell>
-										<TableCell className="text-right font-mono whitespace-nowrap tabular-nums">
+										<TableCell className="text-right whitespace-nowrap tabular-nums">
 											{money(
 												formatCents(lineCents(item.quantity, item.unit_price)),
 											)}
@@ -219,9 +212,7 @@ function PublicQuote() {
 				</div>
 				<p className="mt-4 flex justify-between gap-3 border-t pt-4 text-lg font-bold">
 					<span>Total USD</span>
-					<span className="shrink-0 font-mono tabular-nums">
-						{money(q.total)}
-					</span>
+					<span className="shrink-0 tabular-nums">{money(q.total)}</span>
 				</p>
 			</Card>
 			{q.notes ? (
@@ -235,19 +226,17 @@ function PublicQuote() {
 			/>
 			<footer className="space-y-2 border-t pt-5 text-xs text-ink-3">
 				<p className="tabular-nums">
-					Enviada el {date(q.shared_at)} · válida hasta{" "}
+					Válida hasta{" "}
 					{q.valid_until ? day(q.valid_until) : date(q.share_expires_at)}
 				</p>
 				<p>
-					Cotización enviada con{" "}
-					<Link to="/" className="font-semibold text-seal hover:underline">
-						Kilora
+					¿Tienes un taller?{" "}
+					<Link
+						to="/talleres"
+						className="font-semibold text-seal hover:underline"
+					>
+						Haz tus cotizaciones con Kilora
 					</Link>
-					. ¿Administrás un taller?{" "}
-					<Link to="/" className="font-semibold text-seal hover:underline">
-						Conocé Kilora
-					</Link>
-					.
 				</p>
 			</footer>
 		</main>

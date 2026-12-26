@@ -1,9 +1,9 @@
-import { MessageCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { isValidPhoneNumber } from "react-phone-number-input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { PhoneNumberInput } from "./phone-field";
+import { WhatsappIcon } from "./whatsapp-icon";
 
 function whatsAppToNumber(whatsAppURL: string, phone: string) {
 	try {
@@ -40,25 +40,22 @@ export function WhatsAppShare({
 				value={phone}
 				onChange={setPhone}
 				aria-invalid={invalid}
-				aria-describedby={`${scope}-hint`}
+				aria-describedby={invalid ? `${scope}-hint` : undefined}
 			/>
-			<p
-				id={`${scope}-hint`}
-				className={invalid ? "text-xs text-destructive" : "text-xs text-ink-3"}
-			>
-				{invalid
-					? "Revisá el número: parece incompleto."
-					: "Escribilo para abrir el chat directo, o dejalo vacío para elegir el contacto en WhatsApp."}
-			</p>
+			{invalid && (
+				<p id={`${scope}-hint`} className="text-xs text-destructive">
+					Revisa el número: parece incompleto.
+				</p>
+			)}
 			<Button asChild={!invalid} disabled={invalid} className="w-full sm:w-fit">
 				{invalid ? (
 					<>
-						<MessageCircle className="size-4" />
+						<WhatsappIcon className="size-4" />
 						{label}
 					</>
 				) : (
 					<a href={href} target="_blank" rel="noopener noreferrer">
-						<MessageCircle className="size-4" />
+						<WhatsappIcon className="size-4" />
 						{label}
 					</a>
 				)}

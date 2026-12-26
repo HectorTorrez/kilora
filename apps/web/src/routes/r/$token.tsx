@@ -1,7 +1,10 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowRight, BadgeCheck, Printer, Sparkles } from "lucide-react";
+import { Printer } from "lucide-react";
 import { HistoryTimeline } from "@/components/kilora/history-timeline";
-import { PublicTokenUnavailable } from "@/components/kilora/public-token-page";
+import {
+	KiloraLink,
+	PublicTokenUnavailable,
+} from "@/components/kilora/public-token-page";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
@@ -31,19 +34,19 @@ export const Route = createFileRoute("/r/$token")({
 	},
 	head: () => ({
 		meta: [
-			{ title: "Historial del vehículo · Kilora" },
+			{ title: "Historial del vehículo" },
 			{
 				name: "description",
 				content:
-					"Reporte de mantenimiento del vehículo compartido por el propietario en Kilora. Fechas, talleres y kilometraje verificables.",
+					"Reporte de mantenimiento del vehículo compartido por el propietario en Kilora. Fechas, talleres y kilometraje verificados.",
 			},
 			{ property: "og:type", content: "website" },
 			{ property: "og:site_name", content: SITE_NAME },
-			{ property: "og:title", content: "Historial del vehículo · Kilora" },
+			{ property: "og:title", content: "Historial del vehículo" },
 			{
 				property: "og:description",
 				content:
-					"Reporte de mantenimiento compartido por el propietario. Fechas, talleres y kilometraje verificables sin montos ni notas privadas.",
+					"Reporte de mantenimiento compartido por el propietario. Fechas, talleres y kilometraje verificados, sin montos ni notas privadas.",
 			},
 			{ property: "og:image", content: OG_IMAGE },
 			{ name: "robots", content: "noindex" },
@@ -68,8 +71,8 @@ function PublicReport() {
 		[
 			"Periodo",
 			s.first_performed_on && s.last_performed_on
-				? `${day(s.first_performed_on)} – ${day(s.last_performed_on)}`
-				: "—",
+				? `${day(s.first_performed_on)} a ${day(s.last_performed_on)}`
+				: "Sin servicios",
 		],
 		["Último kilometraje", km(s.latest_odometer_km)],
 		[
@@ -84,12 +87,7 @@ function PublicReport() {
 		<main className="mx-auto max-w-2xl space-y-6 px-5 py-8 print:py-0">
 			<header className="flex flex-wrap items-start justify-between gap-4">
 				<div className="min-w-0">
-					<p className="text-xs font-bold tracking-widest text-seal">
-						<Link to="/" className="underline-offset-4 hover:underline">
-							KILORA
-						</Link>{" "}
-						· HISTORIAL DEL VEHÍCULO
-					</p>
+					<KiloraLink />
 					<h1 className="mt-3 text-2xl font-bold wrap-anywhere">
 						{[v.make, v.model, v.year].filter(Boolean).join(" ")}
 					</h1>
@@ -104,22 +102,19 @@ function PublicReport() {
 					onClick={() => window.print()}
 				>
 					<Printer className="size-4" />
-					Imprimir o PDF
+					Imprimir
 				</Button>
 			</header>
 			{r.summary ? (
-				<Card className="gap-0 rounded-lg p-5 shadow-none">
-					<p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-seal">
-						<Sparkles className="size-3.5" aria-hidden />
-						Resumen del historial (redactado con IA)
-					</p>
+				<section>
 					<p className="leading-relaxed wrap-anywhere">{r.summary}</p>
-				</Card>
+					<p className="mt-1.5 text-xs text-ink-3">Resumen escrito con IA</p>
+				</section>
 			) : null}
-			<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-line sm:grid-cols-4">
+			<dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
 				{facts.map(([label, value]) => (
-					<div key={label} className="min-w-0 bg-card px-3 py-3">
-						<dt className="text-[11.5px] text-ink-3">{label}</dt>
+					<div key={label} className="min-w-0">
+						<dt className="text-xs text-ink-3">{label}</dt>
 						<dd className="mt-0.5 text-sm font-semibold tabular-nums wrap-anywhere">
 							{value}
 						</dd>
@@ -136,9 +131,7 @@ function PublicReport() {
 					<ul className="mt-3 divide-y text-sm">
 						{odometerRows.map((o) => (
 							<li key={o.key} className="flex justify-between gap-3 py-1.5">
-								<span className="shrink-0 font-mono tabular-nums">
-									{km(o.km)}
-								</span>
+								<span className="shrink-0 tabular-nums">{km(o.km)}</span>
 								<span className="text-ink-3 tabular-nums">
 									{date(o.read_at)}
 								</span>
@@ -148,21 +141,15 @@ function PublicReport() {
 				</Card>
 			) : null}
 			<footer className="space-y-4">
-				<p className="flex items-start gap-1.5 text-xs text-ink-3 tabular-nums">
-					<BadgeCheck className="mt-px size-3.5 shrink-0" aria-hidden />
-					Compartido por el propietario desde Kilora el {date(r.created_at)}.
-					Muestra lo registrado por talleres y por el propietario; no incluye
-					montos ni notas privadas, y no certifica el estado actual del
-					vehículo. Válido hasta el {date(r.expires_at)}.
+				<p className="text-xs text-ink-3 tabular-nums">
+					Compartido por el propietario el {date(r.created_at)}. No certifica el
+					estado actual del vehículo. Válido hasta el {date(r.expires_at)}.
 				</p>
 				<aside className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
 					<div className="min-w-0 space-y-1">
-						<p className="text-sm font-semibold">
-							¿Compraste este vehículo? Continuá su historial gratis
-						</p>
+						<p className="text-sm font-semibold">¿Compraste este vehículo?</p>
 						<p className="text-xs text-ink-3">
-							Guardá próximos servicios, recibos y recordatorios de
-							mantenimiento sin costo.
+							Guarda sus próximos servicios y recibe avisos de mantenimiento.
 						</p>
 					</div>
 					<Link
@@ -171,7 +158,6 @@ function PublicReport() {
 						className={`${buttonVariants()} shrink-0`}
 					>
 						Crear cuenta gratis
-						<ArrowRight className="size-4" aria-hidden />
 					</Link>
 				</aside>
 			</footer>

@@ -10,7 +10,7 @@ import {
 } from "date-fns";
 import { es } from "date-fns/locale";
 import { CalendarDays, X } from "lucide-react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import type { DateRange as PickerRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -23,7 +23,6 @@ import { todayISO } from "@/lib/format";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
-/** Rango de fechas en formato AAAA-MM-DD; ambos extremos son inclusivos. */
 export type DateRange = { from?: string; to?: string };
 
 const ISO = "yyyy-MM-dd";
@@ -76,15 +75,15 @@ function presets(): { label: string; range: Required<DateRange> }[] {
 
 function describeRange({ from, to }: DateRange) {
 	if (from && to)
-		return from === to ? label(from) : `${label(from)} – ${label(to)}`;
+		return from === to ? label(from) : `${label(from)} a ${label(to)}`;
 	if (from) return `Desde ${label(from)}`;
 	if (to) return `Hasta ${label(to)}`;
 	return "";
 }
 
 function describeDraft(draft?: PickerRange) {
-	if (!draft?.from) return "Elegí la fecha inicial y la final";
-	if (!draft.to) return "Elegí la fecha final";
+	if (!draft?.from) return "Elige la fecha inicial y la final";
+	if (!draft.to) return "Elige la fecha final";
 	return describeRange({ from: toISO(draft.from), to: toISO(draft.to) });
 }
 
@@ -101,29 +100,16 @@ function DateRangeTrigger({
 	title,
 	value,
 	active,
-}: {
-	title: string;
-	value: DateRange;
-	active: boolean;
-}) {
+	...props
+}: { title: string; value: DateRange; active: boolean } & Omit<
+	ComponentProps<typeof Button>,
+	"value" | "title"
+>) {
 	return (
-		<Button
-			variant="outline"
-			className={cn(
-				"h-10 gap-2 font-normal",
-				!active && "border-dashed text-ink-2",
-			)}
-		>
+		<Button variant="outline" {...props} className="h-10 gap-2 font-normal">
 			<CalendarDays className="size-4" />
 			<span className="font-medium">{title}</span>
-			{active && (
-				<>
-					<span className="h-4 w-px bg-border" aria-hidden="true" />
-					<span className="rounded bg-seal-soft px-1.5 text-xs font-semibold text-seal">
-						{describeRange(value)}
-					</span>
-				</>
-			)}
+			{active && <span className="text-ink-2">{describeRange(value)}</span>}
 		</Button>
 	);
 }
@@ -150,7 +136,7 @@ function DateRangePresets({
 							onClick={() => onApply(preset.range)}
 							className={cn(
 								"rounded-md bg-secondary/70 px-2 py-1 text-left text-xs whitespace-nowrap transition-colors hover:bg-accent md:w-full md:rounded-sm md:bg-transparent md:px-2.5 md:py-1.5 md:text-sm",
-								on && "bg-seal-soft font-medium text-seal md:bg-seal-soft",
+								on && "bg-seal-soft text-seal md:bg-seal-soft",
 							)}
 						>
 							{preset.label}

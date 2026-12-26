@@ -12,9 +12,9 @@ import {
 	Car,
 	Check,
 	ChevronsUpDown,
+	MessageSquareText,
 	Search,
 	Smartphone,
-	Sparkles,
 	UserRound,
 } from "lucide-react";
 import { lazy, Suspense, useCallback, useState } from "react";
@@ -114,12 +114,9 @@ function VehicleSwitcher({
 	vehicles: OwnerVehicleItem[];
 	onSelect: (vehicleId: string) => void;
 }) {
-	const activeTitle = `${activeVehicle.make} ${activeVehicle.model}${activeVehicle.plate ? ` · ${activeVehicle.plate}` : ""}`;
+	const activeTitle = `${activeVehicle.make} ${activeVehicle.model}`;
 	return (
 		<div className="hidden items-center gap-1.5 lg:flex">
-			<span aria-hidden className="text-ink-3/70">
-				/
-			</span>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					<Button
@@ -258,7 +255,7 @@ function OwnerDesktopNav({
 	return (
 		<nav
 			aria-label="Navegación principal"
-			className="ml-3 hidden items-center gap-1 md:flex"
+			className="ml-3 hidden items-center gap-1 whitespace-nowrap md:flex"
 		>
 			<Link
 				to="/mis-vehiculos"
@@ -292,16 +289,13 @@ function OwnerDesktopNav({
 				Mi cuenta
 			</Link>
 			{hasWorkshops && (
-				<>
-					<span aria-hidden className="mx-1 h-4 w-px bg-border" />
-					<Link
-						to="/taller"
-						className="pressable inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-secondary hover:text-foreground"
-					>
-						<Building2 className="size-3.5" aria-hidden />
-						Panel del taller
-					</Link>
-				</>
+				<Link
+					to="/taller"
+					className="pressable inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-secondary hover:text-foreground"
+				>
+					<Building2 className="size-3.5" aria-hidden />
+					Panel del taller
+				</Link>
 			)}
 		</nav>
 	);
@@ -326,12 +320,9 @@ function OwnerMobileNav({
 						aria-current={onVehicles ? "page" : undefined}
 						className={cn(
 							"relative flex h-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-ink-3 transition-colors [&_svg]:transition-[scale] [&_svg]:duration-150 [&_svg]:ease-out active:[&_svg]:scale-90",
-							onVehicles && "font-semibold text-seal",
+							onVehicles && "text-seal",
 						)}
 					>
-						{onVehicles && (
-							<span className="absolute top-0 right-4 left-4 h-0.5 rounded-b bg-seal" />
-						)}
 						<Car className="size-5" aria-hidden="true" />
 						<span className="max-w-full truncate">Mis vehículos</span>
 					</Link>
@@ -342,12 +333,9 @@ function OwnerMobileNav({
 						aria-current={onAccount ? "page" : undefined}
 						className={cn(
 							"relative flex h-full touch-manipulation flex-col items-center justify-center gap-1 px-2 text-[11px] font-medium text-ink-3 transition-colors [&_svg]:transition-[scale] [&_svg]:duration-150 [&_svg]:ease-out active:[&_svg]:scale-90",
-							onAccount && "font-semibold text-seal",
+							onAccount && "text-seal",
 						)}
 					>
-						{onAccount && (
-							<span className="absolute top-0 right-4 left-4 h-0.5 rounded-b bg-seal" />
-						)}
 						<UserRound className="size-5" aria-hidden="true" />
 						<span className="max-w-full truncate">Mi cuenta</span>
 					</Link>
@@ -454,7 +442,7 @@ function Layout() {
 								aria-label="Abrir asistente"
 								className="hidden h-9 gap-1.5 bg-background/60 px-2.5 text-[13px] font-medium text-foreground hover:bg-secondary md:inline-flex"
 							>
-								<Sparkles className="size-3.5 text-seal" aria-hidden />
+								<MessageSquareText className="size-3.5" aria-hidden />
 								<span className="hidden lg:inline">Asistente</span>
 							</Button>
 
@@ -466,7 +454,7 @@ function Layout() {
 								aria-label="Abrir asistente"
 								className="size-9 bg-background/60 text-seal md:hidden"
 							>
-								<Sparkles className="size-4" aria-hidden />
+								<MessageSquareText className="size-4" aria-hidden />
 							</Button>
 
 							<OwnerUserMenu

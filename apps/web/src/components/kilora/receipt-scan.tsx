@@ -4,7 +4,6 @@ import {
 	CheckCircle2,
 	FileText,
 	LoaderCircle,
-	Sparkles,
 	Upload,
 	X,
 } from "lucide-react";
@@ -68,7 +67,7 @@ async function compressImageToDataUrl(
 
 async function readFile(file: File): Promise<ReceiptFile> {
 	if (file.size === 0) {
-		throw new Error("Elegí un archivo que no esté vacío.");
+		throw new Error("Elige un archivo que no esté vacío.");
 	}
 	const extensionTypes: Record<string, string> = {
 		jpg: "image/jpeg",
@@ -82,23 +81,23 @@ async function readFile(file: File): Promise<ReceiptFile> {
 		extensionTypes[file.name.split(".").pop()?.toLowerCase() ?? ""];
 	const isImage = type.startsWith("image/");
 	if (!isImage && !acceptedTypes.includes(type)) {
-		throw new Error("Usá una imagen JPG, PNG o WebP, o un documento PDF.");
+		throw new Error("Usa una imagen JPG, PNG o WebP, o un documento PDF.");
 	}
 	if (file.name.length > 180)
-		throw new Error("Acortá el nombre del archivo a 180 caracteres.");
+		throw new Error("Acorta el nombre del archivo a 180 caracteres.");
 
 	if (isImage) {
 		const data = await compressImageToDataUrl(file);
 		if (dataUrlByteLength(data) > maxBytes) {
 			throw new Error(
-				"La imagen supera 4 MB incluso después de comprimirla. Probá con otra foto.",
+				"La imagen supera 4 MB incluso después de comprimirla. Prueba con otra foto.",
 			);
 		}
 		return { filename: normalizedJpegFilename(file.name), data };
 	}
 
 	if (file.size > maxBytes) {
-		throw new Error("Elegí un PDF de hasta 4 MB que no esté vacío.");
+		throw new Error("Elige un PDF de hasta 4 MB que no esté vacío.");
 	}
 	const data = await new Promise<string>((resolve, reject) => {
 		const reader = new FileReader();
@@ -128,9 +127,7 @@ async function requestReceiptDraft(
 		}),
 	);
 	if (!draft.readable) {
-		throw new Error(
-			"No pude leer un comprobante de servicio. Podés completar los datos y guardar el archivo adjunto.",
-		);
+		throw new Error("No pudimos leer el recibo, pero quedó adjunto.");
 	}
 	return draft;
 }
@@ -153,7 +150,8 @@ function ReceiptDropPrompt({
 			<div className="grid grid-cols-2 gap-2 sm:hidden">
 				<Button
 					type="button"
-					className="h-11 touch-manipulation bg-seal text-white hover:bg-seal/90 dark:bg-primary dark:text-primary-foreground"
+					variant="outline"
+					className="h-11 touch-manipulation bg-card"
 					disabled={disabled}
 					autoFocus={focusCamera}
 					onClick={onOpenCamera}
@@ -178,34 +176,22 @@ function ReceiptDropPrompt({
 				disabled={disabled}
 				onClick={onOpenUpload}
 				className={cn(
-					"hidden w-full items-center justify-between gap-4 rounded-lg border border-dashed border-seal/35 bg-card/85 px-4 py-3 text-left transition-colors hover:border-seal hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 sm:flex dark:border-primary/35",
-					dragging && "border-seal bg-card",
+					"hidden w-full items-center justify-between gap-4 rounded-lg border border-dashed px-4 py-3 text-left transition-colors hover:border-seal focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 sm:flex ",
+					dragging && "border-seal bg-seal-soft",
 				)}
 			>
 				<div className="flex min-w-0 items-center gap-3">
-					<span className="grid size-9 shrink-0 place-items-center rounded-md bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground">
-						<Upload className="size-4" aria-hidden />
-					</span>
+					<Upload className="size-4 shrink-0 text-ink-3" aria-hidden />
 					<div className="min-w-0">
 						<p className="text-sm font-medium text-foreground">
 							{dragging
-								? "Soltá el comprobante acá"
-								: "Arrastrá tu recibo o hacé clic para subirlo"}
+								? "Suelta el comprobante aquí"
+								: "Arrastra tu recibo o haz clic para subirlo"}
 						</p>
-						<p className="text-xs text-ink-3">
-							JPG, PNG, WebP (se optimizan al subir) o PDF (máx. 4 MB) · También
-							podés pegar con ⌘V
-						</p>
+						<p className="text-xs text-ink-3">Imagen o PDF de hasta 4 MB</p>
 					</div>
 				</div>
-				<span className="shrink-0 rounded-md border bg-background px-3 py-1.5 text-xs font-medium text-foreground">
-					Elegir archivo
-				</span>
 			</button>
-
-			<p className="text-[11px] text-ink-3 sm:hidden">
-				Opcional · Fotos del celular (se optimizan solas) o PDF hasta 4 MB
-			</p>
 		</>
 	);
 }
@@ -222,7 +208,7 @@ function ReceiptFilePreview({
 	const isImage = file.data.startsWith("data:image/");
 
 	return (
-		<div className="flex min-w-0 items-center gap-3 rounded-lg border bg-card p-2.5">
+		<div className="flex min-w-0 items-center gap-3">
 			{isImage ? (
 				<img
 					src={file.data}
@@ -230,16 +216,11 @@ function ReceiptFilePreview({
 					className="size-10 shrink-0 rounded-md border object-cover"
 				/>
 			) : (
-				<span className="grid size-10 shrink-0 place-items-center rounded-md bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground">
-					<FileText className="size-5" aria-hidden />
-				</span>
+				<FileText className="size-4 shrink-0 text-ink-3" aria-hidden />
 			)}
 			<div className="min-w-0 flex-1">
 				<p className="truncate text-sm font-medium" title={file.filename}>
 					{file.filename}
-				</p>
-				<p className="text-xs text-ink-3">
-					Se adjuntará al guardar el servicio
 				</p>
 			</div>
 			<Button
@@ -268,7 +249,7 @@ function ReceiptScanFeedback({
 	return (
 		<>
 			{pending && (
-				<output className="flex items-center gap-2 rounded-md bg-card/80 px-3 py-2 text-xs font-medium text-seal">
+				<output className="flex items-center gap-2 text-xs text-ink-2">
 					<LoaderCircle
 						className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
 						aria-hidden
@@ -282,7 +263,7 @@ function ReceiptScanFeedback({
 					className={
 						failed
 							? "text-xs leading-snug text-destructive"
-							: "flex items-center gap-1.5 text-xs font-medium text-ok"
+							: "flex items-center gap-1.5 text-xs text-ink-2"
 					}
 				>
 					{!failed && (
@@ -351,13 +332,11 @@ export function ReceiptScan({
 				);
 				if (controller.signal.aborted) return;
 				onDraftRef.current(draft);
-				setMessage("Datos leídos. Revisalos antes de guardar.");
+				setMessage("Datos leídos. Revísalos antes de guardar.");
 			} catch (error) {
 				if (controller.signal.aborted) return;
 				setFailed(true);
-				setMessage(
-					`${errorMessage(error)} Podés ingresar el servicio manualmente.`,
-				);
+				setMessage(`${errorMessage(error)} Completa los datos a mano.`);
 			} finally {
 				request.current = null;
 				setPending(false);
@@ -391,10 +370,7 @@ export function ReceiptScan({
 
 	return (
 		<section
-			className={cn(
-				"space-y-3 rounded-xl border border-seal/20 bg-seal-soft/45 p-3.5 transition-colors dark:border-primary/25 dark:bg-accent/40 sm:p-4",
-				dragging && "border-seal bg-seal-soft/80 dark:border-primary",
-			)}
+			className={cn("space-y-3")}
 			aria-label="Comprobante del servicio"
 			aria-busy={pending}
 			onDragOver={(event) => {
@@ -415,29 +391,7 @@ export function ReceiptScan({
 				if (dropped) void read(dropped);
 			}}
 		>
-			<div className="flex items-start gap-2.5">
-				<span
-					aria-hidden
-					className="grid size-8 shrink-0 place-items-center rounded-lg bg-seal text-white dark:bg-primary dark:text-primary-foreground"
-				>
-					<Sparkles className="size-4" />
-				</span>
-				<div className="min-w-0 flex-1">
-					<p className="text-sm font-semibold text-foreground">
-						Autocompletar con recibo o factura
-					</p>
-					<p className="mt-0.5 text-xs leading-snug text-ink-2">
-						<span className="sm:hidden">
-							Sacale foto o subí el PDF y llenamos los datos por vos. También se
-							guarda adjunto.
-						</span>
-						<span className="hidden sm:inline">
-							Arrastrá un archivo, pegá una captura (⌘V / Ctrl+V) o subí el PDF
-							para llenar los datos automáticamente.
-						</span>
-					</p>
-				</div>
-			</div>
+			<p className="text-sm font-medium">Llenar con foto del recibo</p>
 
 			{file ? (
 				<ReceiptFilePreview

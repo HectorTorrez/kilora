@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
 	ArrowRight,
 	Check,
-	MessageCircle,
+	Link2,
 	MoreHorizontal,
 	Pencil,
 	Printer,
@@ -163,8 +163,7 @@ function QuoteHeaderActions({
 						disabled={sharePending}
 						onClick={onShare}
 					>
-						<MessageCircle className="size-4" />
-						Crear enlace
+						<Link2 className="size-4" /> Crear enlace
 					</Button>
 					<AIQuoteMessage
 						generate={async () =>
@@ -202,17 +201,19 @@ function QuoteItemsMobileList({ keyedRows }: { keyedRows: KeyedQuoteRow[] }) {
 						<p className="font-medium wrap-anywhere">
 							{item.description}
 							{item.brand && (
-								<span className="ml-1 font-normal text-ink-3">
-									· {item.brand}
+								<span className="ml-2 font-normal text-ink-3">
+									{item.brand}
 								</span>
 							)}
 						</p>
-						<p className="mt-0.5 text-xs text-ink-3 tabular-nums">
-							{itemKindLabel(item.kind)} · {number(item.quantity)} ×{" "}
-							{money(item.unit_price)}
+						<p className="mt-0.5 flex gap-3 text-xs text-ink-3 tabular-nums">
+							<span>{itemKindLabel(item.kind)}</span>
+							<span>
+								{number(item.quantity)} × {money(item.unit_price)}
+							</span>
 						</p>
 					</div>
-					<span className="shrink-0 font-mono font-semibold tabular-nums">
+					<span className="shrink-0 font-semibold tabular-nums">
 						{itemSubtotal(item)}
 					</span>
 				</li>
@@ -236,7 +237,7 @@ function QuoteItemsDesktopTable({
 		<div className="hidden md:block">
 			<Table>
 				<TableHeader>
-					<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+					<TableRow className="hover:bg-transparent">
 						<SortableHead
 							sortKey="description"
 							sort={sort}
@@ -285,22 +286,24 @@ function QuoteItemsDesktopTable({
 				<TableBody>
 					{keyedRows.map(({ item, key }) => (
 						<TableRow key={key} className="hover:bg-transparent">
-							<TableCell className="pl-3 text-[13px] font-medium whitespace-normal wrap-anywhere sm:pl-5">
+							<TableCell className="pl-3 text-[13px] font-medium wrap-anywhere sm:whitespace-normal sm:pl-5">
 								{item.description}
 								{item.brand && (
-									<span className="ml-1 text-ink-3">· {item.brand}</span>
+									<span className="ml-2 font-normal text-ink-3">
+										{item.brand}
+									</span>
 								)}
 							</TableCell>
 							<TableCell className="hidden text-[13px] text-ink-3 sm:table-cell">
 								{itemKindLabel(item.kind)}
 							</TableCell>
-							<TableCell className="text-right font-mono text-[13px] tabular-nums">
+							<TableCell className="text-right text-[13px] tabular-nums">
 								{number(item.quantity)}
 							</TableCell>
-							<TableCell className="text-right font-mono text-[13px] tabular-nums">
+							<TableCell className="text-right text-[13px] tabular-nums">
 								{money(item.unit_price)}
 							</TableCell>
-							<TableCell className="pr-3 text-right font-mono text-[13px] tabular-nums sm:pr-5">
+							<TableCell className="pr-3 text-right text-[13px] tabular-nums sm:pr-5">
 								{itemSubtotal(item)}
 							</TableCell>
 						</TableRow>
@@ -328,14 +331,12 @@ function QuoteSidebar({
 }) {
 	return (
 		<div className="min-w-0 space-y-6">
-			<SectionCard title="Cliente y vehículo">
+			<SectionCard title="Datos de la cotización">
 				<DetailList
 					items={[
-						{ label: "Cliente", value: quote.customer_name },
 						{
 							label: "Teléfono",
 							value: phone(quote.customer_phone),
-							mono: true,
 						},
 						{ label: "Vehículo", value: vehicleName(quote) },
 						{
@@ -345,14 +346,16 @@ function QuoteSidebar({
 							),
 						},
 						{ label: "Sucursal", value: quote.branch_name },
+						{ label: "Creada", value: date(quote.created_at) },
+						{
+							label: "Válida hasta",
+							value: quote.valid_until && day(quote.valid_until),
+						},
 					]}
 				/>
 			</SectionCard>
 			{canWrite && !converted ? (
-				<SectionCard
-					title="Respuesta del cliente"
-					description="El cliente no firma: dejá constancia de lo que respondió."
-				>
+				<SectionCard title="Respuesta del cliente">
 					<QuoteOutcomePicker
 						value={quote.outcome}
 						pending={outcomePending}
@@ -387,9 +390,7 @@ function ConvertQuoteDialog({
 				<>
 					Se abre una orden en {quote.branch_name} con el motivo «Cotización{" "}
 					{quoteCode(quote.number)}».
-					{quote.vehicle_id
-						? " Usa el vehículo vinculado."
-						: " Se registra un vehículo provisional con estos datos."}
+					{quote.vehicle_id ? "" : " También se registra el vehículo."}
 				</>
 			}
 			confirmLabel="Convertir en orden"
@@ -512,8 +513,7 @@ function QuoteDetailPage() {
 			<PageBody>
 				<PageHeader
 					back={back}
-					eyebrow={quoteCode(quote.number)}
-					title="Editar cotización"
+					title={`Editar cotización ${quoteCode(quote.number)}`}
 				/>
 				<CounterQuoteForm
 					workshopID={workshopID}
@@ -570,12 +570,15 @@ function QuoteDetailPage() {
 		<PageBody>
 			<PageHeader
 				back={back}
-				eyebrow={`${quoteCode(quote.number)} · ${date(quote.created_at)}`}
-				title={quote.customer_name || "Cotización"}
-				badges={<QuoteOutcomeBadge outcome={quote.outcome} />}
-				description={
-					quote.valid_until ? `Válida hasta el ${day(quote.valid_until)}` : null
+				title={
+					<>
+						{quote.customer_name || "Cotización"}{" "}
+						<span className="font-normal text-ink-3 tabular-nums">
+							{quoteCode(quote.number)}
+						</span>
+					</>
 				}
+				badges={<QuoteOutcomeBadge outcome={quote.outcome} />}
 				actions={
 					<QuoteHeaderActions
 						quote={quote}
@@ -617,7 +620,7 @@ function QuoteDetailPage() {
 						sort={items.sort}
 						onSort={items.toggle}
 					/>
-					<div className="flex items-baseline justify-between border-t bg-secondary/30 px-4 py-3 sm:px-5">
+					<div className="flex items-baseline justify-between border-t px-4 py-3 sm:px-5">
 						<span className="text-[13px] font-medium text-ink-2">Total</span>
 						<span className="font-display text-xl font-bold tabular-nums">
 							{money(quote.total)}

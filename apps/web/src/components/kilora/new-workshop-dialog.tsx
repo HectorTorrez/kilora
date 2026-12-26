@@ -26,9 +26,9 @@ import { queryKeys } from "@/lib/query-keys";
 const newWorkshopSchema = z.object({
 	name: workshopName,
 	nit: optionalNit,
-	branch_name: requiredText("Ingresá el nombre de la sucursal").max(
+	branch_name: requiredText("Ingresa el nombre de la sucursal").max(
 		100,
-		"Usá como máximo 100 caracteres",
+		"Usa como máximo 100 caracteres",
 	),
 });
 
@@ -46,7 +46,6 @@ export default function NewWorkshopDialog({
 			open={open}
 			onOpenChange={onOpenChange}
 			title="Registrar otro taller"
-			description="Quedás como administrador. Podés cambiar entre tus talleres desde este menú cuando quieras."
 		>
 			<NewWorkshopForm
 				onCancel={() => onOpenChange(false)}
@@ -101,7 +100,6 @@ function NewWorkshopForm({
 						name="branch_name"
 						label="Primera sucursal"
 						maxLength={100}
-						description="Después podés tener más."
 						required
 					/>
 					<NitField optional />

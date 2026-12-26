@@ -5,7 +5,6 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ownerActions } from "@/lib/owner";
 import { queryKeys } from "@/lib/query-keys";
 import { ConfirmDialog } from "./form-dialog";
@@ -16,7 +15,7 @@ const copy: Record<
 	Removal,
 	{
 		action: string;
-		summary: string;
+
 		title: string;
 		consequences: string[];
 		done: string;
@@ -24,8 +23,7 @@ const copy: Record<
 > = {
 	delete: {
 		action: "Eliminar vehículo",
-		summary:
-			"Borra el vehículo y todo lo que registraste: servicios, comprobantes, kilometraje y enlaces compartidos.",
+
 		title: "¿Eliminar este vehículo permanentemente?",
 		consequences: [
 			"Se borran los servicios, correcciones y comprobantes que guardaste.",
@@ -37,13 +35,12 @@ const copy: Record<
 	},
 	unlink: {
 		action: "Quitar de mi cuenta",
-		summary:
-			"Un taller tiene registros de este vehículo, así que se quita de tu cuenta en lugar de borrarse.",
+
 		title: "¿Quitar este vehículo de tu cuenta?",
 		consequences: [
-			"Dejás de ver el vehículo y su historial.",
+			"Dejas de ver el vehículo y su historial.",
 			"Se borran los comprobantes que subiste, los recordatorios y los enlaces compartidos.",
-			"Los registros del taller se conservan para el taller.",
+			"El taller conserva sus registros.",
 			"Para volver a verlo, el taller tendría que invitarte de nuevo.",
 		],
 		done: "Vehículo quitado de tu cuenta",
@@ -85,19 +82,15 @@ export function OwnerVehicleRemoval({
 
 	return (
 		<>
-			<Card className="gap-3 border-destructive/30 p-5 shadow-none">
-				<h2 className="text-sm font-bold text-destructive">Zona de peligro</h2>
-				<p className="text-xs leading-relaxed text-ink-3">{text.summary}</p>
-				<Button
-					type="button"
-					variant="outline"
-					className="h-11 w-full touch-manipulation border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-9 sm:w-fit"
-					onClick={() => setOpen(true)}
-				>
-					<Trash2 aria-hidden />
-					{text.action}
-				</Button>
-			</Card>
+			<Button
+				type="button"
+				variant="ghost"
+				className="h-11 w-full touch-manipulation text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-9 sm:w-fit"
+				onClick={() => setOpen(true)}
+			>
+				<Trash2 aria-hidden />
+				{text.action}
+			</Button>
 			<ConfirmDialog
 				open={open}
 				onOpenChange={setOpen}

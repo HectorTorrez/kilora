@@ -13,18 +13,6 @@ import {
 } from "@/components/ui/dialog";
 import { api, apiError, errorMessage } from "@/lib/api";
 
-const byteFormatter = new Intl.NumberFormat("es-SV", {
-	maximumFractionDigits: 1,
-});
-
-function formatFileSize(bytes: number): string {
-	if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
-	if (bytes < 1024) return `${byteFormatter.format(bytes)} B`;
-	const kb = bytes / 1024;
-	if (kb < 1024) return `${byteFormatter.format(kb)} KB`;
-	return `${byteFormatter.format(kb / 1024)} MB`;
-}
-
 export function OwnerReceiptDownload({
 	vehicleID,
 	recordID,
@@ -41,7 +29,6 @@ export function OwnerReceiptDownload({
 		url: string;
 		isPdf: boolean;
 	} | null>(null);
-	const formattedSize = formatFileSize(receipt.size_bytes);
 
 	useEffect(
 		() => () => {
@@ -119,19 +106,11 @@ export function OwnerReceiptDownload({
 
 	return (
 		<>
-			<div className="mt-3 flex min-w-0 items-center gap-2.5 rounded-lg border bg-muted/25 px-3 py-2">
-				<span
-					aria-hidden
-					className="grid size-8 shrink-0 place-items-center rounded-md bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground"
-				>
-					<FileText className="size-4" />
-				</span>
+			<div className="mt-3 flex min-w-0 items-center gap-2.5">
+				<FileText className="size-4 shrink-0 text-ink-3" aria-hidden />
 				<div className="min-w-0 flex-1">
 					<p className="truncate text-sm font-medium" title={receipt.filename}>
 						{receipt.filename}
-					</p>
-					<p className="text-xs text-ink-3 tabular-nums">
-						Comprobante privado · {formattedSize}
 					</p>
 				</div>
 				<div className="flex shrink-0 items-center gap-1.5">
@@ -180,94 +159,52 @@ export function OwnerReceiptDownload({
 						>
 							{receipt.filename}
 						</DialogTitle>
-						<DialogDescription className="tabular-nums">
-							Comprobante privado · {formattedSize}
+						<DialogDescription className="sr-only">
+							Vista previa del comprobante
 						</DialogDescription>
 					</DialogHeader>
 					<div className="min-h-0 flex-1 overflow-auto bg-muted/40 p-4">
 						{preview &&
 							(preview.isPdf ? (
 								isTouchOrMobile ? (
-									<div className="flex flex-col items-center justify-center gap-4 rounded-xl border bg-card px-5 py-10 text-center">
-										<span
-											aria-hidden
-											className="grid size-14 place-items-center rounded-2xl bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground"
+									<div className="flex flex-col items-center justify-center gap-4 px-5 py-10 text-center">
+										<Button
+											asChild
+											className="h-11 w-full max-w-xs touch-manipulation"
 										>
-											<FileText className="size-7" />
-										</span>
-										<div className="max-w-xs space-y-1">
-											<p className="text-sm font-semibold text-foreground">
-												Documento PDF listo
-											</p>
-											<p className="text-xs leading-relaxed text-ink-3">
-												En celular los PDF se abren más cómodo en el visor de tu
-												dispositivo.
-											</p>
-										</div>
-										<div className="flex w-full max-w-xs flex-col gap-2">
-											<Button
-												asChild
-												className="h-11 w-full touch-manipulation"
+											<a
+												href={preview.url}
+												target="_blank"
+												rel="noopener noreferrer"
 											>
-												<a
-													href={preview.url}
-													target="_blank"
-													rel="noopener noreferrer"
-												>
-													<ExternalLink className="size-4" aria-hidden />
-													Abrir PDF
-												</a>
-											</Button>
-											<Button
-												type="button"
-												variant="outline"
-												className="h-11 w-full touch-manipulation"
-												onClick={() => void download()}
-											>
-												<Download className="size-4" aria-hidden />
-												Descargar PDF
-											</Button>
-										</div>
+												<ExternalLink className="size-4" aria-hidden />
+												Abrir PDF
+											</a>
+										</Button>
 									</div>
 								) : (
 									<iframe
 										src={preview.url}
 										title={receipt.filename}
 										sandbox=""
-										className="h-[65dvh] w-full rounded-lg border bg-white"
+										className="h-[65dvh] w-full bg-white"
 									/>
 								)
 							) : imageError ? (
-								<div className="flex flex-col items-center justify-center gap-4 rounded-xl border bg-card px-5 py-10 text-center">
-									<span
-										aria-hidden
-										className="grid size-14 place-items-center rounded-2xl bg-seal-soft text-seal dark:bg-accent dark:text-accent-foreground"
-									>
-										<FileText className="size-7" />
-									</span>
+								<div className="flex flex-col items-center justify-center gap-4 px-5 py-10 text-center">
 									<div className="max-w-xs space-y-1">
 										<p className="text-sm font-semibold text-foreground">
-											No pudimos mostrar la vista previa
-										</p>
-										<p className="text-xs leading-relaxed text-ink-3">
-											Podés descargar el archivo para abrirlo en tu dispositivo.
+											No pudimos mostrar la vista previa. Descarga el archivo
+											para abrirlo.
 										</p>
 									</div>
-									<Button
-										type="button"
-										variant="outline"
-										onClick={() => void download()}
-									>
-										<Download className="size-4" aria-hidden />
-										Descargar comprobante
-									</Button>
 								</div>
 							) : (
 								<img
 									src={preview.url}
 									alt={receipt.filename}
 									onError={() => setImageError(true)}
-									className="mx-auto max-h-[65dvh] w-auto rounded-lg border bg-card object-contain"
+									className="mx-auto max-h-[65dvh] w-auto object-contain"
 								/>
 							))}
 					</div>
@@ -275,7 +212,7 @@ export function OwnerReceiptDownload({
 						<Button type="button" variant="outline" onClick={closePreview}>
 							Cerrar
 						</Button>
-						{preview?.isPdf && (
+						{preview?.isPdf && !isTouchOrMobile && (
 							<Button asChild variant="outline">
 								<a href={preview.url} target="_blank" rel="noopener noreferrer">
 									<ExternalLink className="size-4" aria-hidden />

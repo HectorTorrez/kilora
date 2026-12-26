@@ -59,10 +59,10 @@ export function QueryContent({
 					<button
 						type="button"
 						onClick={onRetry}
-						className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink-1"
+						className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-ink-3 transition-colors hover:bg-surface hover:text-foreground"
 					>
 						<RefreshCw className="size-3" />
-						Datos previos · Actualizar
+						Actualizar
 					</button>
 				</div>
 			)}

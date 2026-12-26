@@ -26,13 +26,9 @@ import { cn } from "@/lib/utils";
 import { PartThumb } from "./car-anatomy";
 import { FieldShell, type SharedField } from "./form-fields";
 
-/**
- * Selector de pieza con búsqueda. El valor es la clave del catálogo o "" si
- * no aplica; con la pieza, el propietario ve dónde está en su vehículo.
- */
 export function PartField({
 	name,
-	label = "Pieza",
+	label = "Repuesto",
 	description,
 	optional = true,
 	className,
@@ -41,7 +37,6 @@ export function PartField({
 	Pick<SharedField, "label" | "description" | "optional" | "className">
 > & {
 	name: string;
-	/** Se llama al elegir una pieza (p. ej. para completar la descripción). */
 	onPick?: (part: PartKey) => void;
 }) {
 	const form = useFormContext();
@@ -75,7 +70,7 @@ export function PartField({
 										)}
 									>
 										<span className="truncate">
-											{value ? partCatalog[value].label : "Elegí la pieza"}
+											{value ? partCatalog[value].label : "Elige el repuesto"}
 										</span>
 										<ChevronsUpDown className="size-4 opacity-50" />
 									</Button>
@@ -86,16 +81,18 @@ export function PartField({
 								align="start"
 							>
 								<Command>
-									<CommandInput placeholder="Buscar pieza…" />
+									<CommandInput placeholder="Buscar repuesto…" />
 									<CommandList className="max-h-72">
-										<CommandEmpty>No hay piezas con ese nombre.</CommandEmpty>
+										<CommandEmpty>
+											No hay repuestos con ese nombre.
+										</CommandEmpty>
 										<CommandGroup>
 											<CommandItem
 												value="ninguna otra"
 												onSelect={() => pick(null)}
 											>
 												<span className="text-muted-foreground">
-													Ninguna / otra pieza
+													Ninguno u otro
 												</span>
 												{!value && <CheckIcon className="ml-auto size-4" />}
 											</CommandItem>
@@ -127,7 +124,6 @@ export function PartField({
 	);
 }
 
-/** Muestra cómo verá el cliente la pieza elegida en su vehículo. */
 export function PartPreview({
 	name,
 	className,
@@ -138,17 +134,10 @@ export function PartPreview({
 	const value = useWatch({ name });
 	if (!isPartKey(value)) return null;
 	return (
-		<div
-			className={cn(
-				"flex items-center gap-3 rounded-lg border border-dashed p-2",
-				className,
-			)}
-		>
+		<div className={cn("flex items-center gap-3", className)}>
 			<PartThumb part={value} className="w-24 shrink-0" />
 			<p className="text-xs leading-snug text-ink-3">
-				<b className="text-foreground">{partCatalog[value].label}</b>: el
-				cliente verá esta pieza resaltada en el dibujo de su vehículo, con una
-				explicación de dónde está y para qué sirve.
+				Tu cliente verá dónde está este repuesto en su vehículo.
 			</p>
 		</div>
 	);

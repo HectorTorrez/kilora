@@ -10,8 +10,8 @@ import {
 
 export const quoteItemSchema = z.object({
 	kind: z.enum(["repuesto", "mano_de_obra"]),
-	description: requiredText("Ingresá la descripción"),
-	brand: optionalText.max(100, "Usá como máximo 100 caracteres"),
+	description: requiredText("Ingresa la descripción"),
+	brand: optionalText.max(100, "Usa como máximo 100 caracteres"),
 	quantity: quantityField,
 	unit_price: moneyField(true),
 	part: z.string(),
@@ -19,7 +19,7 @@ export const quoteItemSchema = z.object({
 
 export const quoteItemsSchema = z
 	.array(quoteItemSchema)
-	.min(1, "Agregá al menos un ítem");
+	.min(1, "Agrega al menos una línea");
 
 export type QuoteItemValues = z.infer<typeof quoteItemSchema>;
 

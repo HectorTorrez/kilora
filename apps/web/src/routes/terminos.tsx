@@ -6,7 +6,7 @@ import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 export const Route = createFileRoute("/terminos")({
 	head: () => ({
 		meta: [
-			{ title: `Términos del servicio | ${SITE_NAME}` },
+			{ title: `Términos del servicio de ${SITE_NAME}` },
 			{
 				name: "description",
 				content:
@@ -30,22 +30,16 @@ function TermsPage() {
 						<ArrowLeft className="size-4" aria-hidden="true" />
 						Volver a Kilora
 					</Link>
-					<span className="font-mono text-xs text-ink-3 uppercase">
-						Términos
-					</span>
 				</div>
 			</header>
 			<main className="frame px-5 py-14 md:px-8 md:py-20">
 				<article className="mx-auto max-w-3xl space-y-8">
 					<div>
-						<p className="font-mono text-xs tracking-widest text-seal uppercase">
+						<h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
 							Términos del servicio
-						</p>
-						<h1 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-4xl">
-							Condiciones claras para propietarios y talleres.
 						</h1>
 						<p className="mt-4 text-base leading-relaxed text-ink-2">
-							Al crear una cuenta o utilizar Kilora aceptás estas condiciones de
+							Al crear una cuenta o utilizar Kilora aceptas estas condiciones de
 							uso diseñadas para mantener un historial confiable y transparente.
 						</p>
 					</div>
@@ -95,7 +89,7 @@ function TermsPage() {
 						<p className="leading-relaxed text-ink-2">
 							Trabajamos para mantener el servicio disponible y respaldado de
 							forma continua. Para soporte, verificación de talleres o consultas
-							comerciales, escribinos a{" "}
+							comerciales, escríbenos a{" "}
 							<a
 								href={`mailto:${CONTACT_EMAIL}`}
 								className="font-medium text-seal underline underline-offset-4"

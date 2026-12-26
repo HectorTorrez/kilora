@@ -120,10 +120,10 @@ export async function compressIntakePhoto(
 	slot: IntakePhotoSlot,
 ): Promise<WorkOrderIntakePhotoInput> {
 	if (file.size === 0) {
-		throw new Error("Elegí una imagen que no esté vacía.");
+		throw new Error("Elige una imagen que no esté vacía.");
 	}
 	if (file.type && !file.type.startsWith("image/")) {
-		throw new Error("Usá una imagen JPG, PNG o WebP.");
+		throw new Error("Usa una imagen JPG, PNG o WebP.");
 	}
 	const bitmap = await createImageBitmap(file);
 	try {
@@ -139,7 +139,7 @@ export async function compressIntakePhoto(
 		const data = canvas.toDataURL("image/jpeg", photoQuality);
 		if (dataUrlByteLength(data) > maxPhotoBytes) {
 			throw new Error(
-				"La imagen supera 4 MB incluso después de comprimirla. Probá con otra foto.",
+				"La imagen supera 4 MB incluso después de comprimirla. Prueba con otra foto.",
 			);
 		}
 		return {

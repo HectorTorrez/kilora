@@ -148,7 +148,7 @@ function OrdersDesktopTable({
 		<div className="hidden md:block">
 			<Table>
 				<TableHeader>
-					<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+					<TableRow className="hover:bg-transparent">
 						<SortableHead
 							sortKey="number"
 							sort={sort}
@@ -319,7 +319,7 @@ function OrdersPage() {
 
 	return (
 		<PageBody>
-			<PageHeader eyebrow="Operación" title="Órdenes de trabajo" />
+			<PageHeader title="Órdenes de trabajo" />
 
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
 				<StatusFilterTabs
@@ -369,8 +369,8 @@ function OrdersPage() {
 							}
 							description={
 								filtering
-									? "Probá con otra búsqueda o quitá algún filtro."
-									: "Registrá la primera orden para empezar el historial."
+									? "Prueba con otra búsqueda o quita algún filtro."
+									: "Aquí verás el estado de cada vehículo en el taller."
 							}
 							action={
 								filtering && (

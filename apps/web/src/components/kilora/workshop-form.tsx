@@ -45,7 +45,6 @@ export function EditWorkshopDialog({
 			open={open}
 			onOpenChange={onOpenChange}
 			title="Editar datos del taller"
-			description="Así aparece tu taller en órdenes, cotizaciones y en el historial de los vehículos."
 		>
 			<WorkshopForm
 				workshopID={workshopID}
@@ -112,8 +111,8 @@ function WorkshopForm({
 				{losesVerification && (
 					<Alert>
 						<AlertDescription>
-							Si cambiás el nombre o el {nitLabel(nit)}, el taller pierde el
-							sello de verificado hasta que lo confirmemos de nuevo.
+							Si cambias el nombre o el {nitLabel(nit)}, el taller deja de
+							aparecer como verificado hasta que lo confirmemos de nuevo.
 						</AlertDescription>
 					</Alert>
 				)}

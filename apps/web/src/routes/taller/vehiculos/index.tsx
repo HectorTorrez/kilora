@@ -7,7 +7,7 @@ import {
 	type DateRange,
 	DateRangeFilter,
 } from "@/components/kilora/date-range-filter";
-import { ClearFilters, FacetFilter } from "@/components/kilora/facet-filter";
+import { ClearFilters } from "@/components/kilora/facet-filter";
 import { FormDialog } from "@/components/kilora/form-dialog";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { QueryContent } from "@/components/kilora/query-content";
@@ -21,7 +21,7 @@ import {
 	PageBody,
 	PageHeader,
 	Plate,
-	VehicleStatusBadge,
+	VehicleStatusText,
 } from "@/components/kilora/workshop-ui";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -82,9 +82,9 @@ export const Route = createFileRoute("/taller/vehiculos/")({
 	component: VehiclesPage,
 });
 
-const statusOptions: { value: VStatus; label: string; dot: string }[] = [
-	{ value: "provisional", label: "Provisional", dot: "bg-ink-3" },
-	{ value: "vinculado", label: "Vinculado", dot: "bg-seal" },
+const statusOptions: { value: VStatus; label: string }[] = [
+	{ value: "provisional", label: "Sin vincular" },
+	{ value: "vinculado", label: "Vinculado" },
 ];
 
 type VehicleRow = components["schemas"]["Vehicle"];
@@ -109,7 +109,7 @@ function VehiclesMobileList({ rows }: { rows: VehicleRow[] }) {
 						<div className="flex items-center justify-between gap-2">
 							<Plate value={v.plate} />
 							<span className="shrink-0">
-								<VehicleStatusBadge status={v.status} />
+								<VehicleStatusText status={v.status} />
 							</span>
 						</div>
 						<p
@@ -128,10 +128,7 @@ function VehiclesMobileList({ rows }: { rows: VehicleRow[] }) {
 							>
 								{v.customer?.full_name || "Sin cliente"}
 							</span>
-							<span className="shrink-0 font-mono tabular-nums">
-								{v.last_odometer_km != null
-									? `${km(v.last_odometer_km)} · `
-									: ""}
+							<span className="shrink-0 tabular-nums">
 								{shortDate(v.last_activity_at)}
 							</span>
 						</div>
@@ -146,17 +143,12 @@ function VehiclesDesktopTable({
 	rows,
 	sort,
 	onSort,
-	statuses,
-	counts,
-	onStatusesChange,
 	onSelectVehicle,
 }: {
 	rows: VehicleRow[];
 	sort: { key: VehicleSortKey; dir: "asc" | "desc" } | null;
 	onSort: (key: VehicleSortKey) => void;
-	statuses: VStatus[];
-	counts?: Record<string, number>;
-	onStatusesChange: (values: VStatus[]) => void;
+
 	onSelectVehicle: (vehicleId: string) => void;
 }) {
 	return (
@@ -201,18 +193,6 @@ function VehiclesDesktopTable({
 							sort={sort}
 							onSort={onSort}
 							className="pr-4"
-							filter={
-								<FacetFilter
-									compact
-									label="Estado"
-									selected={statuses}
-									onChange={onStatusesChange}
-									options={statusOptions.map((o) => ({
-										...o,
-										count: counts?.[o.value] ?? 0,
-									}))}
-								/>
-							}
 						>
 							Estado
 						</SortableHead>
@@ -230,8 +210,9 @@ function VehiclesDesktopTable({
 									to="/taller/vehiculos/$vehicleId"
 									params={{ vehicleId: v.id }}
 									onClick={(e) => e.stopPropagation()}
-									className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+									className="rounded text-seal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 								>
+									{" "}
 									<Plate value={v.plate} />
 								</Link>
 							</TableCell>
@@ -262,11 +243,11 @@ function VehiclesDesktopTable({
 										<Missing>Sin cliente</Missing>
 									)}
 								</p>
-								<p className="font-mono text-xs text-ink-3 tabular-nums">
+								<p className="text-xs text-ink-3 tabular-nums">
 									{phone(v.customer?.phone)}
 								</p>
 							</TableCell>
-							<TableCell className="text-right font-mono text-[12.5px] tabular-nums">
+							<TableCell className="text-right text-[12.5px] tabular-nums">
 								{v.last_odometer_km != null ? (
 									km(v.last_odometer_km)
 								) : (
@@ -277,7 +258,7 @@ function VehiclesDesktopTable({
 								{shortDate(v.last_activity_at)}
 							</TableCell>
 							<TableCell className="pr-4">
-								<VehicleStatusBadge status={v.status} />
+								<VehicleStatusText status={v.status} />
 							</TableCell>
 						</TableRow>
 					))}
@@ -373,9 +354,7 @@ function VehiclesPage() {
 	return (
 		<PageBody>
 			<PageHeader
-				eyebrow="Operación"
 				title="Vehículos"
-				description="Todos los vehículos que atendió el taller. Los provisionales pasan a vinculados cuando el propietario acepta la invitación."
 				actions={
 					canWrite ? (
 						<Button onClick={() => setOpen(true)}>
@@ -403,15 +382,7 @@ function VehiclesPage() {
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
 					/>
-					<FacetFilter
-						label="Estado"
-						selected={statuses}
-						onChange={setStatuses}
-						options={statusOptions.map((o) => ({
-							...o,
-							count: data?.counts[o.value] ?? 0,
-						}))}
-					/>
+
 					<DateRangeFilter
 						label="Última actividad"
 						value={range}
@@ -441,8 +412,8 @@ function VehiclesPage() {
 							}
 							description={
 								filtering
-									? "Probá con otra búsqueda o quitá el filtro."
-									: "Registrá un vehículo provisional; no hace falta que el cliente tenga cuenta."
+									? "Prueba con otra búsqueda o quita el filtro."
+									: "Aquí verás los vehículos que atiende tu taller, con su historial y sus órdenes."
 							}
 							action={emptyAction}
 						/>
@@ -453,9 +424,6 @@ function VehiclesPage() {
 						rows={rows}
 						sort={sort}
 						onSort={toggle}
-						statuses={statuses}
-						counts={data?.counts}
-						onStatusesChange={setStatuses}
 						onSelectVehicle={(vehicleId) =>
 							void navigate({
 								to: "/taller/vehiculos/$vehicleId",
@@ -472,12 +440,7 @@ function VehiclesPage() {
 				/>
 			</Card>
 
-			<FormDialog
-				open={open}
-				onOpenChange={setOpen}
-				title="Registrar vehículo provisional"
-				description="Cliente, marca y modelo son obligatorios. Podés invitar al propietario después."
-			>
+			<FormDialog open={open} onOpenChange={setOpen} title="Registrar vehículo">
 				<VehicleForm
 					workshopID={workshopID}
 					onCancel={() => setOpen(false)}

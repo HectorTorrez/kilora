@@ -3,8 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
-	Car,
-	CheckCircle2,
 	ClipboardList,
 	FileText,
 	Lightbulb,
@@ -19,7 +17,6 @@ import {
 	PageHeader,
 	Plate,
 	SectionCard,
-	StatCard,
 } from "@/components/kilora/workshop-ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -111,13 +108,6 @@ const hourFormatter = new Intl.DateTimeFormat("es-SV", {
 	timeZone: TIME_ZONE,
 });
 
-const todayFormatter = new Intl.DateTimeFormat("es-SV", {
-	weekday: "long",
-	day: "numeric",
-	month: "long",
-	timeZone: TIME_ZONE,
-});
-
 const greeting = () => {
 	const hour = Number(hourFormatter.format(new Date()));
 	return hour < 12
@@ -132,8 +122,6 @@ type RankedRecommendation = {
 	level: ReturnType<typeof urgency>;
 };
 
-const STAT_SKELETON_KEYS = ["orders", "quotes", "recs", "vehicles"] as const;
-
 const URGENCY_RANK = { vencida: 0, proxima: 1, programada: 2 } as const;
 
 function rankRecommendations(
@@ -145,91 +133,6 @@ function rankRecommendations(
 			level: urgency(rec, rec.last_odometer_km),
 		}))
 		.sort((a, b) => URGENCY_RANK[a.level] - URGENCY_RANK[b.level]);
-}
-
-function DashboardStats({
-	loading,
-	openCount,
-	repairingCount,
-	pendingQuotesTotal,
-	pendingRecsCount,
-	overdueCount,
-	provisionalCount,
-	totalVehiclesCount,
-}: {
-	loading: boolean;
-	openCount: number;
-	repairingCount: number;
-	pendingQuotesTotal: number;
-	pendingRecsCount: number;
-	overdueCount: number;
-	provisionalCount: number;
-	totalVehiclesCount: number;
-}) {
-	return (
-		<section
-			aria-label="Indicadores"
-			className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-		>
-			{loading ? (
-				STAT_SKELETON_KEYS.map((key) => (
-					<Skeleton key={key} className="h-[118px] rounded-lg" />
-				))
-			) : (
-				<>
-					<Link to="/taller/ordenes" className="group rounded-xl outline-none">
-						<StatCard
-							interactive
-							label="Órdenes abiertas"
-							value={number(openCount)}
-							hint={`${number(repairingCount)} en reparación`}
-							quiet={openCount === 0}
-							icon={ClipboardList}
-							tone="seal"
-						/>
-					</Link>
-					<Link
-						to="/taller/cotizaciones"
-						className="group rounded-xl outline-none"
-					>
-						<StatCard
-							interactive
-							label="Cotizaciones pendientes"
-							value={number(pendingQuotesTotal)}
-							hint="Esperando respuesta del cliente"
-							quiet={!pendingQuotesTotal}
-							icon={FileText}
-						/>
-					</Link>
-					<a href="#recomendaciones" className="group rounded-xl outline-none">
-						<StatCard
-							interactive
-							label="Recomendaciones"
-							value={number(pendingRecsCount)}
-							hint={
-								overdueCount > 0
-									? plural(overdueCount, "vencida", "vencidas")
-									: "Ninguna vencida"
-							}
-							icon={Lightbulb}
-							quiet={pendingRecsCount === 0}
-							tone={overdueCount > 0 ? "warn" : "default"}
-						/>
-					</a>
-					<a href="#por-vincular" className="group rounded-xl outline-none">
-						<StatCard
-							interactive
-							label="Clientes por vincular"
-							value={number(provisionalCount)}
-							hint={`de ${plural(totalVehiclesCount, "vehículo registrado", "vehículos registrados")}`}
-							quiet={provisionalCount === 0}
-							icon={Car}
-						/>
-					</a>
-				</>
-			)}
-		</section>
-	);
 }
 
 function BoardColumn({
@@ -251,23 +154,24 @@ function BoardColumn({
 			<div className="hidden items-center gap-2 px-4 pt-4 pb-2 md:flex">
 				<span className={cn("size-2 rounded-full", orderDot(status))} />
 				<p className="text-[12.5px] font-semibold">{statusLabel(status)}</p>
-				<span className="ml-auto rounded-full bg-secondary px-1.5 font-mono text-[11px] text-ink-2 tabular-nums">
+				<span className="ml-auto text-xs text-ink-3 tabular-nums">
 					{number(items.length)}
 				</span>
 			</div>
-			<ul className="flex flex-col gap-2 px-3 py-3 md:pt-0 md:pb-4">
+			<ul className="flex flex-col px-2 py-2 md:pt-0 md:pb-4">
 				{items.slice(0, 4).map((o) => {
-					const vehicleLabel = `${o.make} ${o.model} · ${shortDate(o.received_at)}`;
+					const vehicleLabel = `${o.make} ${o.model}`;
 					return (
 						<li key={o.id}>
 							<Link
 								to="/taller/ordenes/$orderId"
 								params={{ orderId: o.id }}
-								className="pressable block rounded-md border bg-background/50 p-3 hover:border-seal/40 hover:bg-seal-soft/40"
+								className="pressable block rounded-md px-2 py-2.5 hover:bg-secondary/60"
 							>
 								<div className="flex items-center justify-between gap-2">
 									<Plate value={o.plate} />
-									<span className="shrink-0 font-mono text-[11px] text-ink-3 tabular-nums">
+									<span className="shrink-0 font-mono text-xs font-semibold text-seal tabular-nums">
+										{" "}
 										#{o.number}
 									</span>
 								</div>
@@ -277,29 +181,30 @@ function BoardColumn({
 								>
 									{o.reason}
 								</p>
-								<p
-									className="mt-0.5 truncate text-xs text-ink-3"
-									title={vehicleLabel}
-								>
-									{vehicleLabel}
+								<p className="mt-0.5 flex justify-between gap-3 text-xs text-ink-3">
+									<span className="truncate" title={vehicleLabel}>
+										{vehicleLabel}
+									</span>
+									<span className="shrink-0 tabular-nums">
+										{shortDate(o.received_at)}
+									</span>
 								</p>
 							</Link>
 						</li>
 					);
 				})}
 				{items.length === 0 && (
-					<li className="rounded-md border border-dashed px-3 py-5 text-center text-xs text-ink-3">
-						Sin órdenes
-					</li>
+					<li className="px-2 py-1.5 text-xs text-ink-3">Sin órdenes</li>
 				)}
 				{items.length > 4 && (
 					<li>
 						<Link
 							to="/taller/ordenes"
 							search={{ estado: status }}
-							className="block px-1 py-1 text-xs font-semibold text-seal hover:underline"
+							className="block px-2 py-1.5 text-xs font-medium text-seal hover:underline"
 						>
-							+{number(items.length - 4)} más
+							{" "}
+							Ver {number(items.length - 4)} más
 						</Link>
 					</li>
 				)}
@@ -354,7 +259,7 @@ function OrdersBoard({
 				<EmptyState
 					icon={ClipboardList}
 					title="Todavía no hay órdenes"
-					description="Registrá la primera orden y aparecerá acá según su estado."
+					description="Aquí verás en qué etapa va cada vehículo."
 					action={
 						canWrite ? (
 							<Button asChild>
@@ -375,7 +280,7 @@ function OrdersBoard({
 				<div
 					role="tablist"
 					aria-label="Estados de órdenes"
-					className="flex gap-1.5 overflow-x-auto border-b bg-muted/20 px-3 py-2.5 md:hidden"
+					className="no-scrollbar flex gap-1 overflow-x-auto border-b px-3 py-2 md:hidden"
 				>
 					{board.map((status) => {
 						const count = list.filter((o) => o.status === status).length;
@@ -388,15 +293,16 @@ function OrdersBoard({
 								aria-selected={active}
 								onClick={() => setMobileStatus(status)}
 								className={cn(
-									"inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+									"inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors",
 									active
-										? "border-seal bg-seal-soft text-seal"
-										: "bg-card text-ink-2 hover:bg-secondary",
+										? "bg-secondary text-foreground"
+										: "text-ink-3 hover:text-foreground",
 								)}
 							>
 								<span className={cn("size-2 rounded-full", orderDot(status))} />
 								{statusLabel(status)}
-								<span className="font-mono text-[11px] opacity-80 tabular-nums">
+								<span className="font-normal text-ink-3 tabular-nums">
+									{" "}
 									{number(count)}
 								</span>
 							</button>
@@ -419,8 +325,7 @@ function OrdersBoard({
 
 	return (
 		<SectionCard
-			title="Tablero de órdenes"
-			description="Las órdenes según su estado. Abrí una para avanzarla."
+			title="Órdenes por estado"
 			actions={
 				<Button asChild variant="ghost" size="sm">
 					<Link to="/taller/ordenes">
@@ -446,28 +351,15 @@ function PendingRecommendationsCard({
 	const [visibleRecs, setVisibleRecs] = useState(5);
 
 	return (
-		<SectionCard
-			className="scroll-mt-20 lg:scroll-mt-6"
-			id="recomendaciones"
-			title="Recomendaciones por atender"
-			description="Trabajos sugeridos a tus clientes, las vencidas primero."
-			actions={
-				!!pendingRecs.length && (
-					<span className="rounded-full bg-secondary px-2 font-mono text-[11px] text-ink-2 tabular-nums">
-						{number(pendingRecs.length)}
-					</span>
-				)
-			}
-			bodyClassName="p-0 sm:p-0"
-		>
+		<SectionCard title="Recomendaciones pendientes" bodyClassName="p-0 sm:p-0">
 			{isLoading ? (
 				<Skeleton className="m-5 h-24" />
 			) : !pendingRecs.length ? (
 				<EmptyState
 					compact
 					icon={Lightbulb}
-					title="Nada pendiente"
-					description="Registrá recomendaciones desde la orden o la ficha del vehículo."
+					title="No hay recomendaciones pendientes"
+					description="Aquí verás los trabajos que sugieras a tus clientes desde una orden o un vehículo."
 				/>
 			) : (
 				<>
@@ -490,7 +382,7 @@ function PendingRecommendationsCard({
 												{rec.description}
 											</p>
 											<p
-												className="truncate font-mono text-xs text-ink-3"
+												className="truncate text-xs text-ink-3 tabular-nums"
 												title={due}
 											>
 												{due}
@@ -512,9 +404,7 @@ function PendingRecommendationsCard({
 									onClick={() => setVisibleRecs((n) => n + 25)}
 									className="text-xs font-semibold text-seal hover:underline"
 								>
-									Ver más (
-									{number(Math.min(visibleRecs + 25, pendingRecs.length))} de{" "}
-									{number(pendingRecs.length)})
+									Ver más
 								</button>
 							)}
 							{visibleRecs > 5 && (
@@ -543,15 +433,12 @@ function ProvisionalVehiclesCard({
 }) {
 	return (
 		<SectionCard
-			className="scroll-mt-20 lg:scroll-mt-6"
-			id="por-vincular"
-			title="Clientes por vincular"
-			description="Invitá al propietario para que vea el historial desde su celular."
+			title="Propietarios sin vincular"
 			actions={
 				provisional.length > 5 ? (
 					<Button asChild variant="ghost" size="sm">
 						<Link to="/taller/vehiculos" search={{ estado: "provisional" }}>
-							Ver todos ({number(provisional.length)})
+							Ver todos
 							<ArrowRight className="size-3.5" />
 						</Link>
 					</Button>
@@ -561,13 +448,6 @@ function ProvisionalVehiclesCard({
 		>
 			{loading ? (
 				<Skeleton className="m-5 h-32" />
-			) : !provisional.length ? (
-				<EmptyState
-					compact
-					icon={CheckCircle2}
-					title="Todo vinculado"
-					description="Cada vehículo tiene a su propietario invitado."
-				/>
 			) : (
 				<ul className="divide-y">
 					{provisional.slice(0, 5).map((v) => {
@@ -609,25 +489,6 @@ function ProvisionalVehiclesCard({
 			)}
 		</SectionCard>
 	);
-}
-
-function computeOrderMetrics(counts?: Record<string, number>) {
-	const openCount =
-		(counts?.recibido ?? 0) +
-		(counts?.diagnostico ?? 0) +
-		(counts?.en_reparacion ?? 0);
-	const repairingCount = counts?.en_reparacion ?? 0;
-	return { openCount, repairingCount };
-}
-
-function computeVehicleMetrics(
-	items: S["Vehicle"][],
-	counts?: Record<string, number>,
-) {
-	return {
-		provisionalCount: counts?.provisional ?? items.length,
-		totalVehiclesCount: counts?.[""] ?? items.length,
-	};
 }
 
 function formatGreetingTitle(fullName: string) {
@@ -705,24 +566,12 @@ function DashboardPage() {
 	const queries = [orders, vehicles, recs, pendingQuotes];
 	const list = orders.data?.items ?? [];
 	const provisional = vehicles.data?.items ?? [];
-	const { openCount, repairingCount } = computeOrderMetrics(
-		orders.data?.counts,
-	);
-	const { provisionalCount, totalVehiclesCount } = computeVehicleMetrics(
-		provisional,
-		vehicles.data?.counts,
-	);
 	const loading = orders.isLoading || vehicles.isLoading;
-	const statsLoading = loading || recs.isLoading || pendingQuotes.isLoading;
+	const pendingQuotesTotal = pendingQuotes.data?.total ?? 0;
 	const pendingRecs = useMemo(
 		() => rankRecommendations(recs.data ?? []),
 		[recs.data],
 	);
-	const overdue = useMemo(
-		() => pendingRecs.filter((r) => r.level === "vencida").length,
-		[pendingRecs],
-	);
-	const today = todayFormatter.format(new Date());
 	const queryError = queries.find((q) => q.error)?.error ?? null;
 	const retrying = queries.some((q) => q.isFetching);
 
@@ -735,7 +584,6 @@ function DashboardPage() {
 	return (
 		<PageBody>
 			<PageHeader
-				eyebrow={today}
 				title={formatGreetingTitle(me.user.full_name)}
 				actions={
 					canWrite ? (
@@ -755,16 +603,20 @@ function DashboardPage() {
 				onRetry={retryQueries}
 			/>
 
-			<DashboardStats
-				loading={statsLoading}
-				openCount={openCount}
-				repairingCount={repairingCount}
-				pendingQuotesTotal={pendingQuotes.data?.total ?? 0}
-				pendingRecsCount={pendingRecs.length}
-				overdueCount={overdue}
-				provisionalCount={provisionalCount}
-				totalVehiclesCount={totalVehiclesCount}
-			/>
+			{pendingQuotesTotal > 0 && (
+				<Link
+					to="/taller/cotizaciones"
+					search={{ estado: "pendiente" }}
+					className="inline-flex items-center gap-1.5 text-sm font-medium text-seal hover:underline"
+				>
+					{plural(
+						pendingQuotesTotal,
+						"cotización espera respuesta",
+						"cotizaciones esperan respuesta",
+					)}
+					<ArrowRight className="size-3.5" aria-hidden="true" />
+				</Link>
+			)}
 
 			<OrdersBoard
 				list={list}
@@ -780,7 +632,12 @@ function DashboardPage() {
 					pendingRecs={pendingRecs}
 					isLoading={recs.isLoading}
 				/>
-				<ProvisionalVehiclesCard provisional={provisional} loading={loading} />
+				{(loading || provisional.length > 0) && (
+					<ProvisionalVehiclesCard
+						provisional={provisional}
+						loading={loading}
+					/>
+				)}
 			</div>
 		</PageBody>
 	);

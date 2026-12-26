@@ -42,16 +42,12 @@ function matchesNormalized(a: string, b: string) {
 	);
 }
 
-/**
- * Selector con búsqueda para la marca del vehículo. Muestra las marcas más
- * comunes y permite escribir una marca distinta si no está en la lista.
- */
 export function VehicleMakeField({
 	name = "make",
 	modelFieldName = "model",
 	bodyTypeFieldName,
 	label = "Marca",
-	placeholder = "Elegí la marca",
+	placeholder = "Elige la marca",
 	description,
 	optional,
 	required,
@@ -152,7 +148,7 @@ export function VehicleMakeField({
 									<CommandList className="max-h-64">
 										<CommandEmpty>
 											{trimmedSearch
-												? "No está en la lista. Podés usarla abajo."
+												? "No está en la lista. Puedes usarla abajo."
 												: "No hay marcas."}
 										</CommandEmpty>
 										{optional && value && (
@@ -188,7 +184,7 @@ export function VehicleMakeField({
 													value={`custom-${trimmedSearch}`}
 													onSelect={() => pick(trimmedSearch)}
 												>
-													<Plus className="size-4 text-seal" />
+													<Plus className="size-4" />
 													<span>Usar “{trimmedSearch}”</span>
 												</CommandItem>
 											</CommandGroup>
@@ -204,16 +200,12 @@ export function VehicleMakeField({
 	);
 }
 
-/**
- * Selector con búsqueda para el modelo del vehículo. Se adapta a la marca
- * seleccionada y permite escribir otro modelo si no aparece en la lista.
- */
 export function VehicleModelField({
 	name = "model",
 	makeFieldName = "make",
 	bodyTypeFieldName,
 	label = "Modelo",
-	placeholder = "Elegí el modelo",
+	placeholder = "Elige el modelo",
 	description,
 	optional,
 	required,
@@ -281,7 +273,7 @@ export function VehicleModelField({
 									>
 										<span className="truncate">
 											{value ||
-												(selectedMake ? placeholder : "Elegí primero la marca")}
+												(selectedMake ? placeholder : "Elige primero la marca")}
 										</span>
 										<ChevronsUpDown className="size-4 opacity-50" />
 									</Button>
@@ -296,7 +288,7 @@ export function VehicleModelField({
 										placeholder={
 											models.length
 												? `Buscar modelo de ${selectedMake}…`
-												: "Escribí el modelo…"
+												: "Escribe el modelo…"
 										}
 										value={search}
 										onValueChange={setSearch}
@@ -304,10 +296,10 @@ export function VehicleModelField({
 									<CommandList className="max-h-64">
 										<CommandEmpty>
 											{!selectedMake
-												? "Elegí una marca para ver sus modelos, o escribí el modelo arriba."
+												? "Elige una marca para ver sus modelos, o escribe el modelo arriba."
 												: trimmedSearch
-													? "No está en la lista. Podés usarlo abajo."
-													: "Escribí el nombre del modelo arriba."}
+													? "No está en la lista. Puedes usarlo abajo."
+													: "Escribe el nombre del modelo arriba."}
 										</CommandEmpty>
 										{models.length > 0 && (
 											<CommandGroup heading={`Modelos de ${selectedMake}`}>
@@ -332,7 +324,7 @@ export function VehicleModelField({
 													value={`custom-${trimmedSearch}`}
 													onSelect={() => pick(trimmedSearch)}
 												>
-													<Plus className="size-4 text-seal" />
+													<Plus className="size-4" />
 													<span>Usar “{trimmedSearch}”</span>
 												</CommandItem>
 											</CommandGroup>
@@ -348,14 +340,10 @@ export function VehicleModelField({
 	);
 }
 
-/**
- * Selector con búsqueda para el año del vehículo, con opción de elegir desde la
- * lista o ingresar un año clásico válido.
- */
 export function VehicleYearField({
 	name = "year",
 	label = "Año",
-	placeholder = "Elegí el año",
+	placeholder = "Elige el año",
 	description,
 	optional = true,
 	required,
@@ -449,7 +437,7 @@ export function VehicleYearField({
 													value={year}
 													onSelect={() => pick(year)}
 												>
-													<span className="font-mono tabular-nums">{year}</span>
+													<span className="tabular-nums">{year}</span>
 													{value === year && (
 														<CheckIcon className="ml-auto size-4" />
 													)}
@@ -463,7 +451,7 @@ export function VehicleYearField({
 													value={`custom-${trimmedSearch}`}
 													onSelect={() => pick(trimmedSearch)}
 												>
-													<Plus className="size-4 text-seal" />
+													<Plus className="size-4" />
 													<span>Usar {trimmedSearch}</span>
 												</CommandItem>
 											</CommandGroup>

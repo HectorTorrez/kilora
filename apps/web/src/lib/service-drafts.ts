@@ -297,7 +297,7 @@ export class ServiceDraftController {
 			this.update({ phase: "editing", saved: null, status: "idle" });
 		} catch {
 			this.update({ status: "error" });
-			throw new Error("No pudimos descartar el borrador. Intentá de nuevo.");
+			throw new Error("No pudimos descartar el borrador. Intenta de nuevo.");
 		}
 	}
 	abandon() {

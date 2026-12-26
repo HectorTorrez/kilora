@@ -389,7 +389,7 @@ function PartDetail({
 					{subtitle ?? "Dónde está en tu vehículo"}
 				</DialogDescription>
 			</DialogHeader>
-			<figure className="rounded-lg border bg-secondary/40 p-3">
+			<figure className="rounded-lg bg-secondary/40 p-3">
 				<CarAnatomy
 					bodyType={body}
 					view={view}
@@ -426,7 +426,7 @@ function PartDetail({
 			{!visible && (
 				<p className="-mt-2 text-xs text-ink-3">
 					{showing.length
-						? `Desde esta vista no se ve. Probá con "${anatomyViewLabels[showing[0]]}".`
+						? `Desde esta vista no se ve. Prueba con "${anatomyViewLabels[showing[0]]}".`
 						: "Esta pieza no aparece en el dibujo de este tipo de vehículo."}
 				</p>
 			)}
@@ -448,10 +448,8 @@ function PartDetail({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<div className="rounded-lg border p-3">
-			<dt className="mb-1 text-[11px] font-bold tracking-wider text-seal uppercase">
-				{title}
-			</dt>
+		<div>
+			<dt className="font-medium">{title}</dt>
 			<dd className="leading-relaxed text-ink-2">{children}</dd>
 		</div>
 	);

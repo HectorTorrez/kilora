@@ -29,7 +29,6 @@ import { personName } from "@/components/kilora/form-schemas";
 import { PhoneField } from "@/components/kilora/phone-field";
 import { optionalPhone } from "@/components/kilora/phone-schema";
 import { BackLink, PageHeader } from "@/components/kilora/workshop-ui";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -53,25 +52,21 @@ const sections = [
 	{
 		id: "perfil",
 		label: "Perfil",
-		description: "Nombre, teléfono y correo",
 		icon: UserRound,
 	},
 	{
 		id: "notificaciones",
 		label: "Notificaciones",
-		description: "Avisos de mantenimiento",
 		icon: Bell,
 	},
 	{
 		id: "apariencia",
 		label: "Apariencia",
-		description: "Tema claro u oscuro",
 		icon: Palette,
 	},
 	{
 		id: "seguridad",
 		label: "Seguridad",
-		description: "Contraseña y cuenta",
 		icon: ShieldCheck,
 	},
 ] as const;
@@ -90,7 +85,7 @@ export const Route = createFileRoute("/mis-vehiculos/cuenta")({
 
 const profileSchema = z.object({ full_name: personName, phone: optionalPhone });
 const credentialSchema = z.object({
-	current_password: z.string().min(1, "Ingresá tu contraseña actual"),
+	current_password: z.string().min(1, "Ingresa tu contraseña actual"),
 	password: z.string(),
 	confirmation: z.string(),
 });
@@ -115,12 +110,10 @@ function AccountPage() {
 			<PageHeader
 				back={<BackLink to="/mis-vehiculos">Mis vehículos</BackLink>}
 				title="Mi cuenta"
-				description="Administrá tus datos personales, notificaciones, apariencia y seguridad."
 			/>
 			{demo && (
 				<p className="rounded-lg border bg-secondary p-4 text-sm">
-					Las cuentas demo permiten consultar esta página, pero no modificar sus
-					datos.
+					En la cuenta de demostración no puedes cambiar estos datos.
 				</p>
 			)}
 			<div className="grid items-start gap-6 md:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
@@ -129,7 +122,7 @@ function AccountPage() {
 					className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:sticky md:top-20 md:mx-0 md:overflow-visible md:px-0"
 				>
 					<ul className="flex gap-2 md:flex-col md:gap-1">
-						{sections.map(({ id, label, description, icon: Icon }) => {
+						{sections.map(({ id, label, icon: Icon }) => {
 							const current = id === active.id;
 							return (
 								<li key={id} className="shrink-0">
@@ -147,14 +140,6 @@ function AccountPage() {
 										<Icon className="size-4 shrink-0" aria-hidden />
 										<span className="min-w-0">
 											<span className="block whitespace-nowrap">{label}</span>
-											<span
-												className={cn(
-													"hidden truncate text-xs font-normal md:block",
-													current ? "opacity-80" : "text-ink-3",
-												)}
-											>
-												{description}
-											</span>
 										</span>
 									</button>
 								</li>
@@ -174,16 +159,11 @@ function AccountPage() {
 						<Card className="shadow-none">
 							<CardHeader>
 								<CardTitle>Perfil</CardTitle>
-								<CardDescription>
-									Así te identifican los talleres cuando atienden tus vehículos.
-								</CardDescription>
 							</CardHeader>
 							<CardContent className="grid gap-5">
-								<div className="rounded-lg border bg-muted/40 p-3.5">
-									<p className="text-xs font-medium text-ink-3">
-										Correo verificado
-									</p>
-									<p className="mt-0.5 text-sm font-medium wrap-anywhere">
+								<div>
+									<p className="text-sm font-medium"> Correo </p>
+									<p className="mt-1 text-sm text-ink-2 wrap-anywhere">
 										{me.user.email}
 									</p>
 								</div>
@@ -196,7 +176,6 @@ function AccountPage() {
 						<EmailPreferences
 							enabled={me.user.maintenance_emails_enabled}
 							disabled={demo}
-							email={me.user.email}
 						/>
 					)}
 
@@ -208,36 +187,31 @@ function AccountPage() {
 								<CardHeader>
 									<CardTitle>Cambiar contraseña</CardTitle>
 									<CardDescription>
-										Al cambiarla, se cerrarán todas tus sesiones. Volvé a
-										ingresar con tu nueva contraseña.
+										Al cambiarla se cierran todas tus sesiones.
 									</CardDescription>
 								</CardHeader>
 								<CardContent>
 									<CredentialsForm deleting={false} disabled={demo} />
 								</CardContent>
 							</Card>
-							<Card className="border-destructive/30 shadow-none">
+							<Card className="shadow-none">
 								<CardHeader>
-									<CardTitle className="text-destructive">
-										Zona de peligro
-									</CardTitle>
+									<CardTitle>Eliminar cuenta</CardTitle>
 									<CardDescription>
-										Eliminar tu cuenta es permanente. Se eliminarán tus datos de
-										acceso y perfil, y tus vehículos se desvincularán. El
-										historial de servicios y sus registros se conservan.
+										Se borran tu perfil y tu acceso, y tus vehículos se
+										desvinculan. El historial de servicios se conserva.
 									</CardDescription>
 								</CardHeader>
 								<CardContent className="grid gap-4">
 									{me.memberships.length > 0 && (
 										<p className="text-sm text-ink-3">
-											Antes de eliminar tu cuenta, pedí a un administrador que
-											retire tus membresías de los talleres. Si sos el único
-											administrador, agregá otro primero.
+											Antes, pide a otro administrador que te quite del equipo
+											de tus talleres.
 										</p>
 									)}
 									<Button
-										variant="destructive"
-										className="w-fit"
+										variant="outline"
+										className="w-fit text-destructive hover:text-destructive"
 										disabled={demo || me.memberships.length > 0}
 										onClick={() => setDeleting(true)}
 									>
@@ -253,7 +227,7 @@ function AccountPage() {
 				open={deleting}
 				onOpenChange={setDeleting}
 				title="¿Eliminar tu cuenta permanentemente?"
-				description="Perderás el acceso a tus vehículos. Esta acción no se puede deshacer. Confirmá con tu contraseña actual."
+				description="Perderás el acceso a tus vehículos. Esta acción no se puede deshacer. Confirma con tu contraseña actual."
 			>
 				<CredentialsForm
 					deleting
@@ -272,9 +246,6 @@ function AppearanceCard() {
 		<Card className="shadow-none">
 			<CardHeader>
 				<CardTitle>Apariencia</CardTitle>
-				<CardDescription>
-					Elegí cómo querés ver Kilora en este dispositivo.
-				</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<div className="grid grid-cols-3 gap-2">
@@ -387,7 +358,7 @@ function CredentialsForm({
 			ctx.addIssue({
 				code: "custom",
 				path: ["password"],
-				message: "Usá al menos 8 caracteres",
+				message: "Usa al menos 8 caracteres",
 			});
 		if (values.password !== values.confirmation)
 			ctx.addIssue({
@@ -417,7 +388,7 @@ function CredentialsForm({
 						toast.success(
 							deleting
 								? "Tu cuenta fue eliminada"
-								: "Contraseña actualizada. Iniciá sesión de nuevo.",
+								: "Contraseña actualizada. Inicia sesión de nuevo.",
 						);
 						await router.navigate({
 							to: "/login",
@@ -477,58 +448,30 @@ function CredentialsForm({
 function EmailPreferences({
 	enabled,
 	disabled,
-	email,
 }: {
 	enabled: boolean;
 	disabled: boolean;
-	email: string;
 }) {
 	const update = useUpdateEmailPreferences();
 	return (
 		<Card className="shadow-none">
 			<CardHeader>
-				<div className="flex flex-wrap items-center justify-between gap-2">
-					<CardTitle>Correos de mantenimiento</CardTitle>
-					<Badge
-						variant="secondary"
-						className={cn(
-							enabled
-								? "border-ok/25 bg-ok-soft text-ok"
-								: "border-warn/30 bg-warn-soft text-warn",
-						)}
-					>
-						{enabled ? "Permitidos" : "Pausados"}
-					</Badge>
-				</div>
-				<CardDescription className="wrap-anywhere">
-					Control general para todos tus vehículos. Se envían a{" "}
-					<span className="font-medium text-foreground">{email}</span>.
-				</CardDescription>
+				<CardTitle>Notificaciones</CardTitle>
 			</CardHeader>
-			<CardContent className="space-y-3">
-				<div className="flex items-start justify-between gap-4 rounded-lg border bg-muted/40 p-3.5">
-					<div className="min-w-0 space-y-1">
-						<label
-							htmlFor="maintenance-emails"
-							className="cursor-pointer text-sm font-medium"
-						>
-							Recibir avisos de mantenimiento por correo
-						</label>
-						<p
-							id="maintenance-emails-description"
-							className="text-xs leading-relaxed text-ink-2"
-						>
-							{enabled
-								? "Solo te enviaremos avisos de los vehículos donde tengas los recordatorios activados."
-								: "No enviaremos correos de mantenimiento de ningún vehículo. Tus ajustes por vehículo se conservan."}
-						</p>
-					</div>
+			<CardContent>
+				<div className="flex items-center justify-between gap-4">
+					<label
+						htmlFor="maintenance-emails"
+						className="cursor-pointer text-sm font-medium"
+					>
+						Recibir por correo los avisos de mantenimiento
+					</label>
+
 					<button
 						id="maintenance-emails"
 						type="button"
 						role="switch"
 						aria-checked={enabled}
-						aria-describedby="maintenance-emails-description"
 						disabled={disabled || update.isPending}
 						className={cn(
 							"inline-flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
@@ -556,15 +499,6 @@ function EmailPreferences({
 						/>
 					</button>
 				</div>
-				<p className="text-xs leading-relaxed text-ink-3">
-					Esto no afecta los correos de seguridad como verificación de cuenta o
-					cambio de contraseña.
-				</p>
-				{update.isPending && (
-					<output className="block text-xs font-medium text-seal">
-						Guardando preferencia…
-					</output>
-				)}
 			</CardContent>
 		</Card>
 	);

@@ -1,7 +1,7 @@
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, Pencil } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -31,29 +31,34 @@ type Category = components["schemas"]["PartCategory"];
 export function OwnerHistory({
 	vehicleID,
 	userID,
-	bodyType,
+	filters,
+	onFiltersChange,
 	onAddService,
 	onCorrect,
 	onViewPart,
 }: {
 	vehicleID: string;
 	userID: string;
-	bodyType?: components["schemas"]["BodyType"] | null;
+	filters: OwnerHistoryFilters;
+	onFiltersChange: (filters: OwnerHistoryFilters) => void;
 	onAddService: () => void;
 	onCorrect: (record: HistoryRecord) => void;
 	onViewPart: (part: PartKey, record: HistoryRecord) => void;
 }) {
-	const [filters, setFilters] = useState<OwnerHistoryFilters>({});
-	const [search, setSearch] = useState("");
+	const [search, setSearch] = useState(filters.q ?? "");
 	const debouncedSearch = useDebouncedValue(search.trim(), 250);
 
+	const applySearch = useEffectEvent((term: string) => {
+		const nextQ = term || undefined;
+		if (nextQ !== filters.q) onFiltersChange({ ...filters, q: nextQ });
+	});
+
 	useEffect(() => {
-		const nextQ = debouncedSearch || undefined;
-		setFilters((prev) => (prev.q === nextQ ? prev : { ...prev, q: nextQ }));
+		applySearch(debouncedSearch);
 	}, [debouncedSearch]);
 
 	const updateFilters = (next: OwnerHistoryFilters) => {
-		setFilters(next);
+		onFiltersChange(next);
 		setSearch(next.q ?? "");
 	};
 	const active = Object.values(filters).some(Boolean);
@@ -75,28 +80,25 @@ export function OwnerHistory({
 	};
 	return (
 		<section ref={historyRef} className="scroll-mt-20">
-			<div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-				<h2 className="font-display text-xl font-bold sm:text-2xl">
-					Historial de servicios
-				</h2>
-				<output
-					className="basis-full truncate text-xs text-ink-3 tabular-nums sm:basis-auto sm:text-sm"
-					aria-live="polite"
-				>
-					{history.isError
-						? "No se pudo actualizar la búsqueda"
-						: history.isFetching
-							? "Buscando servicios…"
-							: `${plural(total, "servicio", "servicios")}${active ? ` de ${plural(h.unfiltered_total, "registrado", "registrados")}` : ""}`}
-				</output>
-			</div>
-			<OwnerHistoryFiltersForm
-				value={filters}
-				workshops={h.workshops}
-				onChange={updateFilters}
-				search={search}
-				onSearchChange={setSearch}
-			/>
+			<h2 className="mb-3 font-display text-xl font-bold sm:text-2xl">
+				Historial de servicios
+			</h2>
+			<output className="sr-only" aria-live="polite">
+				{history.isError
+					? "No se pudo actualizar la búsqueda"
+					: history.isFetching
+						? "Buscando servicios…"
+						: plural(total, "servicio", "servicios")}
+			</output>
+			{(h.unfiltered_total > 0 || active) && (
+				<OwnerHistoryFiltersForm
+					value={filters}
+					workshops={h.workshops}
+					onChange={updateFilters}
+					search={search}
+					onSearchChange={setSearch}
+				/>
+			)}
 			{history.isError && (
 				<Alert variant="destructive" className="mb-4">
 					<AlertDescription>
@@ -123,12 +125,12 @@ export function OwnerHistory({
 					!history.isFetching &&
 					!history.isError &&
 					(active ? (
-						<div className="rounded-xl border border-dashed bg-card p-6 text-center">
+						<div className="py-6 text-center">
 							<p className="font-medium">
 								No encontramos servicios con esos filtros
 							</p>
 							<p className="mt-1 text-sm text-ink-3">
-								Probá otra palabra o ampliá el rango de fechas.
+								Prueba otra palabra o amplía el rango de fechas.
 							</p>
 							<Button
 								type="button"
@@ -136,7 +138,7 @@ export function OwnerHistory({
 								className="mt-3"
 								onClick={() => updateFilters({})}
 							>
-								Limpiar filtros
+								Quitar filtros
 							</Button>
 						</div>
 					) : (
@@ -148,7 +150,6 @@ export function OwnerHistory({
 						record={record}
 						vehicleID={vehicleID}
 						userID={userID}
-						bodyType={bodyType}
 						onCorrect={onCorrect}
 						onViewPart={onViewPart}
 					/>
@@ -162,7 +163,7 @@ export function OwnerHistory({
 						pageSize={OWNER_HISTORY_PAGE_SIZE}
 						pending={history.isPlaceholderData}
 						onPageChange={changeHistoryPage}
-						className="mt-4 rounded-xl border bg-card px-4"
+						className="mt-4 px-0"
 					/>
 				)}
 		</section>
@@ -173,7 +174,7 @@ const correctionFieldLabels: Record<string, string> = {
 	summary: "Título",
 	performed_on: "Fecha",
 	odometer_km: "Kilometraje",
-	items: "Ítems",
+	items: "Trabajos y repuestos",
 	total: "Total",
 	workshop_notes: "Notas",
 };
@@ -193,7 +194,7 @@ function formatCorrectionChange(key: string, value: unknown): string {
 		return `${label}: ${money(String(value))}`;
 	}
 	if (key === "items" && Array.isArray(value)) {
-		return `${label}: ${plural(value.length, "ítem actualizado", "ítems actualizados")}`;
+		return `${label}: ${plural(value.length, "línea actualizada", "líneas actualizadas")}`;
 	}
 	if (typeof value === "string" || typeof value === "number") {
 		return `${label}: ${value}`;
@@ -205,14 +206,12 @@ function OwnerHistoryRecord({
 	record: r,
 	vehicleID,
 	userID,
-	bodyType,
 	onCorrect,
 	onViewPart,
 }: {
 	record: HistoryRecord;
 	vehicleID: string;
 	userID: string;
-	bodyType?: components["schemas"]["BodyType"] | null;
 	onCorrect: (record: HistoryRecord) => void;
 	onViewPart: (part: PartKey, record: HistoryRecord) => void;
 }) {
@@ -221,9 +220,9 @@ function OwnerHistoryRecord({
 		<Card className="gap-0 p-3.5 shadow-none sm:p-4">
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
 				<div className="min-w-0">
-					<p className="font-mono text-xs text-ink-3 tabular-nums">
-						{day(r.performed_on)}
-						{r.odometer_km != null ? ` · ${formatKm(r.odometer_km)}` : ""}
+					<p className="flex flex-wrap gap-x-3 text-xs text-ink-3 tabular-nums">
+						<span>{day(r.performed_on)}</span>{" "}
+						{r.odometer_km != null && <span>{formatKm(r.odometer_km)}</span>}
 					</p>
 					<h3 className="mt-0.5 font-display text-base leading-snug font-bold wrap-anywhere sm:text-lg">
 						{r.summary}
@@ -231,17 +230,14 @@ function OwnerHistoryRecord({
 					<OwnerHistorySource record={r} />
 				</div>
 				{r.total && (
-					<div className="shrink-0 sm:text-right">
-						<span className="block text-[11px] text-ink-3">Total</span>
-						<span className="font-display text-base font-bold tabular-nums sm:text-lg">
-							{money(r.total)}
-						</span>
-					</div>
+					<p className="shrink-0 font-display text-base font-bold tabular-nums sm:text-lg">
+						{money(r.total)}
+					</p>
 				)}
 			</div>
 
-			<HistoryPartsStrip record={r} bodyType={bodyType} onOpen={onViewPart} />
-			<HistoryItems items={r.items} appearance="categorized" />
+			<HistoryPartsStrip record={r} onOpen={onViewPart} />
+			<HistoryItems items={r.items} />
 
 			{r.workshop_notes && <WorkshopNotes notes={r.workshop_notes} />}
 			{r.receipt && (
@@ -256,23 +252,20 @@ function OwnerHistoryRecord({
 					formatCorrectionChange(k, v),
 				);
 				return (
-					<div
-						key={c.id}
-						className="mt-3 rounded-md border border-warn/25 bg-warn-soft/50 px-3 py-2 text-xs text-ink-2"
-					>
+					<div key={c.id} className="mt-3 text-xs text-ink-2">
 						<p className="font-medium text-foreground wrap-anywhere">
 							Corrección del {day(c.created_at)}: {c.reason}
 						</p>
 						{changes.length > 0 && (
 							<p className="mt-0.5 text-ink-3 wrap-anywhere">
-								{changes.join(" · ")}
+								{changes.join(", ")}
 							</p>
 						)}
 					</div>
 				);
 			})}
 
-			<div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+			<div className="mt-3 flex flex-wrap items-center justify-between gap-2">
 				<ServiceExplanation
 					vehicleID={vehicleID}
 					recordID={r.id}
@@ -315,7 +308,7 @@ function OwnerHistoryFiltersForm({
 }) {
 	const active = Object.values(value).some(Boolean) || search.length > 0;
 	return (
-		<div className="mb-4 flex flex-col gap-2.5 rounded-xl border bg-card p-3 lg:flex-row lg:items-center">
+		<div className="mb-4 flex flex-col gap-2.5 lg:flex-row lg:items-center">
 			<form
 				className="flex min-w-0 flex-1 gap-2"
 				onSubmit={(event) => {
@@ -326,7 +319,7 @@ function OwnerHistoryFiltersForm({
 				<SearchInput
 					type="search"
 					aria-label="Buscar en el historial de servicios"
-					placeholder="Buscar servicio, pieza, marca o taller…"
+					placeholder="Buscar servicio, repuesto o taller"
 					value={search}
 					maxLength={200}
 					onChange={(event) => onSearchChange(event.target.value)}
@@ -395,38 +388,30 @@ function OwnerHistorySource({ record }: { record: HistoryRecord }) {
 	const sourceName =
 		record.workshop_name ||
 		externalWorkshop ||
-		(record.source === "propietario" ? "Registro personal" : "Taller");
+		(record.source === "propietario" ? "Agregado por ti" : "Taller");
 	return (
 		<div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-			<span className="font-medium text-seal wrap-anywhere">{sourceName}</span>
+			<span className="text-ink-2 wrap-anywhere">{sourceName}</span>
 			{record.workshop_verified_at && (
 				<span className="inline-flex items-center gap-1 font-medium text-seal">
 					<BadgeCheck className="size-3.5 shrink-0" aria-hidden />
 					Taller verificado
 				</span>
 			)}
-			<span aria-hidden className="text-ink-3">
-				·
-			</span>
-			<span className="text-ink-3">
-				{record.source === "propietario"
-					? "Agregado por el propietario"
-					: "Registrado por el taller"}
-			</span>
 		</div>
 	);
 }
 
 function OwnerHistoryEmpty({ onAddService }: { onAddService: () => void }) {
 	return (
-		<div className="space-y-2 rounded-xl border border-dashed bg-card p-6">
-			<p className="font-medium">Empezá con el último servicio de tu carro</p>
+		<div className="space-y-2 rounded-xl border bg-card p-6">
+			<p className="font-medium">Todavía no hay servicios</p>
 			<p className="text-sm text-ink-3">
-				Usá una foto del recibo o anotá lo que le hicieron. No necesitás que el
-				taller use Kilora ni completar todo el historial de una vez.
+				Agrega el último con una foto del recibo y te avisamos cuándo toca el
+				próximo mantenimiento.
 			</p>
 			<Button type="button" variant="outline" onClick={onAddService}>
-				Guardar mi primer servicio
+				Agregar servicio
 			</Button>
 		</div>
 	);
@@ -449,7 +434,7 @@ function WorkshopNotes({ notes }: { notes: string }) {
 	}, [expanded]);
 
 	return (
-		<div className="mt-3 rounded-md bg-muted/50 px-3 py-2 text-sm text-ink-2">
+		<div className="mt-3 text-sm text-ink-2">
 			<p
 				ref={textRef}
 				className={cn(

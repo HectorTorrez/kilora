@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, FileText, Sparkles } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,24 +19,15 @@ import { CopyField } from "./workshop-ui";
 
 type Created = Awaited<ReturnType<typeof ownerActions.createReport>>;
 
-/**
- * Reporte para vender el vehículo: un enlace de solo lectura con todo el
- * historial, sin montos ni notas, y un resumen escrito con IA.
- */
 export function ResaleReport({
 	vehicleID,
-	open: controlledOpen,
+	open,
 	onOpenChange,
-	hideTrigger = false,
 }: {
 	vehicleID: string;
-	open?: boolean;
-	onOpenChange?: (open: boolean) => void;
-	hideTrigger?: boolean;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
 }) {
-	const [internalOpen, setInternalOpen] = useState(false);
-	const open = controlledOpen ?? internalOpen;
-	const setOpen = onOpenChange ?? setInternalOpen;
 	const [created, setCreated] = useState<Created | null>(null);
 	const status = useQuery({ ...ownerReportQuery(vehicleID), enabled: open });
 	const reportKeys = [queryKeys.owner.report(vehicleID)] as const;
@@ -55,92 +46,75 @@ export function ResaleReport({
 		});
 
 	return (
-		<>
-			{!hideTrigger && (
-				<Button type="button" variant="outline" onClick={() => setOpen(true)}>
-					<FileText />
-					Reporte para venta
-				</Button>
-			)}
-			<Dialog open={open} onOpenChange={setOpen}>
-				<DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-					<DialogHeader>
-						<DialogTitle>Reporte para venta</DialogTitle>
-						<DialogDescription className="tabular-nums">
-							Un enlace con todo el historial del vehículo para compartir con
-							quien te lo quiera comprar. Muestra los servicios, fechas,
-							kilometraje y talleres; nunca los montos ni las notas. Vale 30
-							días.
-						</DialogDescription>
-					</DialogHeader>
-					{create.isPending ? (
-						<p className="flex items-center gap-2 text-sm text-ink-3">
-							<Sparkles className="size-4 text-primary" aria-hidden />
-							Preparando el reporte y su resumen…
-						</p>
-					) : created ? (
-						<div className="grid gap-3">
-							<CopyField value={created.url} label="Enlace del reporte" />
-							<WhatsAppShare
-								whatsAppURL={created.whatsapp_url}
-								phoneLabel="WhatsApp del comprador"
-							/>
-							<Button asChild variant="outline" size="sm" className="w-fit">
-								<a href={created.url} target="_blank" rel="noopener noreferrer">
-									<ExternalLink className="size-4" />
-									Ver reporte
-								</a>
-							</Button>
-						</div>
-					) : active ? (
-						<p className="text-sm text-ink-2 tabular-nums">
-							Hay un enlace activo hasta el {date(active.expires_at)}. Por
-							seguridad no se puede volver a mostrar: creá uno nuevo para
-							copiarlo (el anterior deja de funcionar).
-						</p>
-					) : null}
-					{active?.summary ? (
-						<div className="rounded-md bg-seal-soft/60 p-3 text-sm">
-							<p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-seal">
-								<Sparkles className="size-3.5" aria-hidden />
-								Resumen del historial
-							</p>
-							<p className="leading-relaxed wrap-anywhere">{active.summary}</p>
-						</div>
-					) : null}
-					<div className="flex flex-wrap gap-2 border-t pt-4">
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+				<DialogHeader>
+					<DialogTitle>Reporte para venta</DialogTitle>
+					<DialogDescription className="tabular-nums">
+						Un enlace con el historial para quien quiera comprarte el vehículo.
+						No muestra montos ni notas y dura 30 días.
+					</DialogDescription>
+				</DialogHeader>
+				{create.isPending ? (
+					<p className="text-sm text-ink-3">Preparando el reporte…</p>
+				) : created ? (
+					<div className="grid gap-3">
+						<CopyField value={created.url} label="Enlace del reporte" />
+						<WhatsAppShare
+							whatsAppURL={created.whatsapp_url}
+							phoneLabel="WhatsApp del comprador"
+						/>
+						<Button asChild variant="outline" size="sm" className="w-fit">
+							<a href={created.url} target="_blank" rel="noopener noreferrer">
+								<ExternalLink className="size-4" />
+								Ver reporte
+							</a>
+						</Button>
+					</div>
+				) : active ? (
+					<p className="text-sm text-ink-2 tabular-nums">
+						Hay un enlace activo hasta el {date(active.expires_at)}. Si creas
+						uno nuevo, el anterior deja de funcionar.
+					</p>
+				) : null}
+				{active?.summary ? (
+					<div className="text-sm">
+						<p className="mb-1 font-medium">Resumen del historial</p>
+						<p className="leading-relaxed wrap-anywhere">{active.summary}</p>
+					</div>
+				) : null}
+				<div className="flex flex-wrap gap-2 border-t pt-4">
+					<Button
+						type="button"
+						variant={created ? "outline" : "default"}
+						loading={create.isPending}
+						disabled={create.isPending}
+						onClick={generate}
+					>
+						{active ? "Crear enlace nuevo" : "Crear enlace"}
+					</Button>
+					{active ? (
 						<Button
 							type="button"
-							variant={created ? "outline" : "default"}
-							loading={create.isPending}
-							disabled={create.isPending}
-							onClick={generate}
+							variant="ghost"
+							className="text-destructive"
+							loading={revoke.isPending}
+							disabled={revoke.isPending}
+							onClick={() =>
+								revoke.mutate(undefined, {
+									onSuccess: () => {
+										setCreated(null);
+										toast.success("Enlace desactivado");
+									},
+									onError: (e) => toast.error(errorMessage(e)),
+								})
+							}
 						>
-							{active ? "Crear enlace nuevo" : "Crear enlace"}
+							Desactivar enlace
 						</Button>
-						{active ? (
-							<Button
-								type="button"
-								variant="ghost"
-								className="text-destructive"
-								loading={revoke.isPending}
-								disabled={revoke.isPending}
-								onClick={() =>
-									revoke.mutate(undefined, {
-										onSuccess: () => {
-											setCreated(null);
-											toast.success("Enlace desactivado");
-										},
-										onError: (e) => toast.error(errorMessage(e)),
-									})
-								}
-							>
-								Desactivar enlace
-							</Button>
-						) : null}
-					</div>
-				</DialogContent>
-			</Dialog>
-		</>
+					) : null}
+				</div>
+			</DialogContent>
+		</Dialog>
 	);
 }

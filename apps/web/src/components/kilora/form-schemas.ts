@@ -8,16 +8,16 @@ export function requiredText(message: string) {
 export const optionalText = z
 	.string()
 	.trim()
-	.max(2000, "Usá como máximo 2000 caracteres");
+	.max(2000, "Usa como máximo 2000 caracteres");
 
 export const personName = z
 	.string()
 	.trim()
-	.min(1, "Ingresá el nombre")
-	.max(100, "Usá como máximo 100 caracteres")
+	.min(1, "Ingresa el nombre")
+	.max(100, "Usa como máximo 100 caracteres")
 	.regex(
 		/^[\p{L}\p{M}]+\.?(?:[ ’'-][\p{L}\p{M}]+\.?)*$/u,
-		"Usá letras, espacios, apóstrofos o guiones",
+		"Usa letras, espacios, apóstrofos o guiones",
 	);
 export const optionalPersonName = z
 	.string()
@@ -27,13 +27,13 @@ export const optionalPersonName = z
 export const vehicleText = z
 	.string()
 	.trim()
-	.min(1, "Ingresá la marca o el modelo")
-	.max(100, "Usá como máximo 100 caracteres")
+	.min(1, "Ingresa la marca o el modelo")
+	.max(100, "Usa como máximo 100 caracteres")
 	.regex(
 		/^[\p{L}\p{M}\d .’'&()+/-]+$/u,
-		"Usá letras, números o signos propios de la marca o modelo",
+		"Usa letras, números o signos propios de la marca o modelo",
 	)
-	.regex(/[\p{L}\d]/u, "Ingresá una marca o modelo válido");
+	.regex(/[\p{L}\d]/u, "Ingresa una marca o modelo válido");
 export const optionalVehicleText = z
 	.string()
 	.trim()
@@ -46,7 +46,7 @@ export const plateField = z
 	.transform((value) => value.replace(/[\s-]/g, ""))
 	.refine(
 		(value) => !value || /^[A-Z0-9]{3,12}$/.test(value),
-		"Usá entre 3 y 12 letras o números para la placa",
+		"Usa entre 3 y 12 letras o números para la placa",
 	);
 
 export const quantityField = z
@@ -57,7 +57,7 @@ export const quantityField = z
 			/^\d+(\.\d{1,2})?$/.test(value) &&
 			Number(value) > 0 &&
 			Number(value) < 100_000_000,
-		"Ingresá una cantidad mayor a 0 y menor a 100,000,000, con hasta 2 decimales",
+		"Ingresa una cantidad mayor a 0 y menor a 100,000,000, con hasta 2 decimales",
 	);
 
 export function yearBounds() {
@@ -66,7 +66,7 @@ export function yearBounds() {
 
 export function optionalYearField() {
 	const { min, max } = yearBounds();
-	const message = `Ingresá un año entre ${min} y ${max}`;
+	const message = `Ingresa un año entre ${min} y ${max}`;
 	return z
 		.string()
 		.trim()
@@ -88,13 +88,13 @@ export function kmField(required = false) {
 		.superRefine((value, ctx) => {
 			if (!value) {
 				if (required)
-					ctx.addIssue({ code: "custom", message: "Ingresá el kilometraje" });
+					ctx.addIssue({ code: "custom", message: "Ingresa el kilometraje" });
 				return;
 			}
 			if (!/^\d+$/.test(value) || Number(value) > 2_147_483_647)
 				ctx.addIssue({
 					code: "custom",
-					message: "Ingresá un entero entre 0 y 2,147,483,647",
+					message: "Ingresa un entero entre 0 y 2,147,483,647",
 				});
 		});
 }
@@ -106,14 +106,14 @@ export function moneyField(required = false) {
 		.superRefine((value, ctx) => {
 			if (!value) {
 				if (required)
-					ctx.addIssue({ code: "custom", message: "Ingresá un monto" });
+					ctx.addIssue({ code: "custom", message: "Ingresa un monto" });
 				return;
 			}
 			if (!/^\d+(\.\d{1,2})?$/.test(value) || Number(value) >= 10_000_000_000)
 				ctx.addIssue({
 					code: "custom",
 					message:
-						"Ingresá un monto entre 0 y 9,999,999,999.99, con hasta 2 decimales",
+						"Ingresa un monto entre 0 y 9,999,999,999.99, con hasta 2 decimales",
 				});
 		});
 }
@@ -124,7 +124,7 @@ export const emailField = z
 	.max(254, "El correo es demasiado largo")
 	.refine(
 		(value) => z.email().safeParse(value).success,
-		"Ingresá un correo válido",
+		"Ingresa un correo válido",
 	);
 
 function isPastDate(value: string) {
@@ -142,20 +142,20 @@ export function optionalDateField() {
 		.string()
 		.refine(
 			(value) => !value || isPastDate(value),
-			"Ingresá una fecha válida que no sea futura",
+			"Ingresa una fecha válida que no sea futura",
 		);
 }
 
 export function pastDateField() {
 	return z
 		.string()
-		.min(1, "Ingresá la fecha")
-		.refine(isPastDate, "Ingresá una fecha válida que no sea futura");
+		.min(1, "Ingresa la fecha")
+		.refine(isPastDate, "Ingresa una fecha válida que no sea futura");
 }
 
-export const workshopName = requiredText("Ingresá el nombre del taller").max(
+export const workshopName = requiredText("Ingresa el nombre del taller").max(
 	100,
-	"Usá como máximo 100 caracteres",
+	"Usa como máximo 100 caracteres",
 );
 
 export type NitKind = "nit" | "dui";
@@ -213,18 +213,18 @@ export const optionalNit = z
 		if (!value) return;
 		const digits = value.replace(/-/g, "");
 		const fail = (message: string) => ctx.addIssue({ code: "custom", message });
-		if (!/^\d+$/.test(digits)) return fail("Usá solo números y guiones");
+		if (!/^\d+$/.test(digits)) return fail("Usa solo números y guiones");
 		// Sin guiones y a medias no se sabe el tipo; la descripción del campo
 		// ya muestra cuántos dígitos faltan.
 		if (!value.includes("-") && ![9, 14].includes(digits.length))
 			return fail("Faltan dígitos para completar el documento");
 		if (nitKind(value) === "dui") {
 			if (digits.length !== 9)
-				return fail(`El DUI tiene 9 dígitos (llevás ${digits.length})`);
+				return fail(`El DUI tiene 9 dígitos (llevas ${digits.length})`);
 			if (!validDui(digits))
-				return fail("Este DUI no es válido: revisá el último dígito");
+				return fail("Este DUI no es válido: revisa el último dígito");
 			return;
 		}
 		if (digits.length !== 14)
-			fail(`El NIT tiene 14 dígitos (llevás ${digits.length})`);
+			fail(`El NIT tiene 14 dígitos (llevas ${digits.length})`);
 	});

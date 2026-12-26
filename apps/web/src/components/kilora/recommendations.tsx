@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { components } from "@kilora/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Plus, Sparkles, X } from "lucide-react";
+import { Check, ListChecks, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ import {
 } from "@/features/taller/recommendations";
 import { categoryLabels } from "@/lib/domain";
 import { applyFormError } from "@/lib/form-errors";
-import { day, km, number } from "@/lib/format";
+import { day, km } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { dueText, type Urgency, urgency } from "@/lib/recommendations";
 import { cn } from "@/lib/utils";
@@ -36,18 +36,17 @@ import { kmField, requiredText } from "./form-schemas";
 
 type Suggestion = components["schemas"]["RecommendationSuggestion"];
 
-const urgencyStyle: Record<Urgency, string> = {
+const urgencyStyle: Record<Exclude<Urgency, "programada">, string> = {
 	vencida: "bg-destructive/10 text-destructive",
 	proxima: "bg-warn-soft text-warn",
-	programada: "bg-secondary text-ink-2",
 };
-const urgencyLabel: Record<Urgency, string> = {
+const urgencyLabel: Record<Exclude<Urgency, "programada">, string> = {
 	vencida: "Vencida",
 	proxima: "Próxima",
-	programada: "Programada",
 };
 
 export function UrgencyBadge({ value }: { value: Urgency }) {
+	if (value === "programada") return null;
 	return (
 		<span
 			className={cn(
@@ -62,9 +61,9 @@ export function UrgencyBadge({ value }: { value: Urgency }) {
 
 const recommendationSchema = z
 	.object({
-		description: requiredText("Contá qué trabajo recomendás").max(
+		description: requiredText("Cuenta qué trabajo recomiendas").max(
 			200,
-			"Usá como máximo 200 caracteres",
+			"Usa como máximo 200 caracteres",
 		),
 		category: z.string(),
 		due_date: z.string(),
@@ -72,7 +71,7 @@ const recommendationSchema = z
 	})
 	.refine((value) => value.due_date || value.due_km, {
 		path: ["due_km"],
-		message: "Indicá una fecha, un kilometraje o ambos",
+		message: "Indica una fecha, un kilometraje o ambos",
 	});
 
 const categoryOptions = [
@@ -168,10 +167,7 @@ function RecommendationForm({
 						optional
 					/>
 				</div>
-				<p className="-mt-2 text-xs text-ink-3">
-					Indicá una fecha, un kilometraje o ambos. Lo que llegue primero marca
-					la recomendación como próxima o vencida.
-				</p>
+
 				<SelectField
 					name="category"
 					label="Categoría"
@@ -258,7 +254,6 @@ export function RecommendationsCard({
 	return (
 		<SectionCard
 			title="Recomendaciones"
-			description="Trabajos a futuro para avisarle al cliente."
 			actions={
 				canWrite && (
 					<div className="flex gap-1">
@@ -274,7 +269,7 @@ export function RecommendationsCard({
 								})
 							}
 						>
-							<Sparkles className="size-3.5" />
+							<ListChecks className="size-3.5" />{" "}
 							{suggest.isPending ? "Revisando…" : "Sugerir"}
 						</Button>
 						<Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
@@ -287,13 +282,9 @@ export function RecommendationsCard({
 			bodyClassName="p-0 sm:p-0"
 		>
 			{suggestions ? (
-				<div className="border-b bg-muted/40 px-4 py-3 sm:px-5">
+				<div className="border-b px-4 py-3 sm:px-5">
 					<div className="flex items-center justify-between gap-2">
-						<p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-2">
-							<Sparkles
-								className="size-3.5 shrink-0 text-primary"
-								aria-hidden
-							/>
+						<p className="min-w-0 text-xs font-medium text-ink-2">
 							Sugerencias según el historial
 						</p>
 						<Button
@@ -308,16 +299,12 @@ export function RecommendationsCard({
 					</div>
 					{suggestions.length === 0 ? (
 						<p className="mt-1 text-[13px] text-ink-3">
-							Nada por ahora: según el historial y el kilometraje, todo está al
-							día o ya tiene una recomendación pendiente.
+							No hay trabajos nuevos que sugerir.
 						</p>
 					) : (
-						<ul className="mt-2 space-y-2">
+						<ul className="divide-y">
 							{suggestions.map((s) => (
-								<li
-									key={s.category}
-									className="flex items-start gap-3 rounded-md border bg-card p-2.5"
-								>
+								<li key={s.category} className="flex items-start gap-3 py-2.5">
 									<div className="min-w-0 flex-1">
 										<p className="text-[13px] font-medium wrap-anywhere">
 											{s.description}
@@ -325,12 +312,11 @@ export function RecommendationsCard({
 										<p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
 											<UrgencyBadge value={s.overdue ? "vencida" : "proxima"} />
 											<span>
-												Último: {day(s.last_performed_on)}
+												Último cambio: {day(s.last_performed_on)}{" "}
 												{s.last_odometer_km != null
-													? ` · ${km(s.last_odometer_km)}`
+													? `, ${km(s.last_odometer_km)}`
 													: ""}
 											</span>
-											<span>· {categoryLabels[s.category]}</span>
 										</p>
 									</div>
 									<div className="flex shrink-0 gap-1">
@@ -383,8 +369,8 @@ export function RecommendationsCard({
 				</div>
 			) : null}
 			{isLoading ? null : !pending.length && !resolved.length ? (
-				<p className="px-4 py-6 text-center text-[13px] text-ink-3 sm:px-5">
-					Sin recomendaciones pendientes.
+				<p className="px-4 py-6 text-[13px] text-ink-3 sm:px-5">
+					Aquí verás los trabajos que le sugieras al cliente.
 				</p>
 			) : (
 				<ul className="divide-y">
@@ -397,7 +383,6 @@ export function RecommendationsCard({
 								<p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
 									<UrgencyBadge value={urgency(r, currentKm)} />
 									<span>{dueText(r)}</span>
-									{r.category && <span>· {categoryLabels[r.category]}</span>}
 								</p>
 							</div>
 							{canWrite && (
@@ -452,7 +437,7 @@ export function RecommendationsCard({
 									setVisiblePendingCount((count) => count + PENDING_STEP)
 								}
 							>
-								Ver más ({number(hiddenPendingCount)} pendientes)
+								Ver más
 							</Button>
 						</li>
 					)}
@@ -479,7 +464,6 @@ export function RecommendationsCard({
 					open={open}
 					onOpenChange={setOpen}
 					title="Nueva recomendación"
-					description="Un trabajo que el vehículo va a necesitar. Aparece en la ficha y en el resumen del taller cuando se acerca la fecha."
 				>
 					<RecommendationForm
 						workshopID={workshopID}

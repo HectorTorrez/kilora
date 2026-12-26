@@ -38,9 +38,9 @@ import { PartField, PartPreview } from "./part-picker";
 type S = components["schemas"];
 
 const jobSchema = z.object({
-	description: requiredText("Ingresá el trabajo realizado").max(
+	description: requiredText("Ingresa el trabajo realizado").max(
 		200,
-		"Usá como máximo 200 caracteres",
+		"Usa como máximo 200 caracteres",
 	),
 	part: z.string(),
 	labor_price: moneyField(),
@@ -58,12 +58,7 @@ export function JobDialog({
 	onOpenChange: (open: boolean) => void;
 }) {
 	return (
-		<FormDialog
-			open={open}
-			onOpenChange={onOpenChange}
-			title="Agregar trabajo"
-			description="Un trabajo es lo que se cobra como mano de obra. Las piezas se agregan dentro de cada trabajo."
-		>
+		<FormDialog open={open} onOpenChange={onOpenChange} title="Agregar trabajo">
 			<JobForm
 				workshopID={workshopID}
 				orderID={orderID}
@@ -105,7 +100,7 @@ function JobForm({
 			await job.mutateAsync({
 				description: values.description,
 				labor_price: values.labor_price || "0",
-				// La API deduce la categoría a partir de la pieza.
+
 				part: isPartKey(values.part) ? values.part : null,
 			});
 			toast.success("Trabajo agregado");
@@ -158,11 +153,11 @@ function JobForm({
 }
 
 const partSchema = z.object({
-	name: requiredText("Ingresá el nombre de la pieza").max(
+	name: requiredText("Ingresa el nombre del repuesto").max(
 		200,
-		"Usá como máximo 200 caracteres",
+		"Usa como máximo 200 caracteres",
 	),
-	brand: optionalText.max(100, "Usá como máximo 100 caracteres"),
+	brand: optionalText.max(100, "Usa como máximo 100 caracteres"),
 	quantity: quantityField,
 	unit_price: moneyField(),
 });
@@ -182,8 +177,10 @@ export function PartDialog({
 		<FormDialog
 			open={!!job}
 			onOpenChange={onOpenChange}
-			title="Agregar pieza"
-			description={job ? `Pieza usada en «${job.description}».` : undefined}
+			title={
+				job ? `Agregar repuesto a «${job.description}»` : "Agregar repuesto"
+			}
+			titleClassName="wrap-anywhere"
 		>
 			{job && (
 				<PartForm
@@ -237,7 +234,7 @@ function PartForm({
 					unit_price: values.unit_price || "0",
 				},
 			});
-			toast.success("Pieza agregada");
+			toast.success("Repuesto agregado");
 			onDone();
 		} catch (error) {
 			applyFormError(form, error);
@@ -250,7 +247,7 @@ function PartForm({
 				<div className="grid gap-5 sm:grid-cols-2">
 					<TextField
 						name="name"
-						label="Pieza"
+						label="Repuesto"
 						placeholder="Ej. Pastillas delanteras"
 						maxLength={200}
 						autoFocus
@@ -259,8 +256,7 @@ function PartForm({
 					<TextField
 						name="brand"
 						label="Marca"
-						placeholder="Sin registrar"
-						description="Completá solo la marca confirmada del repuesto."
+						placeholder="Ej. Bosch"
 						maxLength={100}
 						optional
 					/>
@@ -284,7 +280,7 @@ function PartForm({
 				<RootError />
 				<FormActions>
 					<CancelButton onClick={onDone} />
-					<SubmitButton pending={part.isPending}>Agregar pieza</SubmitButton>
+					<SubmitButton pending={part.isPending}>Agregar repuesto</SubmitButton>
 				</FormActions>
 			</form>
 		</Form>
@@ -292,7 +288,7 @@ function PartForm({
 }
 
 const editSchema = z.object({
-	reason: requiredText("Ingresá el motivo de ingreso"),
+	reason: requiredText("Ingresa el motivo de ingreso"),
 	km: kmField(),
 	public_notes: optionalText,
 	internal_notes: optionalText,
@@ -382,7 +378,7 @@ function EditOrderForm({
 				<TextField name="reason" label="Motivo de ingreso" autoFocus required />
 				<NumberField
 					name="km"
-					label="Kilometraje de ingreso"
+					label="Kilometraje al ingreso"
 					suffix="km"
 					min={0}
 					step={1}
@@ -392,7 +388,6 @@ function EditOrderForm({
 				<TextareaField
 					name="public_notes"
 					label="Notas para el propietario"
-					description="Aparecen en el historial del vehículo cuando la orden se publica."
 					optional
 				/>
 				<TextareaField
@@ -400,10 +395,9 @@ function EditOrderForm({
 					label={
 						<span className="inline-flex items-center gap-1.5">
 							<Lock className="size-3.5 text-ink-3" aria-hidden="true" />
-							Notas internas
+							Notas internas (solo tu taller){" "}
 						</span>
 					}
-					description="Solo las ve tu taller. Nunca se muestran al propietario ni a otros talleres."
 					optional
 				/>
 				<RootError />
@@ -417,7 +411,7 @@ function EditOrderForm({
 }
 
 const cancelSchema = z.object({
-	reason: requiredText("Contá por qué se cancela la orden"),
+	reason: requiredText("Cuenta por qué se cancela la orden"),
 });
 
 export function CancelOrderDialog({
@@ -436,7 +430,7 @@ export function CancelOrderDialog({
 			open={open}
 			onOpenChange={onOpenChange}
 			title={`¿Cancelar la orden #${order.number}?`}
-			description="La orden se cierra y no se publica en el historial del vehículo. Esta acción no se puede deshacer."
+			description="No se publicará en el historial del vehículo. No se puede deshacer."
 		>
 			<CancelOrderForm
 				workshopID={workshopID}

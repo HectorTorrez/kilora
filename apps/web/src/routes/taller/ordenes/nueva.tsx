@@ -31,7 +31,6 @@ import {
 	PageHeader,
 	Plate,
 	SectionCard,
-	StepTitle,
 } from "@/components/kilora/workshop-ui";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -96,8 +95,8 @@ const reasons = [
 ];
 
 const receptionSchema = z.object({
-	branch: z.string().min(1, "Elegí una sucursal"),
-	reason: requiredText("Ingresá el motivo de ingreso"),
+	branch: z.string().min(1, "Elige una sucursal"),
+	reason: requiredText("Ingresa el motivo de ingreso"),
 	km: kmField(),
 	notes: optionalText,
 });
@@ -128,11 +127,7 @@ function VehiclePickerCard({
 }) {
 	return (
 		<SectionCard
-			title={
-				<StepTitle n={1} done={!!chosen}>
-					Vehículo
-				</StepTitle>
-			}
+			title="Vehículo"
 			actions={
 				!chosen && (
 					<Button
@@ -148,15 +143,14 @@ function VehiclePickerCard({
 			}
 		>
 			{chosen ? (
-				<div className="flex items-center gap-3 rounded-md border border-seal/30 bg-seal-soft/50 p-3">
+				<div className="flex items-center gap-3">
 					<Plate value={chosen.plate} />
 					<div className="min-w-0 flex-1">
 						<p className="truncate text-[13.5px] font-semibold">
 							{chosen.make} {chosen.model} {chosen.year ?? ""}
 						</p>
 						<p className="truncate text-xs text-ink-3">
-							{chosen.customer?.full_name || "Sin cliente"} · último km{" "}
-							{formatKm(chosen.last_odometer_km)}
+							{chosen.customer?.full_name || "Sin cliente"}
 						</p>
 					</div>
 					<Button type="button" variant="ghost" size="sm" onClick={onClear}>
@@ -179,12 +173,13 @@ function VehiclePickerCard({
 						<Skeleton className="h-24" />
 					) : matches.length ? (
 						<ul className="grid gap-2 sm:grid-cols-2">
+							{" "}
 							{matches.map((v) => (
-								<li key={v.id}>
+								<li key={v.id} className="min-w-0">
 									<button
 										type="button"
 										onClick={() => onSelect(v)}
-										className="pressable flex w-full items-center gap-3 rounded-md border bg-background/50 p-2.5 text-left hover:border-seal/40 hover:bg-seal-soft/40"
+										className="pressable flex w-full items-center gap-3 rounded-md bg-secondary/50 p-2.5 text-left hover:bg-secondary"
 									>
 										<Plate value={v.plate} />
 										<span className="min-w-0 flex-1">
@@ -200,16 +195,16 @@ function VehiclePickerCard({
 							))}
 						</ul>
 					) : (
-						<div className="rounded-md border border-dashed p-5 text-center text-sm text-ink-3">
+						<p className="py-3 text-sm text-ink-3">
 							No encontramos ese vehículo.{" "}
 							<button
 								type="button"
 								className="font-semibold text-seal hover:underline"
 								onClick={onCreateClick}
 							>
-								Registrarlo ahora
+								Registrar vehículo
 							</button>
-						</div>
+						</p>
 					)}
 				</div>
 			)}
@@ -231,21 +226,10 @@ function ReceptionFormCard({
 	branches: BranchOption[];
 }) {
 	return (
-		<SectionCard
-			title={
-				<StepTitle n={2} done={!!reason}>
-					Recepción
-				</StepTitle>
-			}
-		>
+		<SectionCard title="Motivo de ingreso">
 			<div className="grid gap-5">
 				<div className="grid gap-2">
-					<TextField
-						name="reason"
-						label="Motivo de ingreso"
-						required
-						placeholder="¿Qué reporta el cliente?"
-					/>
+					<TextField name="reason" label="¿Qué reporta el cliente?" required />
 					<div className="flex flex-wrap gap-1.5">
 						{reasons.map((r) => (
 							<button
@@ -295,12 +279,11 @@ function ReceptionFormCard({
 					label={
 						<span className="inline-flex items-center gap-1.5">
 							<Lock className="size-3.5 text-ink-3" aria-hidden="true" />
-							Notas internas
+							Notas internas (solo tu taller){" "}
 						</span>
 					}
 					optional
-					placeholder="Ej. El cliente pide que lo llamen antes de cambiar piezas"
-					description="Solo las ve tu taller. Nunca se muestran al propietario ni a otros talleres."
+					placeholder="Ej. El cliente pide que lo llamen antes de cambiar repuestos"
 				/>
 				<RootError />
 			</div>
@@ -335,7 +318,6 @@ function OrderSummaryAside({
 						{
 							label: "Kilometraje",
 							value: km && formatKm(km),
-							mono: true,
 						},
 						{
 							label: "Sucursal",
@@ -352,9 +334,6 @@ function OrderSummaryAside({
 				>
 					{isPending ? "Registrando…" : "Registrar orden"}
 				</Button>
-				<p className="mt-2 text-center text-[11.5px] text-ink-3">
-					La orden queda en estado Recibido.
-				</p>
 			</SectionCard>
 		</aside>
 	);
@@ -375,11 +354,11 @@ function MobileSubmitBar({
 				<div className="min-w-0">
 					<p className="truncate text-xs font-medium">
 						{chosen
-							? `${chosen.plate || "Sin placa"} · ${chosen.make} ${chosen.model}`
-							: "Elegí un vehículo"}
+							? `${chosen.plate || "Sin placa"}, ${chosen.make} ${chosen.model}`
+							: "Elige un vehículo"}
 					</p>
 					<p className="truncate text-[11px] text-ink-3">
-						{reason || "Ingresá el motivo"}
+						{reason || "Ingresa el motivo"}
 					</p>
 				</div>
 				<Button
@@ -459,7 +438,7 @@ function NewOrderPage() {
 
 	const submit = form.handleSubmit(async (values) => {
 		if (!chosen) {
-			form.setError("root", { message: "Elegí un vehículo del taller" });
+			form.setError("root", { message: "Elige un vehículo del taller" });
 			return;
 		}
 		try {
@@ -482,7 +461,7 @@ function NewOrderPage() {
 					);
 				} catch {
 					toast.error(
-						"La orden se creó, pero no pudimos guardar el acta de recepción. Podés registrarla desde la orden.",
+						"La orden se creó, pero no pudimos guardar la recepción. Puedes registrarla desde la orden.",
 					);
 				} finally {
 					setSavingIntake(false);
@@ -502,7 +481,6 @@ function NewOrderPage() {
 			<PageHeader
 				back={<BackLink to="/taller/ordenes">Órdenes</BackLink>}
 				title="Nueva orden"
-				description="Elegí el vehículo y escribí el motivo de ingreso. Trabajos, piezas y cotización se agregan después, desde la orden."
 			/>
 
 			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -540,14 +518,7 @@ function NewOrderPage() {
 						</form>
 					</Form>
 
-					<SectionCard
-						title={
-							<StepTitle n={3} done={hasIntakeDraftData(intakeDraft)}>
-								Recepción express y tablero (opcional)
-							</StepTitle>
-						}
-						description="Escaneá el tablero con IA para llenar el kilometraje y dejar constancia fechada de combustible, testigos y estado exterior."
-					>
+					<SectionCard title="Recepción del vehículo (opcional)">
 						<OrderIntakeEditor
 							workshopID={workshopID}
 							value={intakeDraft}
@@ -567,7 +538,6 @@ function NewOrderPage() {
 					open={creating}
 					onOpenChange={setCreating}
 					title="Registrar vehículo"
-					description="Queda como provisional hasta que el propietario acepte la invitación. Cliente, marca y modelo son obligatorios."
 				>
 					<VehicleForm
 						workshopID={workshopID}

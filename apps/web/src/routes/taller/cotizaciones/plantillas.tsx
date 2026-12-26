@@ -44,11 +44,11 @@ import {
 } from "@/features/taller/quote-templates";
 import { useWorkshopId } from "@/features/taller/session";
 import { applyFormError } from "@/lib/form-errors";
-import { date, money, plural } from "@/lib/format";
+import { money } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 
 export const Route = createFileRoute("/taller/cotizaciones/plantillas")({
-	head: () => ({ meta: [{ title: "Plantillas de cotización · Kilora" }] }),
+	head: () => ({ meta: [{ title: "Plantillas de cotización" }] }),
 	component: QuoteTemplatesPage,
 });
 
@@ -81,9 +81,7 @@ function QuoteTemplatesPage() {
 		<PageBody>
 			<PageHeader
 				back={<BackLink to="/taller/cotizaciones">Cotizaciones</BackLink>}
-				eyebrow="Operación"
 				title="Plantillas de cotización"
-				description="Trabajos frecuentes con sus ítems y precios. Al cotizar, elegí «Usar plantilla» para copiarlos y ajustarlos. Editar una plantilla no cambia las cotizaciones ya hechas."
 				actions={create}
 			/>
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
@@ -97,7 +95,7 @@ function QuoteTemplatesPage() {
 							title="Todavía no hay plantillas"
 							description={
 								canManage
-									? "Creá una aquí o, desde cualquier cotización, usá «Guardar como plantilla»."
+									? "Guarda los trabajos que más cotizas, con sus precios, para no escribirlos cada vez."
 									: "Recepción o un administrador pueden crearlas."
 							}
 							action={create}
@@ -108,7 +106,7 @@ function QuoteTemplatesPage() {
 						{visibleTemplates.map((template) => {
 							const preview = template.items
 								.map((item) => item.description)
-								.join(" · ");
+								.join(", ");
 							return (
 								<li
 									key={template.id}
@@ -121,12 +119,11 @@ function QuoteTemplatesPage() {
 										<p className="truncate text-sm text-ink-3" title={preview}>
 											{preview}
 										</p>
-										<p className="text-xs text-ink-3 tabular-nums">
-											{plural(template.items.length, "ítem", "ítems")} ·{" "}
-											{money(formatCents(templateTotal(template)))} · Editada el{" "}
-											{date(template.updated_at)}
-										</p>
 									</div>
+									<span className="shrink-0 text-sm font-medium tabular-nums">
+										{" "}
+										{money(formatCents(templateTotal(template)))}{" "}
+									</span>
 									{canManage && (
 										<div className="flex shrink-0 gap-1">
 											<Button
@@ -168,7 +165,6 @@ function QuoteTemplatesPage() {
 					if (!value) setEditing(null);
 				}}
 				title={editing === "new" ? "Nueva plantilla" : "Editar plantilla"}
-				description="Los precios se copian a la cotización y ahí se pueden ajustar."
 				className="sm:max-w-4xl"
 			>
 				{editing && (
@@ -206,11 +202,11 @@ function QuoteTemplatesPage() {
 }
 
 const templateSchema = z.object({
-	name: requiredText("Ingresá un nombre").max(
+	name: requiredText("Ingresa un nombre").max(
 		100,
-		"Usá como máximo 100 caracteres",
+		"Usa como máximo 100 caracteres",
 	),
-	items: quoteItemsSchema.max(100, "Una plantilla admite hasta 100 ítems"),
+	items: quoteItemsSchema.max(100, "Una plantilla admite hasta 100 líneas"),
 });
 
 function TemplateForm({

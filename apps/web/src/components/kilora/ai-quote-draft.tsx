@@ -1,5 +1,5 @@
 import type { components } from "@kilora/contracts";
-import { Mic, Sparkles, Square, X } from "lucide-react";
+import { Mic, PencilLine, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,8 +41,8 @@ export function AIQuoteDraft({
 				size="sm"
 				onClick={() => setOpen(true)}
 			>
-				<Sparkles className="size-4" aria-hidden />
-				Describir con IA
+				<PencilLine className="size-4" aria-hidden /> Dictar o escribir el
+				trabajo
 			</Button>
 		);
 
@@ -59,7 +59,7 @@ export function AIQuoteDraft({
 			);
 			if (draft.items.length === 0) {
 				setError(
-					"No encontré trabajos ni repuestos en la descripción. Probá con más detalle.",
+					"No encontré trabajos ni repuestos en la descripción. Prueba con más detalle.",
 				);
 				return;
 			}
@@ -74,11 +74,10 @@ export function AIQuoteDraft({
 	};
 
 	return (
-		<div className="w-full space-y-2 rounded-md border border-dashed bg-muted/30 p-3">
+		<div className="w-full space-y-2 rounded-md bg-muted/50 p-3">
 			<div className="flex items-center justify-between gap-2">
-				<p className="flex items-center gap-1.5 text-sm font-medium">
-					<Sparkles className="size-4 text-primary" aria-hidden />
-					Describí el trabajo y la IA arma los ítems
+				<p className="text-sm font-medium">
+					Describe el trabajo y la IA llena la cotización
 				</p>
 				<Button
 					type="button"
@@ -107,21 +106,18 @@ export function AIQuoteDraft({
 						void generate();
 				}}
 			/>
-			<p className="text-xs text-ink-3">
-				Los precios solo se llenan si los mencionás. Revisá los ítems antes de
-				guardar.
-			</p>
+
 			{error ? <p className="text-sm text-destructive">{error}</p> : null}
 			<div className="flex flex-wrap gap-2">
 				<Button
 					type="button"
 					size="sm"
 					loading={pending}
-					loadingLabel="Generando…"
+					loadingLabel="Llenando…"
 					disabled={!text.trim() || pending}
 					onClick={generate}
 				>
-					Generar ítems
+					Llenar cotización
 				</Button>
 				{dictation.supported ? (
 					<Button

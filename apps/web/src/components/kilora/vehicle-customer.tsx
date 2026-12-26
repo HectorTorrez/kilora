@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftRight, UserRound } from "lucide-react";
+import { ArrowLeftRight } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -33,7 +33,6 @@ import { DetailList, SectionCard } from "./workshop-ui";
 
 const schema = z.object({ customer: customerPickerSchema });
 
-/** Cliente del taller a cuyo nombre está el vehículo, con opción de cambiarlo. */
 export function VehicleCustomerCard({
 	workshopID,
 	vehicleID,
@@ -47,15 +46,10 @@ export function VehicleCustomerCard({
 	return (
 		<SectionCard
 			title="Cliente"
-			description={
-				customer
-					? undefined
-					: "Este vehículo todavía no tiene cliente asignado."
-			}
 			actions={
 				<Button
 					type="button"
-					variant={customer ? "ghost" : "default"}
+					variant={customer ? "ghost" : "outline"}
 					size="sm"
 					onClick={() => setOpen(true)}
 				>
@@ -75,9 +69,8 @@ export function VehicleCustomerCard({
 					<Link
 						to="/taller/clientes/$customerId"
 						params={{ customerId: customer.id }}
-						className="flex items-start gap-2 text-[14px] font-semibold hover:underline"
+						className="flex items-start gap-2 text-[14px] font-semibold text-seal hover:underline"
 					>
-						<UserRound className="mt-0.5 size-4 shrink-0 text-ink-3" />
 						<span className="min-w-0 wrap-anywhere">{customer.full_name}</span>
 					</Link>
 					<DetailList
@@ -85,7 +78,7 @@ export function VehicleCustomerCard({
 							{
 								label: "Teléfono",
 								value: phone(customer.phone),
-								mono: true,
+
 								empty: "Sin teléfono",
 							},
 							{ label: "Correo", value: customer.email, empty: "Sin correo" },
@@ -93,15 +86,12 @@ export function VehicleCustomerCard({
 					/>
 				</div>
 			) : (
-				<p className="text-sm text-ink-3">
-					Asignale un cliente para poder contactarlo e invitarlo.
-				</p>
+				<p className="text-sm text-ink-3">Sin cliente asignado.</p>
 			)}
 			<FormDialog
 				open={open}
 				onOpenChange={setOpen}
 				title={customer ? "Cambiar cliente" : "Asignar cliente"}
-				description="Elegí un cliente del taller o registrá uno nuevo."
 			>
 				<ChangeCustomerForm
 					workshopID={workshopID}

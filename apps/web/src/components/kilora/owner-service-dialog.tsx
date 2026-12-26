@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, subDays } from "date-fns";
-import { ChevronDown, FileText, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import {
 	type UseFieldArrayReturn,
@@ -29,7 +29,6 @@ import {
 	type ReceiptFile,
 	ReceiptScan,
 } from "@/components/kilora/receipt-scan";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -66,11 +65,11 @@ const QUICK_SERVICES = [
 const manualSchema = z.object({
 	date: pastDateField(),
 	km: kmField(false),
-	summary: requiredText("Contá qué servicio se hizo"),
+	summary: requiredText("Cuenta qué servicio se hizo"),
 	items: z.array(
 		z.object({
 			description: z.string(),
-			brand: optionalText.max(100, "Usá como máximo 100 caracteres"),
+			brand: optionalText.max(100, "Usa como máximo 100 caracteres"),
 			price: moneyField(false),
 		}),
 	),
@@ -182,7 +181,7 @@ function QuickServicePresets({
 						className={cn(
 							"min-h-10 touch-manipulation rounded-full border px-3.5 py-2 text-xs font-medium transition-colors sm:min-h-8 sm:px-2.5 sm:py-1",
 							active
-								? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
+								? "border-seal bg-seal-soft text-seal dark:border-primary dark:bg-accent dark:text-accent-foreground"
 								: "border-border bg-muted/60 text-foreground hover:bg-muted",
 						)}
 					>
@@ -211,7 +210,6 @@ function QuickDateButtons({
 	];
 	return (
 		<div className="flex items-center gap-2">
-			<span className="text-[11px] text-ink-3">Rápido:</span>
 			{options.map((option) => (
 				<button
 					key={option.label}
@@ -220,7 +218,7 @@ function QuickDateButtons({
 					className={cn(
 						"min-h-9 touch-manipulation rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-7 sm:px-2.5 sm:py-0.5",
 						dateValue === option.value
-							? "border-seal bg-seal text-white dark:border-primary dark:bg-primary dark:text-primary-foreground"
+							? "border-seal bg-seal-soft text-seal dark:border-primary dark:bg-accent dark:text-accent-foreground"
 							: "border-border bg-muted/60 text-foreground hover:bg-muted",
 					)}
 				>
@@ -257,10 +255,7 @@ function ServiceDetailsFields({
 	onToggleItemsExpanded: (next: boolean) => void;
 }) {
 	return (
-		<fieldset
-			disabled={disabled}
-			className="min-w-0 w-full space-y-4 rounded-xl border bg-card p-4 sm:border-0 sm:bg-transparent sm:p-0"
-		>
+		<fieldset disabled={disabled} className="min-w-0 w-full space-y-4">
 			<legend className="sr-only">Datos del servicio</legend>
 			<RequiredLegend />
 
@@ -344,12 +339,11 @@ function ServiceDialogFooter({
 			<Button
 				type="button"
 				variant="outline"
-				className="h-10 w-full touch-manipulation text-xs text-ink-2 sm:w-auto sm:text-sm sm:text-foreground"
+				className="h-10 w-full touch-manipulation sm:w-auto"
 				disabled={busy || draftPending}
 				onClick={onClose}
 			>
-				<span className="sm:hidden">Cerrar (conserva borrador)</span>
-				<span className="hidden sm:inline">Cerrar y conservar</span>
+				Cerrar
 			</Button>
 			<SubmitButton
 				pending={busy}
@@ -493,7 +487,7 @@ export function OwnerServiceDialog({
 	return (
 		<>
 			<Dialog
-				open={open}
+				open={open && attempt === null}
 				onOpenChange={(next) => {
 					if (busy) return;
 					if (!next) void close();
@@ -512,15 +506,14 @@ export function OwnerServiceDialog({
 						<DialogTitle className="font-display text-lg font-bold sm:text-xl">
 							Agregar servicio
 						</DialogTitle>
-						<DialogDescription className="text-xs sm:text-sm">
-							Escaneá tu recibo o anotá lo que le hicieron. Tu progreso se
-							guarda solo.
+						<DialogDescription className="sr-only">
+							Datos del servicio
 						</DialogDescription>
 					</DialogHeader>
 					<Form {...form}>
 						<form
 							onSubmit={submit}
-							className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background sm:bg-card"
+							className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card"
 							noValidate
 						>
 							<div
@@ -612,7 +605,6 @@ function ReceiptSidePreview({ file }: { file: ReceiptFile }) {
 			className="hidden min-h-0 flex-col border-r bg-muted/35 lg:flex"
 		>
 			<div className="flex items-center gap-2 border-b bg-card/60 px-4 py-2.5 text-xs text-ink-3">
-				<FileText className="size-3.5 shrink-0 text-seal" aria-hidden />
 				<span
 					className="truncate font-medium text-foreground"
 					title={file.filename}
@@ -625,17 +617,17 @@ function ReceiptSidePreview({ file }: { file: ReceiptFile }) {
 					<img
 						src={file.data}
 						alt={file.filename}
-						className="mx-auto w-full rounded-lg border bg-card object-contain"
+						className="mx-auto w-full object-contain"
 					/>
 				) : isPdf ? (
 					<iframe
 						src={file.data}
 						title={file.filename}
 						sandbox=""
-						className="h-full min-h-[24rem] w-full rounded-lg border bg-white"
+						className="h-full min-h-[24rem] w-full bg-white"
 					/>
 				) : (
-					<div className="grid h-full place-items-center rounded-lg border border-dashed p-6 text-center text-xs text-ink-3">
+					<div className="grid h-full place-items-center p-6 text-center text-xs text-ink-3">
 						Vista previa no disponible para este archivo.
 					</div>
 				)}
@@ -661,25 +653,17 @@ function ServiceItems({
 	const isOpen = (expanded ?? populatedCount > 0) || hasErrors;
 
 	return (
-		<div className="rounded-xl border bg-muted/25">
+		<div>
 			<button
 				type="button"
 				onClick={() => onToggleExpanded(!isOpen)}
 				aria-expanded={isOpen}
-				className="flex w-full touch-manipulation items-center justify-between gap-2 px-3.5 py-3 text-left"
+				className="flex w-full touch-manipulation items-center justify-between gap-2 py-2 text-left"
 			>
-				<div className="flex min-w-0 items-center gap-2">
-					<span className="text-sm font-medium text-foreground">
-						Desglose de trabajos y repuestos
-					</span>
-					{populatedCount > 0 ? (
-						<Badge variant="secondary" className="text-[11px]">
-							{populatedCount}
-						</Badge>
-					) : (
-						<span className="text-xs text-ink-3">Opcional</span>
-					)}
-				</div>
+				<span className="text-sm font-medium">
+					{" "}
+					Trabajos y repuestos (opcional){" "}
+				</span>
 				<ChevronDown
 					aria-hidden
 					className={cn(
@@ -690,23 +674,16 @@ function ServiceItems({
 			</button>
 
 			{isOpen && (
-				<div className="space-y-3 border-t p-3 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
-					<p className="text-xs leading-relaxed text-ink-3">
-						Agregá piezas o trabajos específicos si querés llevar control por
-						repuesto. Todos estos campos son opcionales.
-					</p>
+				<div className="space-y-3 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
 					<div className="space-y-2.5">
 						{rows.fields.map((row, index) => (
-							<div
-								key={row.id}
-								className="rounded-lg border bg-card p-2.5 sm:p-3"
-							>
+							<div key={row.id} className="border-b pb-3">
 								<div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_8.5rem_7rem_auto] sm:items-start">
 									<div className="flex items-start gap-2 sm:contents">
 										<div className="min-w-0 flex-1">
 											<TextField
 												name={`items.${index}.description`}
-												label="Trabajo o pieza"
+												label="Trabajo o repuesto"
 												placeholder="Ej. Filtro de aceite"
 											/>
 										</div>
@@ -716,7 +693,7 @@ function ServiceItems({
 												variant="ghost"
 												size="icon-sm"
 												className="mt-6 shrink-0 text-ink-3 hover:text-destructive sm:hidden"
-												aria-label={`Quitar ítem ${index + 1}`}
+												aria-label={`Quitar línea ${index + 1}`}
 												onClick={() => rows.remove(index)}
 											>
 												<Trash2 className="size-4" />
@@ -745,7 +722,7 @@ function ServiceItems({
 											variant="ghost"
 											size="icon-sm"
 											className="mt-6 hidden shrink-0 text-ink-3 hover:text-destructive sm:inline-flex"
-											aria-label={`Quitar ítem ${index + 1}`}
+											aria-label={`Quitar línea ${index + 1}`}
 											onClick={() => rows.remove(index)}
 										>
 											<Trash2 className="size-4" />
@@ -758,7 +735,7 @@ function ServiceItems({
 							type="button"
 							variant="outline"
 							size="sm"
-							className="h-10 w-full border-dashed bg-card"
+							className="h-10 w-full"
 							onClick={() =>
 								rows.append({ description: "", brand: "", price: "" })
 							}

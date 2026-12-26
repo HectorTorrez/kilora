@@ -175,7 +175,6 @@ function OrderCommandGroup({
 	return (
 		<CommandGroup heading="Órdenes">
 			{rows.map((order) => {
-				const orderLabel = `${order.plate ? `${order.plate} · ` : ""}${order.reason}`;
 				return (
 					<CommandItem
 						key={`order-${order.id}`}
@@ -186,8 +185,12 @@ function OrderCommandGroup({
 						<span className="shrink-0 font-mono text-xs font-semibold text-seal tabular-nums">
 							#{order.number}
 						</span>
-						<span className="min-w-0 flex-1 truncate" title={orderLabel}>
-							{orderLabel}
+						{order.plate && (
+							<span className="shrink-0 font-mono text-xs">{order.plate}</span>
+						)}
+						<span className="min-w-0 flex-1 truncate" title={order.reason}>
+							{" "}
+							{order.reason}{" "}
 						</span>
 						<span className="shrink-0 text-xs text-ink-3">
 							{statusLabel(order.status)}
@@ -221,7 +224,7 @@ function VehicleCommandGroup({
 					>
 						<Car className="size-4 shrink-0" />
 						<span className="shrink-0 font-mono text-xs font-semibold">
-							{vehicle.plate || "SIN PLACA"}
+							{vehicle.plate || "Sin placa"}
 						</span>
 						<span className="min-w-0 flex-1 truncate" title={vehicleLabel}>
 							{vehicleLabel}
@@ -262,7 +265,7 @@ function CustomerCommandGroup({
 						{customer.full_name}
 					</span>
 					{customer.phone && (
-						<span className="shrink-0 font-mono text-xs text-ink-3 tabular-nums">
+						<span className="shrink-0 text-xs text-ink-3 tabular-nums">
 							{phone(customer.phone)}
 						</span>
 					)}
@@ -275,12 +278,11 @@ function CustomerCommandGroup({
 function ActionCommandGroup({
 	heading,
 	items,
-	iconClassName,
 	onRun,
 }: {
 	heading: string;
 	items: CommandActionItem[];
-	iconClassName?: string;
+
 	onRun: (fn: () => unknown) => void;
 }) {
 	if (items.length === 0) return null;
@@ -292,7 +294,7 @@ function ActionCommandGroup({
 					value={`${item.label} ${item.keywords}`}
 					onSelect={() => onRun(item.run)}
 				>
-					<item.icon className={iconClassName ?? "size-4 shrink-0"} />
+					<item.icon className="size-4 shrink-0" />
 					<span>{item.label}</span>
 				</CommandItem>
 			))}
@@ -360,11 +362,7 @@ function CommandSearchStatus({
 		);
 	}
 	if (loadingResults && !hasSearchResults) {
-		return (
-			<p className="py-4 text-center text-xs text-ink-3">
-				Buscando en el taller…
-			</p>
-		);
+		return <p className="py-4 text-center text-xs text-ink-3">Buscando…</p>;
 	}
 	return null;
 }
@@ -485,10 +483,10 @@ export function TallerCommand({
 			onOpenChange={handleOpenChange}
 			shouldFilter={false}
 			title="Búsqueda rápida del taller"
-			description="Buscá por placa, cliente, orden o navegá a cualquier sección."
+			description="Busca por placa, cliente, orden o navega a cualquier sección."
 		>
 			<CommandInput
-				placeholder="Buscar placa, cliente, orden o ir a…"
+				placeholder="Buscar por placa, cliente u orden"
 				value={search}
 				onValueChange={setSearch}
 			/>
@@ -539,7 +537,6 @@ export function TallerCommand({
 				<ActionCommandGroup
 					heading="Acciones rápidas"
 					items={quickActions}
-					iconClassName="size-4 shrink-0 text-seal"
 					onRun={go}
 				/>
 				<ActionCommandGroup heading="Ir a" items={navLinks} onRun={go} />

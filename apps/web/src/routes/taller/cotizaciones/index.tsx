@@ -1,13 +1,13 @@
 import type { components } from "@kilora/contracts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { FileText, LayoutTemplate, Plus } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
 	type DateRange,
 	DateRangeFilter,
 } from "@/components/kilora/date-range-filter";
-import { ClearFilters, FacetFilter } from "@/components/kilora/facet-filter";
+import { ClearFilters } from "@/components/kilora/facet-filter";
 import { ListPagination } from "@/components/kilora/list-pagination";
 import { QueryContent } from "@/components/kilora/query-content";
 import { QuoteOutcomeBadge } from "@/components/kilora/quote-outcome";
@@ -105,15 +105,6 @@ type QuoteSortKey =
 	| "total"
 	| "created";
 
-function buildOutcomeOptions(counts: Record<string, number> | undefined) {
-	return outcomeValues.map((value) => ({
-		value,
-		label: quoteOutcomeLabels[value],
-		dot: outcomeDot(value),
-		count: counts?.[value] ?? 0,
-	}));
-}
-
 function QuotesEmptyState({
 	filtering,
 	canWrite,
@@ -146,8 +137,8 @@ function QuotesEmptyState({
 			}
 			description={
 				filtering
-					? "Probá con otra búsqueda o cambiá el filtro."
-					: "Armá un presupuesto de mostrador y entregalo impreso en menos de dos minutos."
+					? "Prueba con otra búsqueda o cambia el filtro."
+					: "Aquí verás cada cotización y la respuesta del cliente."
 			}
 			action={action}
 		/>
@@ -177,7 +168,7 @@ function QuotesMobileList({ rows }: { rows: Row[] }) {
 							>
 								{row.customer_name || <Missing>Sin nombre</Missing>}
 							</p>
-							<span className="shrink-0 font-mono text-[14px] font-semibold tabular-nums">
+							<span className="shrink-0 text-[14px] font-semibold tabular-nums">
 								{money(row.total)}
 							</span>
 						</div>
@@ -208,22 +199,16 @@ function QuotesDesktopTable({
 	rows,
 	sort,
 	onSort,
-	outcomes,
-	onOutcomesChange,
-	counts,
 }: {
 	rows: Row[];
 	sort: ReturnType<typeof useTableSort<Row, QuoteSortKey>>["sort"];
 	onSort: (key: QuoteSortKey) => void;
-	outcomes: Outcome[];
-	onOutcomesChange: (values: Outcome[]) => void;
-	counts: Record<string, number> | undefined;
 }) {
 	return (
 		<div className="hidden md:block">
 			<Table>
 				<TableHeader>
-					<TableRow className="bg-secondary/40 hover:bg-secondary/40">
+					<TableRow className="hover:bg-transparent">
 						<SortableHead
 							sortKey="number"
 							sort={sort}
@@ -261,15 +246,6 @@ function QuotesDesktopTable({
 							sort={sort}
 							onSort={onSort}
 							className="pr-4"
-							filter={
-								<FacetFilter
-									compact
-									label="Estado"
-									selected={outcomes}
-									onChange={onOutcomesChange}
-									options={buildOutcomeOptions(counts)}
-								/>
-							}
 						>
 							Estado
 						</SortableHead>
@@ -304,7 +280,7 @@ function QuotesDesktopTable({
 									</span>
 								</div>
 							</TableCell>
-							<TableCell className="text-right font-mono text-[13px] tabular-nums">
+							<TableCell className="text-right text-[13px] tabular-nums">
 								{money(row.total)}
 							</TableCell>
 							<TableCell
@@ -400,26 +376,16 @@ function QuotesPage() {
 	return (
 		<PageBody>
 			<PageHeader
-				eyebrow="Operación"
 				title="Cotizaciones"
-				description="Presupuestos de mostrador para clientes que todavía no dejan el vehículo. Si aceptan, se convierten en orden."
 				actions={
-					<>
-						<Button asChild variant="outline">
-							<Link to="/taller/cotizaciones/plantillas">
-								<LayoutTemplate className="size-4" />
-								Plantillas
+					canWrite && (
+						<Button asChild>
+							<Link to="/taller/cotizaciones/nueva">
+								{" "}
+								<Plus className="size-4" /> Nueva cotización{" "}
 							</Link>
 						</Button>
-						{canWrite && (
-							<Button asChild>
-								<Link to="/taller/cotizaciones/nueva">
-									<Plus className="size-4" />
-									Nueva cotización
-								</Link>
-							</Button>
-						)}
-					</>
+					)
 				}
 			/>
 			<Card className="gap-0 overflow-hidden py-0 shadow-none">
@@ -439,12 +405,7 @@ function QuotesPage() {
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
 					/>
-					<FacetFilter
-						label="Estado"
-						selected={outcomes}
-						onChange={setOutcomes}
-						options={buildOutcomeOptions(data?.counts)}
-					/>
+
 					<DateRangeFilter label="Fecha" value={range} onChange={setRange} />
 					<ClearFilters show={filtering} onClear={clearFilters} />
 				</ListToolbar>
@@ -469,14 +430,7 @@ function QuotesPage() {
 					}
 				>
 					<QuotesMobileList rows={rows} />
-					<QuotesDesktopTable
-						rows={rows}
-						sort={sort}
-						onSort={toggle}
-						outcomes={outcomes}
-						onOutcomesChange={setOutcomes}
-						counts={data?.counts}
-					/>
+					<QuotesDesktopTable rows={rows} sort={sort} onSort={toggle} />
 				</QueryContent>
 				<ListPagination
 					page={page}
